@@ -6,6 +6,9 @@ struct YouTubeMusicNativeApp: App {
 
     init() {
         AppState.shared.start()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            WebViewManager.shared.showPlayerWindow()
+        }
     }
 
     var body: some Scene {
@@ -17,4 +20,3 @@ struct YouTubeMusicNativeApp: App {
         .menuBarExtraStyle(.window)
     }
 }
-

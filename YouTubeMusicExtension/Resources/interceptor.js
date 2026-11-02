@@ -85,10 +85,30 @@
             return;
         }
 
+        function extractFromDOM() {
+            const titleEl = document.querySelector('ytmusic-player-bar .title') ||
+                            document.querySelector('.content-info-wrapper .title');
+            const bylineEl = document.querySelector('ytmusic-player-bar .byline') ||
+                             document.querySelector('.content-info-wrapper .byline');
+            const imgEl = document.querySelector('ytmusic-player-bar .image') ||
+                          document.querySelector('#thumbnail img');
+
+            if (!currentState.title && titleEl && titleEl.textContent && titleEl.textContent.trim()) {
+                currentState.title = titleEl.textContent.trim();
+            }
+            if (!currentState.artist && bylineEl && bylineEl.textContent && bylineEl.textContent.trim()) {
+                currentState.artist = bylineEl.textContent.trim();
+            }
+            if (!currentState.artworkUrl && imgEl && imgEl.src) {
+                currentState.artworkUrl = imgEl.src;
+            }
+        }
+
         video.addEventListener('play', () => {
             currentState.isPlaying = true;
             currentState.currentTime = video.currentTime;
             currentState.duration = video.duration || 0;
+            extractFromDOM();
             dispatchState(true);
         });
 

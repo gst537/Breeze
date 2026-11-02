@@ -15,7 +15,7 @@ public struct PopoverPlayerView: View {
             // Header Bar
             headerView
 
-            if appState.isConnected {
+            if !appState.currentTrack.title.isEmpty {
                 // Track Info & Artwork
                 trackDetailsView
 
@@ -34,7 +34,7 @@ public struct PopoverPlayerView: View {
                 // Volume Slider
                 volumeView
             } else {
-                disconnectedStateView
+                idlePlayerView
             }
 
             Divider()
@@ -57,9 +57,9 @@ public struct PopoverPlayerView: View {
     private var headerView: some View {
         HStack {
             Circle()
-                .fill(appState.isConnected ? Color.green : Color.orange)
+                .fill(Color.green)
                 .frame(width: 8, height: 8)
-                .shadow(color: appState.isConnected ? Color.green.opacity(0.5) : Color.clear, radius: 3)
+                .shadow(color: Color.green.opacity(0.5), radius: 3)
 
             Text("YouTube Music")
                 .font(.system(size: 13, weight: .bold))
@@ -67,14 +67,18 @@ public struct PopoverPlayerView: View {
             Spacer()
 
             Button(action: {
-                appState.openWebPlayer()
+                appState.showPlayerWindow()
             }) {
-                Image(systemName: "arrow.up.forward.app")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
+                HStack(spacing: 4) {
+                    Text("Window")
+                        .font(.system(size: 11, weight: .medium))
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 11))
+                }
+                .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .help("Open music.youtube.com")
+            .help("Open Full Player Window")
         }
     }
 
@@ -83,7 +87,7 @@ public struct PopoverPlayerView: View {
             ArtworkImageView(urlString: appState.currentTrack.artworkUrl, size: 76)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(appState.currentTrack.title.isEmpty ? "No Track Playing" : appState.currentTrack.title)
+                Text(appState.currentTrack.title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(2)
                     .foregroundColor(.primary)
@@ -167,24 +171,24 @@ public struct PopoverPlayerView: View {
         }
     }
 
-    private var disconnectedStateView: some View {
+    private var idlePlayerView: some View {
         VStack(spacing: 10) {
             Image(systemName: "music.note.tv")
-                .font(.system(size: 36))
-                .foregroundColor(.secondary.opacity(0.6))
-                .padding(.top, 8)
+                .font(.system(size: 34))
+                .foregroundColor(.red.opacity(0.8))
+                .padding(.top, 6)
 
-            Text("Waiting for YouTube Music")
+            Text("Ready to Play")
                 .font(.system(size: 13, weight: .semibold))
 
-            Text("Open music.youtube.com in Safari or your 'Add to Dock' web app with the extension enabled.")
+            Text("Open the player window to browse music or log in to your account.")
                 .font(.system(size: 11))
                 .multilineTextAlignment(.center)
                 .foregroundColor(.secondary)
                 .padding(.horizontal, 10)
 
-            Button("Launch YouTube Music") {
-                appState.openWebPlayer()
+            Button("Open Player Window") {
+                appState.showPlayerWindow()
             }
             .buttonStyle(.borderedProminent)
             .tint(.red)
@@ -211,4 +215,3 @@ public struct PopoverPlayerView: View {
         }
     }
 }
-

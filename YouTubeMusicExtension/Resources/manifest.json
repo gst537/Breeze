@@ -9,16 +9,33 @@
     "48": "icon-48.png",
     "128": "icon-128.png"
   },
+  "action": {
+    "default_title": "YouTube Music Companion"
+  },
   "permissions": [
-    "activeTab"
+    "activeTab",
+    "tabs"
   ],
   "host_permissions": [
     "*://music.youtube.com/*"
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; connect-src 'self' ws://127.0.0.1:49152;"
+    "extension_pages": "script-src 'self'; connect-src 'self' ws://127.0.0.1:49152 ws://localhost:49152;"
+  },
+  "background": {
+    "service_worker": "background.js"
   },
   "content_scripts": [
+    {
+      "matches": [
+        "*://music.youtube.com/*"
+      ],
+      "js": [
+        "interceptor.js"
+      ],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "*://music.youtube.com/*"

@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		01FDB322A2E3E899D52FB686 /* LocalWebSocketServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980DCCF60C29241E97075196 /* LocalWebSocketServer.swift */; };
+		05DE2ACE7F79E40F10B8803C /* WebViewManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0FE48A18B3BDA0024D21DFE /* WebViewManager.swift */; };
 		07BF2AD24F4E278D653034F8 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE0D2DF3F543C9F15356056 /* SafariWebExtensionHandler.swift */; };
 		08CE935560CF2F71CA8A7DFC /* icon-16.png in Resources */ = {isa = PBXBuildFile; fileRef = 7E0C711E91206BF171B42163 /* icon-16.png */; };
 		0FB955B09BC5FE1E872089C1 /* StatusItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98379F06267B32E5F030535B /* StatusItemView.swift */; };
@@ -21,6 +22,7 @@
 		6EF5BFCFFD6AEFC7A9652789 /* ArtworkImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */; };
 		91B2F363CACFF47894C7C4F1 /* ProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */; };
 		9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */; };
+		B1D99973BE5AE396C84C4BD7 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 5F7820958BF2366FB592C0DE /* background.js */; };
 		CBC4CEB7C777A47BDC9DD125 /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = 32A1C91488EC708DC7FC2ADE /* icon-48.png */; };
 		CE1253E7ED1953B5D675AE1A /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = 78A48CB4ECB1A920A053DF41 /* icon-32.png */; };
 		D67DEFF2EF95A7013857ED02 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 6E53DFCF2BD1512EE9CFAB41 /* manifest.json */; };
@@ -60,6 +62,7 @@
 		330939EE05F467C4EF45BCB6 /* interceptor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = interceptor.js; sourceTree = "<group>"; };
 		3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicNativeApp.swift; sourceTree = "<group>"; };
 		3F9D68D97F83D13EE8E5F75D /* YouTubeMusicExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YouTubeMusicExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5F7820958BF2366FB592C0DE /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		6565AC31375E28EAF1F6FD5F /* clean-player.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "clean-player.css"; sourceTree = "<group>"; };
 		69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverPlayerView.swift; sourceTree = "<group>"; };
 		6E53DFCF2BD1512EE9CFAB41 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
@@ -73,6 +76,7 @@
 		9489A4005C064A03B36D7F1C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		980DCCF60C29241E97075196 /* LocalWebSocketServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalWebSocketServer.swift; sourceTree = "<group>"; };
 		98379F06267B32E5F030535B /* StatusItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemView.swift; sourceTree = "<group>"; };
+		A0FE48A18B3BDA0024D21DFE /* WebViewManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewManager.swift; sourceTree = "<group>"; };
 		B204AA14379B9A3DE5839F70 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolModels.swift; sourceTree = "<group>"; };
 		DD7768E47801BE1127967BE1 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
@@ -133,6 +137,7 @@
 			isa = PBXGroup;
 			children = (
 				8A7F8906C9936020F85EDDA3 /* AppState.swift */,
+				A0FE48A18B3BDA0024D21DFE /* WebViewManager.swift */,
 				3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */,
 			);
 			path = App;
@@ -162,6 +167,7 @@
 		F740CE988384368423BC7A45 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				5F7820958BF2366FB592C0DE /* background.js */,
 				6565AC31375E28EAF1F6FD5F /* clean-player.css */,
 				DD7768E47801BE1127967BE1 /* content.js */,
 				7E0C711E91206BF171B42163 /* icon-16.png */,
@@ -256,6 +262,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1D99973BE5AE396C84C4BD7 /* background.js in Resources */,
 				1141B4712BE3508C3CC84576 /* clean-player.css in Resources */,
 				39AF742A3B58D3325A14C3ED /* content.js in Resources */,
 				215B207D3781ACCC3453A23A /* icon-128.png in Resources */,
@@ -290,6 +297,7 @@
 				91B2F363CACFF47894C7C4F1 /* ProtocolModels.swift in Sources */,
 				1740C4B9B5D7FC54B01CB496 /* ScrubberView.swift in Sources */,
 				0FB955B09BC5FE1E872089C1 /* StatusItemView.swift in Sources */,
+				05DE2ACE7F79E40F10B8803C /* WebViewManager.swift in Sources */,
 				9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

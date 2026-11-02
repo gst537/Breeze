@@ -6,18 +6,20 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public static let shared = AppState()
 
     @Published public var currentTrack: TrackState = .empty
-    @Published public var connectionCount: Int = 0
+    @Published public var connectionCount: Int = 1 // Built-in player is always connected
 
     public var isConnected: Bool {
-        connectionCount > 0
+        true
     }
 
+    private let webViewManager = WebViewManager.shared
     private let server = LocalWebSocketServer()
     private let hotkeyManager = GlobalHotkeyManager.shared
 
     private init() {
         server.delegate = self
         setupHotkeys()
+        setupWebViewBridge()
     }
 
     public func start() {
@@ -28,6 +30,14 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public func stop() {
         server.stop()
         hotkeyManager.unregisterHotkeys()
+    }
+
+    private func setupWebViewBridge() {
+        webViewManager.onTrackStateUpdate = { [weak self] state in
+            DispatchQueue.main.async {
+                self?.currentTrack = state
+            }
+        }
     }
 
     private func setupHotkeys() {
@@ -55,41 +65,50 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     // MARK: - Actions
     public func togglePlay() {
         currentTrack.isPlaying.toggle()
+        webViewManager.togglePlay()
         server.send(command: .togglePlay)
     }
 
     public func play() {
         currentTrack.isPlaying = true
+        webViewManager.play()
         server.send(command: .play)
     }
 
     public func pause() {
         currentTrack.isPlaying = false
+        webViewManager.pause()
         server.send(command: .pause)
     }
 
     public func next() {
+        webViewManager.next()
         server.send(command: .next)
     }
 
     public func previous() {
+        webViewManager.previous()
         server.send(command: .previous)
     }
 
     public func seek(to seconds: Double) {
         currentTrack.currentTime = seconds
+        webViewManager.seek(to: seconds)
         server.send(command: .seek(to: seconds))
     }
 
     public func setVolume(_ volume: Double) {
         currentTrack.volume = volume
+        webViewManager.setVolume(volume)
         server.send(command: .setVolume(volume))
     }
 
+    public func showPlayerWindow() {
+        webViewManager.showPlayerWindow()
+    }
+
     public func openWebPlayer() {
-        if let url = URL(string: "https://music.youtube.com") {
-            NSWorkspace.shared.open(url)
-        }
+        showPlayerWindow()
     }
 
     // MARK: - LocalWebSocketServerDelegate
@@ -98,11 +117,6 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     }
 
     public func server(_ server: LocalWebSocketServer, didChangeConnectionCount count: Int) {
-        self.connectionCount = count
-        if count == 0 {
-            // When disconnected, mark track as not playing
-            self.currentTrack.isPlaying = false
-        }
+        // Kept for external Safari connections if active
     }
 }
-
