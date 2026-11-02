@@ -8,6 +8,9 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
     public var webView: WKWebView!
     public var window: NSWindow?
 
+    private var authPopupWindow: NSWindow?
+    private var authPopupWebView: WKWebView?
+
     public var onTrackStateUpdate: ((TrackState) -> Void)?
 
     private override init() {
@@ -313,9 +316,22 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         self.window = window
     }
 
+    public func loadYouTubeMusic() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            if let url = URL(string: "https://music.youtube.com") {
+                self.webView.load(URLRequest(url: url))
+            }
+        }
+    }
+
     public func showPlayerWindow() {
-        DispatchQueue.main.async {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
             NSApp.activate(ignoringOtherApps: true)
+            if let url = self.webView.url, url.absoluteString == "about:blank" || url.host == nil {
+                self.loadYouTubeMusic()
+            }
             self.window?.makeKeyAndOrderFront(nil)
         }
     }
@@ -434,16 +450,27 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
     // MARK: - Navigation & URL Handling
     private func isAllowedInternalURL(_ url: URL) -> Bool {
-        guard let host = url.host?.lowercased() else { return true }
+        guard let host = url.host?.lowercased() else {
+            return url.scheme == "about" || url.scheme == "data"
+        }
         let allowedDomains = [
             "music.youtube.com",
             "youtube.com",
             "accounts.google.com",
             "google.com",
             "googleusercontent.com",
-            "gstatic.com"
+            "gstatic.com",
+            "googleapis.com"
         ]
-        return allowedDomains.contains { host == $0 || host.hasSuffix("." + $0) }
+        if allowedDomains.contains(where: { host == $0 || host.hasSuffix("." + $0) }) {
+            return true
+        }
+        // Match regional Google / YouTube domains (e.g. google.co.in, accounts.google.co.in)
+        if host.hasPrefix("google.") || host.contains(".google.") ||
+           host.hasPrefix("youtube.") || host.contains(".youtube.") {
+            return true
+        }
+        return false
     }
 
     // MARK: - WKNavigationDelegate
@@ -457,13 +484,14 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             return
         }
 
-        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" || scheme == "about" else {
             decisionHandler(.allow)
             return
         }
 
         if navigationAction.targetFrame == nil {
             if isAllowedInternalURL(url) {
+                // If it's a popup or blank target within Google / YouTube, load directly or allow
                 webView.load(navigationAction.request)
             } else {
                 NSWorkspace.shared.open(url)
@@ -480,6 +508,21 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         }
     }
 
+    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let url = webView.url else { return }
+        let urlString = url.absoluteString
+
+        // If the webview ended up on about:blank or completed a login SetSID redirect, return to YouTube Music
+        if webView === self.webView {
+            if urlString == "about:blank" ||
+               (urlString.contains("accounts.google") && !urlString.contains("signin") && !urlString.contains("ServiceLogin") && !urlString.contains("v3/signin")) ||
+               urlString.contains("/accounts/SetSID") ||
+               urlString.contains("CheckCookie") {
+                self.loadYouTubeMusic()
+            }
+        }
+    }
+
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         print("[WebViewManager] Failed provisional navigation: \(error.localizedDescription)")
     }
@@ -488,21 +531,57 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         print("[WebViewManager] Failed navigation: \(error.localizedDescription)")
     }
 
-    // MARK: - WKUIDelegate
+    // MARK: - WKUIDelegate (Authentication Popups & Window Management)
     public func webView(
         _ webView: WKWebView,
         createWebViewWith configuration: WKWebViewConfiguration,
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url {
-            if isAllowedInternalURL(url) {
-                webView.load(navigationAction.request)
-            } else {
-                NSWorkspace.shared.open(url)
+        guard let url = navigationAction.request.url, isAllowedInternalURL(url) else {
+            if let externalUrl = navigationAction.request.url {
+                NSWorkspace.shared.open(externalUrl)
             }
+            return nil
         }
-        return nil
+
+        // Create an auth popup window so Google Sign-In can execute window.close() safely
+        let popup = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 680),
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        popup.center()
+        popup.title = "Google Sign In"
+        popup.isReleasedWhenClosed = false
+
+        configuration.websiteDataStore = .default()
+        let popupWebView = WKWebView(frame: popup.contentView!.bounds, configuration: configuration)
+        popupWebView.autoresizingMask = [.width, .height]
+        popupWebView.customUserAgent = self.webView.customUserAgent
+        popupWebView.navigationDelegate = self
+        popupWebView.uiDelegate = self
+
+        popup.contentView = popupWebView
+        self.authPopupWindow = popup
+        self.authPopupWebView = popupWebView
+
+        popup.makeKeyAndOrderFront(nil)
+        return popupWebView
+    }
+
+    public func webViewDidClose(_ webView: WKWebView) {
+        if webView === authPopupWebView {
+            authPopupWindow?.close()
+            authPopupWindow = nil
+            authPopupWebView = nil
+            // Refresh main player with the freshly authenticated Google cookies
+            self.loadYouTubeMusic()
+        } else if webView === self.webView {
+            // If main webview was instructed to close, navigate back to YouTube Music
+            self.loadYouTubeMusic()
+        }
     }
 
     // MARK: - WKScriptMessageHandler

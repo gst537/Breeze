@@ -268,7 +268,11 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
     }
 
     @objc private func reloadPage() {
-        WebViewManager.shared.webView?.reload()
+        if let url = WebViewManager.shared.webView?.url, url.host?.contains("youtube") == true {
+            WebViewManager.shared.webView?.reload()
+        } else {
+            WebViewManager.shared.loadYouTubeMusic()
+        }
     }
 
     @objc private func togglePlay() {
