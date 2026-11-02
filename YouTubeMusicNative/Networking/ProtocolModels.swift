@@ -56,3 +56,4 @@ public struct OutboundCommand: Codable {
         OutboundCommand(action: "setVolume", value: volume)
     }
 }
+

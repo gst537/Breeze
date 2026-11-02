@@ -17,3 +17,4 @@ struct YouTubeMusicNativeApp: App {
         .menuBarExtraStyle(.window)
     }
 }
+

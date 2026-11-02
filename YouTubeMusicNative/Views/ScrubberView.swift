@@ -92,3 +92,4 @@ public struct ScrubberView: View {
         return String(format: "%d:%02d", mins, secs)
     }
 }
+

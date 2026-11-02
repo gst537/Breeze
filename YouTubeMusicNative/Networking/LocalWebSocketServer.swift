@@ -49,7 +49,6 @@ public final class LocalWebSocketServer {
             let wsOptions = NWProtocolWebSocket.Options()
             wsOptions.autoReplyPing = true
             parameters.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)
-            parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: port)
 
             listener = try NWListener(using: parameters, on: port)
             listener?.stateUpdateHandler = { [weak self] state in

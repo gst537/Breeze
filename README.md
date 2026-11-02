@@ -36,3 +36,4 @@ Select the **YouTubeMusicNative** scheme and click **Run** (or `Cmd + R`). The a
 3. Launch the new **YouTube Music** dock icon.
 4. (macOS Sonoma / Sequoia): In the YouTube Music Web App settings, ensure extensions are toggled on.
 5. Start playing any song — your native Menu Bar companion will instantly populate with album artwork, live scrubber, and controls!
+

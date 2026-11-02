@@ -63,3 +63,4 @@ public struct ArtworkImageView: View {
             .shadow(color: .black.opacity(0.2), radius: 6, x: 0, y: 3)
     }
 }
+
