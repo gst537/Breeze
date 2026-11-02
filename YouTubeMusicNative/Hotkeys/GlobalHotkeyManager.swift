@@ -9,6 +9,9 @@ public final class GlobalHotkeyManager {
     public var onPreviousTrack: (() -> Void)?
     public var onVolumeUp: (() -> Void)?
     public var onVolumeDown: (() -> Void)?
+    public var onToggleLike: (() -> Void)?
+    public var onToggleWindow: (() -> Void)?
+    public var onToggleMiniPlayer: (() -> Void)?
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef] = []
@@ -19,6 +22,9 @@ public final class GlobalHotkeyManager {
         case previousTrack = 3
         case volumeUp = 4
         case volumeDown = 5
+        case toggleLike = 6
+        case toggleWindow = 7
+        case toggleMiniPlayer = 8
     }
 
     private init() {}
@@ -67,6 +73,9 @@ public final class GlobalHotkeyManager {
         // Left Arrow = 123 (0x7B)
         // Up Arrow = 126 (0x7E)
         // Down Arrow = 125 (0x7D)
+        // L = 37 (0x25)
+        // Y = 16 (0x10)
+        // M = 46 (0x2E)
         let modifiers = UInt32(cmdKey | optionKey)
 
         registerSingleHotKey(keyCode: 49, modifiers: modifiers, id: .togglePlay)
@@ -74,6 +83,9 @@ public final class GlobalHotkeyManager {
         registerSingleHotKey(keyCode: 123, modifiers: modifiers, id: .previousTrack)
         registerSingleHotKey(keyCode: 126, modifiers: modifiers, id: .volumeUp)
         registerSingleHotKey(keyCode: 125, modifiers: modifiers, id: .volumeDown)
+        registerSingleHotKey(keyCode: 37, modifiers: modifiers, id: .toggleLike)
+        registerSingleHotKey(keyCode: 16, modifiers: modifiers, id: .toggleWindow)
+        registerSingleHotKey(keyCode: 46, modifiers: modifiers, id: .toggleMiniPlayer)
     }
 
     private func registerSingleHotKey(keyCode: UInt32, modifiers: UInt32, id: HotKeyAction) {
@@ -106,6 +118,12 @@ public final class GlobalHotkeyManager {
             onVolumeUp?()
         case .volumeDown:
             onVolumeDown?()
+        case .toggleLike:
+            onToggleLike?()
+        case .toggleWindow:
+            onToggleWindow?()
+        case .toggleMiniPlayer:
+            onToggleMiniPlayer?()
         }
     }
 

@@ -67,13 +67,27 @@ public struct PopoverPlayerView: View {
             Spacer()
 
             Button(action: {
+                MiniPlayerWindowController.shared.toggle()
+            }) {
+                HStack(spacing: 3) {
+                    Image(systemName: "pip.enter")
+                        .font(.system(size: 11))
+                    Text("Mini")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .foregroundColor(.secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Toggle Mini Player (⌥⌘M)")
+
+            Button(action: {
                 appState.showPlayerWindow()
             }) {
-                HStack(spacing: 4) {
-                    Text("Window")
-                        .font(.system(size: 11, weight: .medium))
+                HStack(spacing: 3) {
                     Image(systemName: "arrow.up.forward.app")
                         .font(.system(size: 11))
+                    Text("Window")
+                        .font(.system(size: 11, weight: .medium))
                 }
                 .foregroundColor(.secondary)
             }
@@ -106,11 +120,32 @@ public struct PopoverPlayerView: View {
             }
 
             Spacer()
+
+            Button(action: {
+                appState.toggleLike()
+            }) {
+                Image(systemName: appState.currentTrack.likeStatus == "LIKE" ? "heart.fill" : "heart")
+                    .font(.system(size: 18))
+                    .foregroundColor(appState.currentTrack.likeStatus == "LIKE" ? .red : .secondary)
+            }
+            .buttonStyle(.plain)
+            .help(appState.currentTrack.likeStatus == "LIKE" ? "Unlike" : "Like")
         }
     }
 
     private var controlsView: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 20) {
+            // Shuffle Button
+            Button(action: {
+                appState.toggleShuffle()
+            }) {
+                Image(systemName: "shuffle")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(appState.currentTrack.isShuffled ? .red : .secondary)
+            }
+            .buttonStyle(.plain)
+            .help("Toggle Shuffle")
+
             // Previous Button
             Button(action: {
                 appState.previous()
@@ -120,6 +155,7 @@ public struct PopoverPlayerView: View {
                     .foregroundColor(.primary)
             }
             .buttonStyle(.plain)
+            .help("Previous Track")
 
             // Play / Pause Button
             Button(action: {
@@ -138,6 +174,7 @@ public struct PopoverPlayerView: View {
                 }
             }
             .buttonStyle(.plain)
+            .help(appState.currentTrack.isPlaying ? "Pause" : "Play")
 
             // Next Button
             Button(action: {
@@ -148,6 +185,18 @@ public struct PopoverPlayerView: View {
                     .foregroundColor(.primary)
             }
             .buttonStyle(.plain)
+            .help("Next Track")
+
+            // Repeat Button
+            Button(action: {
+                appState.toggleRepeat()
+            }) {
+                Image(systemName: appState.currentTrack.repeatMode == "ONE" ? "repeat.1" : "repeat")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(appState.currentTrack.repeatMode == "NONE" ? .secondary : .red)
+            }
+            .buttonStyle(.plain)
+            .help("Repeat: \(appState.currentTrack.repeatMode)")
         }
         .padding(.vertical, 4)
     }

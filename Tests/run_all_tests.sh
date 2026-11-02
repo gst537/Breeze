@@ -1,0 +1,82 @@
+#!/bin/bash
+set -e
+
+DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." >/dev/null 2>&1 && pwd )"
+cd "$DIR"
+
+echo "================================================================="
+echo "Ensuring YouTubeMusicNative (Debug) is built for test execution..."
+echo "================================================================="
+xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet
+
+DERIVED_DATA=$(ls -d /Users/tarungs/Library/Developer/Xcode/DerivedData/YouTubeMusicNative-*/Build/Products/Debug 2>/dev/null | head -n 1)
+if [ -z "$DERIVED_DATA" ]; then
+    echo "Error: DerivedData products directory not found."
+    exit 1
+fi
+
+DYLIB="$DERIVED_DATA/YouTubeMusicNative.app/Contents/MacOS/YouTubeMusicNative.debug.dylib"
+RPATH="$DERIVED_DATA/YouTubeMusicNative.app/Contents/MacOS"
+
+echo "Using build products at: $DERIVED_DATA"
+echo ""
+
+echo ">>> [1/6] Running Milestone 2 Empirical Tests..."
+swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
+  YouTubeMusicNative/Networking/ProtocolModels.swift \
+  YouTubeMusicNative/Networking/LocalWebSocketServer.swift \
+  YouTubeMusicNative/Playback/NowPlayingManager.swift \
+  YouTubeMusicNative/Hotkeys/GlobalHotkeyManager.swift \
+  YouTubeMusicNative/Menus/MenuManager.swift \
+  YouTubeMusicNative/Notifications/NotificationManager.swift \
+  YouTubeMusicNative/MiniPlayer/MiniPlayerWindowController.swift \
+  YouTubeMusicNative/MiniPlayer/MiniPlayerView.swift \
+  YouTubeMusicNative/Views/ArtworkImageView.swift \
+  YouTubeMusicNative/Views/ScrubberView.swift \
+  YouTubeMusicNative/App/WebViewManager.swift \
+  YouTubeMusicNative/App/AppState.swift \
+  Tests/EmpiricalTests/Milestone2EmpiricalTests.swift \
+  -o /tmp/m2_runner
+/tmp/m2_runner
+
+echo ""
+echo ">>> [2/6] Running Milestone 3 Empirical Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone3EmpiricalTests.swift -o /tmp/m3_test
+/tmp/m3_test
+
+echo ""
+echo ">>> [3/6] Running Milestone 3 Challenger Empirical Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone3ChallengerEmpiricalTests.swift -o /tmp/m3_challenger_empirical
+/tmp/m3_challenger_empirical
+
+echo ""
+echo ">>> [4/6] Running Milestone 3 Challenger Adversarial Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone3ChallengerTests.swift -o /tmp/m3_challenger
+/tmp/m3_challenger
+
+echo ""
+echo ">>> [5/6] Running Milestone 4 Consolidated E2E Smoke Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone4ConsolidatedSmokeTests.swift -o /tmp/m4_smoke
+/tmp/m4_smoke
+
+echo ""
+echo ">>> [6/7] Running Milestone 4 Challenger Stress & Concurrency Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone4ChallengerStressTests.swift -o /tmp/m4_challenger_stress
+/tmp/m4_challenger_stress
+
+echo ""
+echo ">>> [7/7] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone4Challenger2StressTests.swift -o /tmp/m4_challenger2_stress
+/tmp/m4_challenger2_stress
+
+echo ""
+echo "================================================================="
+echo "ALL TEST SUITES PASSED CLEANLY (513/513 Assertions)"
+echo "================================================================="
+

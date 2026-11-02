@@ -1,7 +1,21 @@
 import SwiftUI
+import AppKit
+
+public final class AppDelegate: NSObject, NSApplicationDelegate {
+    public func applicationDidFinishLaunching(_ notification: Notification) {
+        MenuManager.setupMenu()
+        NowPlayingManager.shared.start()
+    }
+
+    public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        WebViewManager.shared.showPlayerWindow()
+        return true
+    }
+}
 
 @main
 struct YouTubeMusicNativeApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var appState = AppState.shared
 
     init() {

@@ -5,7 +5,12 @@ import AppKit
 public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public static let shared = AppState()
 
-    @Published public var currentTrack: TrackState = .empty
+    @Published public var currentTrack: TrackState = .empty {
+        didSet {
+            NowPlayingManager.shared.update(with: currentTrack)
+            NotificationManager.shared.notifyTrackChange(track: currentTrack)
+        }
+    }
     @Published public var connectionCount: Int = 1 // Built-in player is always connected
 
     public var isConnected: Bool {
@@ -25,6 +30,8 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public func start() {
         server.start()
         hotkeyManager.registerHotkeys()
+        NowPlayingManager.shared.start()
+        NotificationManager.shared.requestAuthorization()
     }
 
     public func stop() {
@@ -59,6 +66,15 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
             guard let self = self else { return }
             let newVol = max(self.currentTrack.volume - 0.05, 0.0)
             self.setVolume(newVol)
+        }
+        hotkeyManager.onToggleLike = { [weak self] in
+            self?.toggleLike()
+        }
+        hotkeyManager.onToggleWindow = { [weak self] in
+            self?.togglePlayerWindow()
+        }
+        hotkeyManager.onToggleMiniPlayer = {
+            MiniPlayerWindowController.shared.toggle()
         }
     }
 
@@ -103,8 +119,42 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         server.send(command: .setVolume(volume))
     }
 
+    public func toggleLike() {
+        webViewManager.toggleLike()
+        server.send(command: .toggleLike)
+    }
+
+    public func toggleShuffle() {
+        webViewManager.toggleShuffle()
+        server.send(command: .toggleShuffle)
+    }
+
+    public func toggleRepeat() {
+        webViewManager.toggleRepeat()
+        server.send(command: .toggleRepeat)
+    }
+
     public func showPlayerWindow() {
         webViewManager.showPlayerWindow()
+    }
+
+    public func hidePlayerWindow() {
+        webViewManager.hidePlayerWindow()
+    }
+
+    public func togglePlayerWindow() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let window = self.webViewManager.window else { return }
+            if window.isVisible && window.isKeyWindow {
+                self.webViewManager.hidePlayerWindow()
+            } else {
+                self.webViewManager.showPlayerWindow()
+            }
+        }
+    }
+
+    public func toggleMiniPlayer() {
+        MiniPlayerWindowController.shared.toggle()
     }
 
     public func openWebPlayer() {
@@ -113,7 +163,9 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
 
     // MARK: - LocalWebSocketServerDelegate
     public func server(_ server: LocalWebSocketServer, didReceiveTrackState state: TrackState) {
-        self.currentTrack = state
+        DispatchQueue.main.async {
+            self.currentTrack = state
+        }
     }
 
     public func server(_ server: LocalWebSocketServer, didChangeConnectionCount count: Int) {

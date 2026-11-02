@@ -46,6 +46,7 @@ public final class LocalWebSocketServer {
     private func setupListener() {
         do {
             let parameters = NWParameters.tcp
+            parameters.allowLocalEndpointReuse = true
             let wsOptions = NWProtocolWebSocket.Options()
             wsOptions.autoReplyPing = true
             parameters.defaultProtocolStack.applicationProtocols.insert(wsOptions, at: 0)

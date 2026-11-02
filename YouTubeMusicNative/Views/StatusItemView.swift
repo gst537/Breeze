@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct StatusItemView: View {
     @ObservedObject var appState: AppState
+    @AppStorage("showTrackTitleInMenuBar") private var showTrackTitleInMenuBar: Bool = true
 
     public init(appState: AppState = .shared) {
         self.appState = appState
@@ -13,7 +14,7 @@ public struct StatusItemView: View {
                 .foregroundColor(appState.isConnected ? (appState.currentTrack.isPlaying ? .red : .primary) : .secondary)
                 .font(.system(size: 13, weight: .semibold))
 
-            if appState.isConnected && !appState.currentTrack.title.isEmpty {
+            if showTrackTitleInMenuBar && appState.isConnected && !appState.currentTrack.title.isEmpty {
                 Text(truncatedTitle(appState.currentTrack.title))
                     .font(.system(size: 12, weight: .medium))
                     .lineLimit(1)
