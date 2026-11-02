@@ -1,0 +1,542 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01FDB322A2E3E899D52FB686 /* LocalWebSocketServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 980DCCF60C29241E97075196 /* LocalWebSocketServer.swift */; };
+		07BF2AD24F4E278D653034F8 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECE0D2DF3F543C9F15356056 /* SafariWebExtensionHandler.swift */; };
+		08CE935560CF2F71CA8A7DFC /* icon-16.png in Resources */ = {isa = PBXBuildFile; fileRef = 7E0C711E91206BF171B42163 /* icon-16.png */; };
+		0FB955B09BC5FE1E872089C1 /* StatusItemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98379F06267B32E5F030535B /* StatusItemView.swift */; };
+		1141B4712BE3508C3CC84576 /* clean-player.css in Resources */ = {isa = PBXBuildFile; fileRef = 6565AC31375E28EAF1F6FD5F /* clean-player.css */; };
+		1740C4B9B5D7FC54B01CB496 /* ScrubberView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7034B4A6F4331AFC29C9CAD3 /* ScrubberView.swift */; };
+		215B207D3781ACCC3453A23A /* icon-128.png in Resources */ = {isa = PBXBuildFile; fileRef = 8A3765308E68B937DE3CF569 /* icon-128.png */; };
+		39AF742A3B58D3325A14C3ED /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = DD7768E47801BE1127967BE1 /* content.js */; };
+		452EB210DEAE345B92B2878F /* YouTubeMusicExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3F9D68D97F83D13EE8E5F75D /* YouTubeMusicExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		62D3AE37E85BE0A9D32B5D39 /* PopoverPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */; };
+		6A252C4661A8D46FA06E5C6D /* interceptor.js in Resources */ = {isa = PBXBuildFile; fileRef = 330939EE05F467C4EF45BCB6 /* interceptor.js */; };
+		6EF5BFCFFD6AEFC7A9652789 /* ArtworkImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */; };
+		91B2F363CACFF47894C7C4F1 /* ProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */; };
+		9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */; };
+		CBC4CEB7C777A47BDC9DD125 /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = 32A1C91488EC708DC7FC2ADE /* icon-48.png */; };
+		CE1253E7ED1953B5D675AE1A /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = 78A48CB4ECB1A920A053DF41 /* icon-32.png */; };
+		D67DEFF2EF95A7013857ED02 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 6E53DFCF2BD1512EE9CFAB41 /* manifest.json */; };
+		E47A0F17D7C2CDEB23CA1C78 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7F8906C9936020F85EDDA3 /* AppState.swift */; };
+		F3CA6AD854D386E76448B0B8 /* GlobalHotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70DB91BB9D2B17FE0390BEA9 /* GlobalHotkeyManager.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		797A4784738FF832CFEB58AF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1B41685FAC151FB0562FC3D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FCFC433EEC067FD0CDB57D59;
+			remoteInfo = YouTubeMusicExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA1EE609D984929653283F28 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				452EB210DEAE345B92B2878F /* YouTubeMusicExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1C29250EFE5150405778716E /* YouTubeMusicNative.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YouTubeMusicNative.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		281F0327D090C30615B1002A /* YouTubeMusicNative.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = YouTubeMusicNative.entitlements; sourceTree = "<group>"; };
+		2B3B1CD9509780A1A645989A /* YouTubeMusicExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = YouTubeMusicExtension.entitlements; sourceTree = "<group>"; };
+		32A1C91488EC708DC7FC2ADE /* icon-48.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-48.png"; sourceTree = "<group>"; };
+		330939EE05F467C4EF45BCB6 /* interceptor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = interceptor.js; sourceTree = "<group>"; };
+		3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubeMusicNativeApp.swift; sourceTree = "<group>"; };
+		3F9D68D97F83D13EE8E5F75D /* YouTubeMusicExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YouTubeMusicExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		6565AC31375E28EAF1F6FD5F /* clean-player.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "clean-player.css"; sourceTree = "<group>"; };
+		69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverPlayerView.swift; sourceTree = "<group>"; };
+		6E53DFCF2BD1512EE9CFAB41 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		7034B4A6F4331AFC29C9CAD3 /* ScrubberView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubberView.swift; sourceTree = "<group>"; };
+		70DB91BB9D2B17FE0390BEA9 /* GlobalHotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyManager.swift; sourceTree = "<group>"; };
+		78A48CB4ECB1A920A053DF41 /* icon-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-32.png"; sourceTree = "<group>"; };
+		7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkImageView.swift; sourceTree = "<group>"; };
+		7E0C711E91206BF171B42163 /* icon-16.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-16.png"; sourceTree = "<group>"; };
+		8A3765308E68B937DE3CF569 /* icon-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-128.png"; sourceTree = "<group>"; };
+		8A7F8906C9936020F85EDDA3 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		9489A4005C064A03B36D7F1C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		980DCCF60C29241E97075196 /* LocalWebSocketServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalWebSocketServer.swift; sourceTree = "<group>"; };
+		98379F06267B32E5F030535B /* StatusItemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusItemView.swift; sourceTree = "<group>"; };
+		B204AA14379B9A3DE5839F70 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolModels.swift; sourceTree = "<group>"; };
+		DD7768E47801BE1127967BE1 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
+		ECE0D2DF3F543C9F15356056 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		070BEAEDE8ADC61B27F8EEA2 /* YouTubeMusicExtension */ = {
+			isa = PBXGroup;
+			children = (
+				9489A4005C064A03B36D7F1C /* Info.plist */,
+				ECE0D2DF3F543C9F15356056 /* SafariWebExtensionHandler.swift */,
+				2B3B1CD9509780A1A645989A /* YouTubeMusicExtension.entitlements */,
+				F740CE988384368423BC7A45 /* Resources */,
+			);
+			path = YouTubeMusicExtension;
+			sourceTree = "<group>";
+		};
+		1588E73C68A6043BE5E1877C = {
+			isa = PBXGroup;
+			children = (
+				070BEAEDE8ADC61B27F8EEA2 /* YouTubeMusicExtension */,
+				DA169651E475C63168A344D6 /* YouTubeMusicNative */,
+				80C7367B73CFBC9BAFD9D82D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		251E35AB7272EA58D0B43F00 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */,
+				69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */,
+				7034B4A6F4331AFC29C9CAD3 /* ScrubberView.swift */,
+				98379F06267B32E5F030535B /* StatusItemView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		80C7367B73CFBC9BAFD9D82D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3F9D68D97F83D13EE8E5F75D /* YouTubeMusicExtension.appex */,
+				1C29250EFE5150405778716E /* YouTubeMusicNative.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B110D9945B3FAE2B9E69816E /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				980DCCF60C29241E97075196 /* LocalWebSocketServer.swift */,
+				C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		C90A80B24C82BB6EDEE24422 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				8A7F8906C9936020F85EDDA3 /* AppState.swift */,
+				3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		DA169651E475C63168A344D6 /* YouTubeMusicNative */ = {
+			isa = PBXGroup;
+			children = (
+				B204AA14379B9A3DE5839F70 /* Info.plist */,
+				281F0327D090C30615B1002A /* YouTubeMusicNative.entitlements */,
+				C90A80B24C82BB6EDEE24422 /* App */,
+				DD1E0FC8969EE104F02A3978 /* Hotkeys */,
+				B110D9945B3FAE2B9E69816E /* Networking */,
+				251E35AB7272EA58D0B43F00 /* Views */,
+			);
+			path = YouTubeMusicNative;
+			sourceTree = "<group>";
+		};
+		DD1E0FC8969EE104F02A3978 /* Hotkeys */ = {
+			isa = PBXGroup;
+			children = (
+				70DB91BB9D2B17FE0390BEA9 /* GlobalHotkeyManager.swift */,
+			);
+			path = Hotkeys;
+			sourceTree = "<group>";
+		};
+		F740CE988384368423BC7A45 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				6565AC31375E28EAF1F6FD5F /* clean-player.css */,
+				DD7768E47801BE1127967BE1 /* content.js */,
+				7E0C711E91206BF171B42163 /* icon-16.png */,
+				78A48CB4ECB1A920A053DF41 /* icon-32.png */,
+				32A1C91488EC708DC7FC2ADE /* icon-48.png */,
+				8A3765308E68B937DE3CF569 /* icon-128.png */,
+				330939EE05F467C4EF45BCB6 /* interceptor.js */,
+				6E53DFCF2BD1512EE9CFAB41 /* manifest.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C8F6E8AAAE4D1D342CF93D48 /* YouTubeMusicNative */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1BC5CD9566DA8678E56B27E /* Build configuration list for PBXNativeTarget "YouTubeMusicNative" */;
+			buildPhases = (
+				CB79A8FDAA8ED8FDED3EEEFC /* Sources */,
+				AA1EE609D984929653283F28 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				363CB4DF0317EFFF90D909A6 /* PBXTargetDependency */,
+			);
+			name = YouTubeMusicNative;
+			packageProductDependencies = (
+			);
+			productName = YouTubeMusicNative;
+			productReference = 1C29250EFE5150405778716E /* YouTubeMusicNative.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FCFC433EEC067FD0CDB57D59 /* YouTubeMusicExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F56EAA245654B67BE30A010E /* Build configuration list for PBXNativeTarget "YouTubeMusicExtension" */;
+			buildPhases = (
+				5992BAD1CD59B7060B8B7F5B /* Sources */,
+				679E3DA4F5B6AB7B95E384E0 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = YouTubeMusicExtension;
+			packageProductDependencies = (
+			);
+			productName = YouTubeMusicExtension;
+			productReference = 3F9D68D97F83D13EE8E5F75D /* YouTubeMusicExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B1B41685FAC151FB0562FC3D /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					C8F6E8AAAE4D1D342CF93D48 = {
+						ProvisioningStyle = Manual;
+					};
+					FCFC433EEC067FD0CDB57D59 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 23D9823127A3C377CA3DFA55 /* Build configuration list for PBXProject "YouTubeMusicNative" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 1588E73C68A6043BE5E1877C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 80C7367B73CFBC9BAFD9D82D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C8F6E8AAAE4D1D342CF93D48 /* YouTubeMusicNative */,
+				FCFC433EEC067FD0CDB57D59 /* YouTubeMusicExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		679E3DA4F5B6AB7B95E384E0 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1141B4712BE3508C3CC84576 /* clean-player.css in Resources */,
+				39AF742A3B58D3325A14C3ED /* content.js in Resources */,
+				215B207D3781ACCC3453A23A /* icon-128.png in Resources */,
+				08CE935560CF2F71CA8A7DFC /* icon-16.png in Resources */,
+				CE1253E7ED1953B5D675AE1A /* icon-32.png in Resources */,
+				CBC4CEB7C777A47BDC9DD125 /* icon-48.png in Resources */,
+				6A252C4661A8D46FA06E5C6D /* interceptor.js in Resources */,
+				D67DEFF2EF95A7013857ED02 /* manifest.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5992BAD1CD59B7060B8B7F5B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				07BF2AD24F4E278D653034F8 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB79A8FDAA8ED8FDED3EEEFC /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E47A0F17D7C2CDEB23CA1C78 /* AppState.swift in Sources */,
+				6EF5BFCFFD6AEFC7A9652789 /* ArtworkImageView.swift in Sources */,
+				F3CA6AD854D386E76448B0B8 /* GlobalHotkeyManager.swift in Sources */,
+				01FDB322A2E3E899D52FB686 /* LocalWebSocketServer.swift in Sources */,
+				62D3AE37E85BE0A9D32B5D39 /* PopoverPlayerView.swift in Sources */,
+				91B2F363CACFF47894C7C4F1 /* ProtocolModels.swift in Sources */,
+				1740C4B9B5D7FC54B01CB496 /* ScrubberView.swift in Sources */,
+				0FB955B09BC5FE1E872089C1 /* StatusItemView.swift in Sources */,
+				9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		363CB4DF0317EFFF90D909A6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FCFC433EEC067FD0CDB57D59 /* YouTubeMusicExtension */;
+			targetProxy = 797A4784738FF832CFEB58AF /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		35D8B71F4FEF5CC7F9838936 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = YouTubeMusicNative/YouTubeMusicNative.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = YouTubeMusicNative/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tarungs.YouTubeMusicNative;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		5EA4E85F71F883DAEA841BDA /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+		6BC52C71B09D822544D83C3A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		CC42B1CB216F731F63AD3C3E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = YouTubeMusicNative/YouTubeMusicNative.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = YouTubeMusicNative/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tarungs.YouTubeMusicNative;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		CD3258D6CC8EDBE2B4E4F0EC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = YouTubeMusicExtension/YouTubeMusicExtension.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = YouTubeMusicExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tarungs.YouTubeMusicNative.Extension;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FEE0C09D1022FA4D66A14111 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = YouTubeMusicExtension/YouTubeMusicExtension.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = YouTubeMusicExtension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.tarungs.YouTubeMusicNative.Extension;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		23D9823127A3C377CA3DFA55 /* Build configuration list for PBXProject "YouTubeMusicNative" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5EA4E85F71F883DAEA841BDA /* Debug */,
+				6BC52C71B09D822544D83C3A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A1BC5CD9566DA8678E56B27E /* Build configuration list for PBXNativeTarget "YouTubeMusicNative" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CC42B1CB216F731F63AD3C3E /* Debug */,
+				35D8B71F4FEF5CC7F9838936 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F56EAA245654B67BE30A010E /* Build configuration list for PBXNativeTarget "YouTubeMusicExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CD3258D6CC8EDBE2B4E4F0EC /* Debug */,
+				FEE0C09D1022FA4D66A14111 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B1B41685FAC151FB0562FC3D /* Project object */;
+}
