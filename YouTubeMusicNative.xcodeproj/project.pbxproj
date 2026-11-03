@@ -30,6 +30,7 @@
 		93D8FA84400892EC585EBD57 /* QuickSearchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9691829F1AC7C9B3FFFB4 /* QuickSearchWindowController.swift */; };
 		9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */; };
 		A43693827FBBD42F0EFEEB4E /* QuickSearchModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B577917BD22CC20CDC1163C /* QuickSearchModalView.swift */; };
+		A537EF3B60907C86DD3C01DA /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F3968C70AF3AC7E1D80D135B /* AppIcon.icns */; };
 		A94BBD26555E2107CB44F56B /* NowPlayingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDB6F9B273EA77A7737B78C3 /* NowPlayingManager.swift */; };
 		B1D99973BE5AE396C84C4BD7 /* background.js in Resources */ = {isa = PBXBuildFile; fileRef = 5F7820958BF2366FB592C0DE /* background.js */; };
 		CB10C57AA4729081EB2CBA3B /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF1838CDC65C38C65255536 /* NotificationManager.swift */; };
@@ -102,6 +103,7 @@
 		DBF1838CDC65C38C65255536 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
 		DD7768E47801BE1127967BE1 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
 		ECE0D2DF3F543C9F15356056 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		F3968C70AF3AC7E1D80D135B /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		F9063A1C3B5A9AFEDD46BD7E /* MainWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainWindowView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -224,6 +226,7 @@
 				4758750625E0032B67039C78 /* Notifications */,
 				7D58F69E87DD4311B584DDC5 /* Playback */,
 				03955D0158161D558A381989 /* QuickSearch */,
+				FEAA6E237D676896E17C6B93 /* Resources */,
 				251E35AB7272EA58D0B43F00 /* Views */,
 			);
 			path = YouTubeMusicNative;
@@ -253,6 +256,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
+		FEAA6E237D676896E17C6B93 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F3968C70AF3AC7E1D80D135B /* AppIcon.icns */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -261,6 +272,7 @@
 			buildConfigurationList = A1BC5CD9566DA8678E56B27E /* Build configuration list for PBXNativeTarget "YouTubeMusicNative" */;
 			buildPhases = (
 				CB79A8FDAA8ED8FDED3EEEFC /* Sources */,
+				1075C36D7D8302B83CDFAF70 /* Resources */,
 				AA1EE609D984929653283F28 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -331,6 +343,14 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		1075C36D7D8302B83CDFAF70 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A537EF3B60907C86DD3C01DA /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		679E3DA4F5B6AB7B95E384E0 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;

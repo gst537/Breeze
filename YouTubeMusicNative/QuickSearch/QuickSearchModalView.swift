@@ -346,3 +346,4 @@ public struct QuickSearchModalView: View {
         appState.hideQuickSearch()
     }
 }
+

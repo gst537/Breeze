@@ -17,3 +17,4 @@ public struct WebViewRepresentable: NSViewRepresentable {
         // Maintained by WebViewManager
     }
 }
+

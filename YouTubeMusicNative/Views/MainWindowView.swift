@@ -39,3 +39,4 @@ public struct MainWindowView: View {
         .animation(.spring(response: 0.28, dampingFraction: 0.82), value: appState.isQuickSearchPresented)
     }
 }
+
