@@ -14,19 +14,11 @@ public struct MainWindowView: View {
             FluidAuroraMeshView(isPlaying: appState.currentTrack.isPlaying)
                 .zIndex(0)
 
-            // Layer 1: Apple Music Desktop Shell (Top Bar + Responsive Catalog)
-            VStack(spacing: 0) {
-                // Native Apple Music Frosted Header
-                AppleMusicTopBarView(appState: appState)
-                    .zIndex(10)
-
-                // Responsive YouTube Music Web Catalog
-                WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
-                    .allowsHitTesting(true)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .zIndex(5)
-            }
-            .zIndex(1)
+            // Layer 1: Edge-to-Edge Responsive YouTube Music Catalog (Kaset Model)
+            WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
+                .allowsHitTesting(true)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .zIndex(1)
 
             // Layer 2: Raycast In-Window Quick Search Palette Overlay
             if appState.isQuickSearchPresented {

@@ -8,20 +8,19 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     private var trackingArea: NSTrackingArea?
     public private(set) var isVisible: Bool = false
     public private(set) var isExpanded: Bool = false
-
-    private let collapsedSize = NSSize(width: 190, height: 32)
-    private let expandedSize = NSSize(width: 360, height: 124)
+    public private(set) var notchGeometry: NotchGeometry = NotchGeometry()
 
     private override init() {
         super.init()
     }
 
     public func show() {
+        notchGeometry = NotchGeometry(screen: NSScreen.main)
         if panel == nil {
             setupPanel()
         }
 
-        updatePosition(size: isExpanded ? expandedSize : collapsedSize, animate: false)
+        updatePosition(animate: false)
         panel?.orderFront(nil)
         isVisible = true
     }
@@ -43,14 +42,17 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     public func setExpanded(_ expanded: Bool) {
         guard isExpanded != expanded else { return }
         isExpanded = expanded
-        let targetSize = expanded ? expandedSize : collapsedSize
-        updatePosition(size: targetSize, animate: true)
+        updatePosition(animate: true)
         updateContent()
     }
 
     private func setupPanel() {
+        let size = isExpanded
+            ? NSSize(width: notchGeometry.expandedWidth, height: notchGeometry.expandedHeight)
+            : NSSize(width: notchGeometry.collapsedWidth, height: notchGeometry.collapsedHeight)
+
         let p = NSPanel(
-            contentRect: NSRect(origin: .zero, size: collapsedSize),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -71,8 +73,9 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
 
     private func updateContent() {
         guard let panel = panel else { return }
-        let view = DynamicIslandView(
+        let view = AtollDynamicIslandView(
             appState: AppState.shared,
+            geometry: notchGeometry,
             isExpanded: isExpanded,
             onToggleExpand: { [weak self] in
                 guard let self = self else { return }
@@ -82,17 +85,27 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
         panel.contentView = NSHostingView(rootView: view)
     }
 
-    private func updatePosition(size: NSSize, animate: Bool) {
+    private func updatePosition(animate: Bool) {
         guard let screen = NSScreen.main, let panel = panel else { return }
-        let screenFrame = screen.frame
-        let visibleFrame = screen.visibleFrame
+        notchGeometry = NotchGeometry(screen: screen)
 
-        // Center horizontally
-        let x = screenFrame.midX - (size.width / 2.0)
-        // Position snugly at top of screen (or just below top edge)
-        let y = screenFrame.maxY - size.height - 4.0
+        let targetWidth = isExpanded ? notchGeometry.expandedWidth : notchGeometry.collapsedWidth
+        let targetHeight = isExpanded ? notchGeometry.expandedHeight : notchGeometry.collapsedHeight
 
-        let newFrame = NSRect(x: x, y: y, width: size.width, height: size.height)
+        let targetX: CGFloat
+        let targetY: CGFloat
+
+        if isExpanded {
+            // Center expanded card below the notch
+            targetX = notchGeometry.notchX + (notchGeometry.notchWidth / 2.0) - (targetWidth / 2.0)
+            targetY = screen.frame.maxY - targetHeight - 4.0
+        } else {
+            // Anchor wings directly flanking the physical camera notch
+            targetX = notchGeometry.notchX - ((targetWidth - notchGeometry.notchWidth) / 2.0)
+            targetY = notchGeometry.notchY
+        }
+
+        let newFrame = NSRect(x: targetX, y: targetY, width: targetWidth, height: targetHeight)
 
         if animate {
             NSAnimationContext.runAnimationGroup { context in
@@ -123,6 +136,7 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
         self.trackingArea = area
     }
 
+    // MARK: - Mouse Hover Interaction (Atoll Expand / Retract)
     @objc public func mouseEntered(with event: NSEvent) {
         setExpanded(true)
     }

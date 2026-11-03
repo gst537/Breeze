@@ -306,6 +306,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
         // 2. Custom clean CSS injection (hide upsells/banners & native macOS polish)
         let cssSource = """
+        /* Hide promotional upsell banners */
         ytmusic-mealbar-promo-renderer,
         ytmusic-banner-renderer,
         #upgrade-button,
@@ -315,17 +316,36 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             display: none !important;
         }
 
-        /* Hide redundant web player bar since native Apple Music top bar provides full controls */
-        ytmusic-player-bar {
-            display: none !important;
+        /* Inset top nav bar for macOS window traffic lights */
+        ytmusic-nav-bar #left-content {
+            padding-left: 76px !important;
         }
 
-        /* Seamless translucent canvas so fluid aurora mesh shines through */
+        ytmusic-nav-bar {
+            background: rgba(14, 14, 18, 0.70) !important;
+            backdrop-filter: blur(24px) !important;
+            -webkit-backdrop-filter: blur(24px) !important;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+        }
+
+        /* Apple Music style dark glass bottom player bar */
+        ytmusic-player-bar {
+            background: rgba(18, 18, 24, 0.82) !important;
+            backdrop-filter: blur(32px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(32px) saturate(180%) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Seamless translucent canvas so fluid aurora mesh shines through softly */
         body, #layout, ytmusic-app-layout, ytmusic-browse-response {
             background-color: transparent !important;
         }
 
-        /* Smooth momentum scrolling */
+        /* Smooth Apple typography & momentum scrolling */
+        body, * {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif !important;
+        }
+
         html, body {
             scroll-behavior: smooth !important;
             -webkit-overflow-scrolling: touch !important;
