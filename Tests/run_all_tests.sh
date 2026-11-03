@@ -33,6 +33,9 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/MiniPlayer/MiniPlayerView.swift \
   YouTubeMusicNative/Views/ArtworkImageView.swift \
   YouTubeMusicNative/Views/ScrubberView.swift \
+  YouTubeMusicNative/Views/ZenStageView.swift \
+  YouTubeMusicNative/QuickSearch/QuickSearchView.swift \
+  YouTubeMusicNative/QuickSearch/QuickSearchWindowController.swift \
   YouTubeMusicNative/App/WebViewManager.swift \
   YouTubeMusicNative/App/AppState.swift \
   Tests/EmpiricalTests/Milestone2EmpiricalTests.swift \
@@ -70,10 +73,16 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m4_challenger_stress
 
 echo ""
-echo ">>> [7/7] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
+echo ">>> [7/8] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4Challenger2StressTests.swift -o /tmp/m4_challenger2_stress
 /tmp/m4_challenger2_stress
+
+echo ""
+echo ">>> [8/8] Running Milestone 5 Zen Mode & Spotlight Quick Search Suite..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone5ZenAndQuickSearchTests.swift -o /tmp/m5_zen_search
+/tmp/m5_zen_search
 
 echo ""
 echo "================================================================="

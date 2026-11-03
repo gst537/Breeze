@@ -12,6 +12,11 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         }
     }
     @Published public var connectionCount: Int = 1 // Built-in player is always connected
+    @Published public var isZenMode: Bool = true {
+        didSet {
+            WebViewManager.shared.updateZenMode(isZen: isZenMode)
+        }
+    }
 
     public var isConnected: Bool {
         true
@@ -75,6 +80,9 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         }
         hotkeyManager.onToggleMiniPlayer = {
             MiniPlayerWindowController.shared.toggle()
+        }
+        hotkeyManager.onQuickSearch = {
+            QuickSearchWindowController.shared.toggle()
         }
     }
 
@@ -155,6 +163,14 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
 
     public func toggleMiniPlayer() {
         MiniPlayerWindowController.shared.toggle()
+    }
+
+    public func toggleZenMode() {
+        isZenMode.toggle()
+    }
+
+    public func searchAndPlay(query: String) {
+        webViewManager.searchAndPlay(query: query)
     }
 
     public func openWebPlayer() {

@@ -89,6 +89,15 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
         miniPlayerItem.keyEquivalentModifierMask = [.command, .shift]
         miniPlayerItem.target = self
 
+        fileMenu.addItem(NSMenuItem.separator())
+
+        let quickSearchItem = fileMenu.addItem(
+            withTitle: "Quick Search…",
+            action: #selector(openQuickSearch),
+            keyEquivalent: "k"
+        )
+        quickSearchItem.target = self
+
         fileMenuItem.submenu = fileMenu
         mainMenu.addItem(fileMenuItem)
 
@@ -181,6 +190,13 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
             keyEquivalent: "r"
         )
         reloadPageItem.target = self
+
+        let zenModeItem = viewMenu.addItem(
+            withTitle: "Toggle Zen Mode",
+            action: #selector(toggleZenMode),
+            keyEquivalent: "d"
+        )
+        zenModeItem.target = self
 
         let actualSizeItem = viewMenu.addItem(
             withTitle: "Actual Size",
@@ -327,8 +343,20 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
         AppState.shared.showPlayerWindow()
     }
 
+    @objc private func openQuickSearch() {
+        QuickSearchWindowController.shared.toggle()
+    }
+
+    @objc private func toggleZenMode() {
+        AppState.shared.toggleZenMode()
+    }
+
     // MARK: - NSMenuItemValidation
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleZenMode) {
+            menuItem.state = AppState.shared.isZenMode ? .on : .off
+            return true
+        }
         if menuItem.action == #selector(toggleMenuBarTitle) {
             let enabled = UserDefaults.standard.object(forKey: "showTrackTitleInMenuBar") as? Bool ?? true
             menuItem.state = enabled ? .on : .off

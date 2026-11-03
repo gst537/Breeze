@@ -1,12 +1,14 @@
 import Foundation
 import WebKit
 import AppKit
+import SwiftUI
 
 public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     public static let shared = WebViewManager()
 
     public var webView: WKWebView!
     public var window: NSWindow?
+    public var zenHostingView: NSView?
 
     private var authPopupWindow: NSWindow?
     private var authPopupWebView: WKWebView?
@@ -252,6 +254,49 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             }
 
             checkAndHook();
+
+            window.playSearchResult = function(query) {
+                location.href = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
+                let attempts = 0;
+                const interval = setInterval(() => {
+                    attempts++;
+                    const playBtn = document.querySelector('ytmusic-card-shelf-renderer #play-button') ||
+                                    document.querySelector('ytmusic-card-shelf-renderer ytmusic-play-button-renderer') ||
+                                    document.querySelector('ytmusic-responsive-list-item-renderer #play-button') ||
+                                    document.querySelector('ytmusic-responsive-list-item-renderer ytmusic-play-button-renderer') ||
+                                    document.querySelector('.ytmusic-shelf-renderer ytmusic-play-button-renderer');
+                    if (playBtn) {
+                        clearInterval(interval);
+                        playBtn.click();
+                    } else if (attempts > 35) {
+                        clearInterval(interval);
+                    }
+                }, 200);
+            };
+
+            window.fetchYTMQuickSuggestions = function(query) {
+                return fetch('/youtubei/v1/music/get_search_suggestions?prettyPrint=false', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20231201.01.00' } },
+                        input: query
+                    })
+                }).then(res => res.json()).then(data => {
+                    const results = [];
+                    try {
+                        const contents = data.contents[0].searchSuggestionsSectionRenderer.contents;
+                        for (const item of contents) {
+                            if (item.searchSuggestionRenderer) {
+                                const runs = item.searchSuggestionRenderer.suggestion.runs;
+                                const text = runs.map(r => r.text).join('');
+                                results.push(text);
+                            }
+                        }
+                    } catch (e) {}
+                    return results;
+                }).catch(err => []);
+            };
         })();
         """
 
@@ -356,11 +401,77 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 800, height: 600)
         window.setFrameAutosaveName("YTMMainWindow")
-        window.contentView = webView
+
+        let containerView = NSView(frame: NSRect(x: 0, y: 0, width: 1100, height: 750))
+        containerView.autoresizingMask = [.width, .height]
+
+        webView.frame = containerView.bounds
+        webView.autoresizingMask = [.width, .height]
+        containerView.addSubview(webView)
+
+        window.contentView = containerView
 
         // Custom window delegate so closing hides the window instead of killing playback
         window.delegate = self
         self.window = window
+    }
+
+    public func ensureZenStage() {
+        guard zenHostingView == nil, let window = self.window, let containerView = window.contentView else { return }
+        let zenHosting = NSHostingView(rootView: ZenStageView(appState: AppState.shared))
+        zenHosting.frame = containerView.bounds
+        zenHosting.autoresizingMask = [.width, .height]
+        containerView.addSubview(zenHosting)
+        self.zenHostingView = zenHosting
+    }
+
+    public func updateZenMode(isZen: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.ensureZenStage()
+            guard let zenHosting = self.zenHostingView else { return }
+            NSAnimationContext.runAnimationGroup({ context in
+                context.duration = 0.35
+                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                zenHosting.animator().alphaValue = isZen ? 1.0 : 0.0
+            }, completionHandler: {
+                zenHosting.isHidden = !isZen
+            })
+            if isZen {
+                zenHosting.isHidden = false
+            }
+        }
+    }
+
+    public func searchAndPlay(query: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let escaped = query.replacingOccurrences(of: "\\", with: "\\\\")
+                               .replacingOccurrences(of: "\"", with: "\\\"")
+                               .replacingOccurrences(of: "\n", with: " ")
+            let js = "if (window.playSearchResult) { window.playSearchResult(\"\(escaped)\"); }"
+            self.webView.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+
+    public func fetchSearchSuggestions(query: String, completion: @escaping ([String]) -> Void) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                completion([])
+                return
+            }
+            let escaped = query.replacingOccurrences(of: "\\", with: "\\\\")
+                               .replacingOccurrences(of: "\"", with: "\\\"")
+                               .replacingOccurrences(of: "\n", with: " ")
+            let js = "if (window.fetchYTMQuickSuggestions) { window.fetchYTMQuickSuggestions(\"\(escaped)\"); } else { Promise.resolve([]); }"
+            self.webView.evaluateJavaScript(js) { result, error in
+                if let suggestions = result as? [String] {
+                    completion(suggestions)
+                } else {
+                    completion([])
+                }
+            }
+        }
     }
 
     public func loadYouTubeMusic() {
@@ -375,6 +486,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
     public func showPlayerWindow() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
+            self.ensureZenStage()
             NSApp.activate(ignoringOtherApps: true)
             if let url = self.webView.url, url.absoluteString == "about:blank" || url.host == nil {
                 self.loadYouTubeMusic()
