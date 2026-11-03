@@ -23,10 +23,20 @@ if [ -z "$DERIVED_DATA_APP" ] || [ ! -d "$DERIVED_DATA_APP" ]; then
     exit 1
 fi
 
-# 3. Stop running instances
+# 3. Stop running instances and clean stale state
 echo "==> Stopping any running instances..."
 killall YouTubeMusicNative 2>/dev/null || true
 pkill -f "YT Music" 2>/dev/null || true
+
+# 3.1 Clean conflicting legacy Safari WebApp if present
+if [ -d "$HOME/Applications/YT Music.app" ]; then
+    echo "==> Cleaning conflicting legacy Safari WebApp in ~/Applications..."
+    /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$HOME/Applications/YT Music.app" 2>/dev/null || true
+    mv "$HOME/Applications/YT Music.app" "$HOME/.Trash/YT Music (Old Safari WebApp).app" 2>/dev/null || true
+fi
+
+# 3.2 Clear bad autosaved window frame positions
+defaults delete com.tarungs.YouTubeMusicNative "NSWindow Frame YTMMainWindow" 2>/dev/null || true
 
 # 4. Deploy to /Applications/YT Music.app
 APP_DEST="/Applications/YT Music.app"
@@ -40,7 +50,10 @@ if [ -f "$APP_DEST/Contents/MacOS/YouTubeMusicNative" ]; then
     /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable 'YT Music'" "$APP_DEST/Contents/Info.plist"
 fi
 
-# 5. Codesign ad-hoc
+# 4.2 Strip quarantine attributes
+xattr -cr "$APP_DEST"
+
+# 5. Codesign ad-hoc with entitlements
 echo "==> Code signing application bundle..."
 codesign --force --deep --sign - "$APP_DEST"
 

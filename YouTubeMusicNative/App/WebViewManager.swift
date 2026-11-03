@@ -393,6 +393,15 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         window.setFrameAutosaveName("YTMMainWindow")
         window.collectionBehavior = [.fullScreenPrimary]
 
+        // Ensure restored frame is on an active, visible screen
+        if let mainScreen = NSScreen.main ?? NSScreen.screens.first {
+            let vis = mainScreen.visibleFrame
+            let frame = window.frame
+            if !vis.intersects(frame) || frame.origin.x >= vis.maxX || frame.origin.y >= vis.maxY || frame.origin.y < vis.minY {
+                window.center()
+            }
+        }
+
         // Custom window delegate so closing hides the window instead of killing playback
         window.delegate = self
         self.window = window
@@ -455,7 +464,19 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             if let url = self.webView.url, url.absoluteString == "about:blank" || url.host == nil {
                 self.loadYouTubeMusic()
             }
-            self.window?.makeKeyAndOrderFront(nil)
+            guard let window = self.window else { return }
+
+            // Ensure window is on-screen and visible on the active display
+            if let mainScreen = NSScreen.main ?? NSScreen.screens.first {
+                let vis = mainScreen.visibleFrame
+                let frame = window.frame
+                if !vis.intersects(frame) || frame.origin.x >= vis.maxX || frame.origin.y >= vis.maxY || frame.origin.y < vis.minY {
+                    window.center()
+                }
+            }
+
+            window.orderFrontRegardless()
+            window.makeKeyAndOrderFront(nil)
         }
     }
 
