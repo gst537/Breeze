@@ -6,6 +6,7 @@ public struct ScrubberView: View {
     let onSeek: (Double) -> Void
 
     @State private var isDragging: Bool = false
+    @State private var isHovering: Bool = false
     @State private var dragValue: Double = 0
 
     public init(currentTime: Double, duration: Double, onSeek: @escaping (Double) -> Void) {
@@ -23,37 +24,57 @@ public struct ScrubberView: View {
         return min(max(activeTime / duration, 0), 1)
     }
 
+    private var trackHeight: CGFloat {
+        (isDragging || isHovering) ? 5.5 : 3.5
+    }
+
     public var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 5) {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    // Track Background
-                    Capsule()
-                        .fill(Color.secondary.opacity(0.25))
-                        .frame(height: isDragging ? 6 : 4)
+                    // Inactive Background Track
+                    Capsule(style: .continuous)
+                        .fill(Color.white.opacity(0.12))
+                        .frame(height: trackHeight)
 
-                    // Active Progress
-                    Capsule()
+                    // Active Progress Track
+                    Capsule(style: .continuous)
                         .fill(
                             LinearGradient(
-                                colors: [Color.red, Color.red.opacity(0.8)],
+                                colors: [
+                                    Color(red: 1.0, green: 0.15, blue: 0.25),
+                                    Color(red: 0.95, green: 0.05, blue: 0.18)
+                                ],
                                 startPoint: .leading,
                                 endPoint: .trailing
                             )
                         )
-                        .frame(width: geometry.size.width * CGFloat(progressRatio), height: isDragging ? 6 : 4)
+                        .frame(width: max(0, geometry.size.width * CGFloat(progressRatio)), height: trackHeight)
+                        .shadow(
+                            color: Color.red.opacity(isHovering || isDragging ? 0.45 : 0.2),
+                            radius: isHovering || isDragging ? 5 : 2,
+                            x: 0,
+                            y: 0
+                        )
 
-                    // Scrubber Thumb
-                    if isDragging {
+                    // Scrubber Thumb Indicator
+                    if isHovering || isDragging {
                         Circle()
                             .fill(Color.white)
-                            .frame(width: 12, height: 12)
-                            .shadow(radius: 2)
-                            .offset(x: max(0, min(geometry.size.width * CGFloat(progressRatio) - 6, geometry.size.width - 12)))
+                            .frame(width: 11, height: 11)
+                            .shadow(color: Color.black.opacity(0.35), radius: 3, x: 0, y: 1.5)
+                            .shadow(color: Color.red.opacity(0.4), radius: 4, x: 0, y: 0)
+                            .offset(x: max(0, min(geometry.size.width * CGFloat(progressRatio) - 5.5, geometry.size.width - 11)))
+                            .transition(.scale.combined(with: .opacity))
                     }
                 }
-                .frame(height: 12)
+                .frame(height: 14)
                 .contentShape(Rectangle())
+                .animation(.spring(response: 0.25, dampingFraction: 0.75), value: trackHeight)
+                .animation(.easeInOut(duration: 0.15), value: isHovering)
+                .onHover { hovering in
+                    isHovering = hovering
+                }
                 .gesture(
                     DragGesture(minimumDistance: 0)
                         .onChanged { gesture in
@@ -67,19 +88,19 @@ public struct ScrubberView: View {
                         }
                 )
             }
-            .frame(height: 12)
+            .frame(height: 14)
 
-            // Time Labels
+            // Monospaced Tabular Time Labels (Prevents digit jitter)
             HStack {
                 Text(formatTime(activeTime))
-                    .font(.system(size: 10, weight: .regular, design: .monospaced))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
 
                 Spacer()
 
                 Text(formatTime(duration))
-                    .font(.system(size: 10, weight: .regular, design: .monospaced))
-                    .foregroundColor(.secondary)
+                    .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.40))
             }
         }
     }
@@ -92,4 +113,3 @@ public struct ScrubberView: View {
         return String(format: "%d:%02d", mins, secs)
     }
 }
-

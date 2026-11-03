@@ -3,6 +3,13 @@ import SwiftUI
 public struct MiniPlayerView: View {
     @ObservedObject var appState: AppState
 
+    private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
+    private let crimsonGradient = LinearGradient(
+        colors: [Color(red: 1.0, green: 0.22, blue: 0.32), Color(red: 0.86, green: 0.05, blue: 0.16)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
     public init(appState: AppState = .shared) {
         self.appState = appState
     }
@@ -17,11 +24,22 @@ public struct MiniPlayerView: View {
         }
         .frame(width: 330, height: 110)
         .background(.ultraThinMaterial)
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 1
+                )
+        )
     }
 
     private var activePlayerContent: some View {
         HStack(spacing: 12) {
-            ArtworkImageView(urlString: appState.currentTrack.artworkUrl, size: 74)
+            ArtworkImageView(urlString: appState.currentTrack.artworkUrl, size: 76)
 
             VStack(alignment: .leading, spacing: 4) {
                 // Header: Title & Like Button
@@ -31,9 +49,10 @@ public struct MiniPlayerView: View {
                             .font(.system(size: 13, weight: .semibold))
                             .lineLimit(1)
                             .foregroundColor(.primary)
+                            .tracking(-0.2)
 
                         Text(appState.currentTrack.artist.isEmpty ? "YouTube Music" : appState.currentTrack.artist)
-                            .font(.system(size: 11))
+                            .font(.system(size: 11, weight: .medium))
                             .lineLimit(1)
                             .foregroundColor(.secondary)
                     }
@@ -41,11 +60,14 @@ public struct MiniPlayerView: View {
                     Spacer()
 
                     Button(action: {
-                        appState.toggleLike()
+                        withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                            appState.toggleLike()
+                        }
                     }) {
                         Image(systemName: appState.currentTrack.likeStatus == "LIKE" ? "heart.fill" : "heart")
-                            .font(.system(size: 13))
-                            .foregroundColor(appState.currentTrack.likeStatus == "LIKE" ? .red : .secondary)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(appState.currentTrack.likeStatus == "LIKE" ? crimson : .secondary)
+                            .frame(width: 20, height: 20)
                     }
                     .buttonStyle(.plain)
                     .help(appState.currentTrack.likeStatus == "LIKE" ? "Unlike" : "Like")
@@ -68,19 +90,34 @@ public struct MiniPlayerView: View {
                         appState.previous()
                     }) {
                         Image(systemName: "backward.fill")
-                            .font(.system(size: 13))
+                            .font(.system(size: 12))
                             .foregroundColor(.primary)
+                            .frame(width: 22, height: 22)
                     }
                     .buttonStyle(.plain)
-                    .help("Previous Track")
+                    .help("Previous Track (⌥⌘←)")
 
                     Button(action: {
-                        appState.togglePlay()
+                        withAnimation(.spring(response: 0.28, dampingFraction: 0.68)) {
+                            appState.togglePlay()
+                        }
                     }) {
                         ZStack {
                             Circle()
-                                .fill(Color.red)
-                                .frame(width: 24, height: 24)
+                                .fill(crimsonGradient)
+                                .frame(width: 26, height: 26)
+                                .shadow(color: crimson.opacity(0.35), radius: 4, x: 0, y: 1.5)
+                                .overlay(
+                                    Circle()
+                                        .strokeBorder(
+                                            LinearGradient(
+                                                colors: [Color.white.opacity(0.35), Color.clear],
+                                                startPoint: .top,
+                                                endPoint: .bottom
+                                            ),
+                                            lineWidth: 0.8
+                                        )
+                                )
 
                             Image(systemName: appState.currentTrack.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.system(size: 11, weight: .bold))
@@ -89,17 +126,18 @@ public struct MiniPlayerView: View {
                         }
                     }
                     .buttonStyle(.plain)
-                    .help(appState.currentTrack.isPlaying ? "Pause" : "Play")
+                    .help(appState.currentTrack.isPlaying ? "Pause (⌥⌘Space)" : "Play (⌥⌘Space)")
 
                     Button(action: {
                         appState.next()
                     }) {
                         Image(systemName: "forward.fill")
-                            .font(.system(size: 13))
+                            .font(.system(size: 12))
                             .foregroundColor(.primary)
+                            .frame(width: 22, height: 22)
                     }
                     .buttonStyle(.plain)
-                    .help("Next Track")
+                    .help("Next Track (⌥⌘→)")
 
                     Spacer()
 
@@ -107,8 +145,9 @@ public struct MiniPlayerView: View {
                         appState.showPlayerWindow()
                     }) {
                         Image(systemName: "arrow.up.forward.app")
-                            .font(.system(size: 11))
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundColor(.secondary)
+                            .frame(width: 20, height: 20)
                     }
                     .buttonStyle(.plain)
                     .help("Open Full Player Window")
@@ -121,23 +160,36 @@ public struct MiniPlayerView: View {
 
     private var idlePlayerContent: some View {
         HStack(spacing: 12) {
-            ArtworkImageView(urlString: "", size: 74)
+            ArtworkImageView(urlString: "", size: 76)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text("YouTube Music")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundColor(.primary)
+                    .tracking(-0.2)
 
                 Text("No track playing")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
 
-                Button("Open Player Window") {
+                Button(action: {
                     appState.showPlayerWindow()
+                }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up.forward.app")
+                            .font(.system(size: 10, weight: .semibold))
+                        Text("Open Player")
+                            .font(.system(size: 11, weight: .semibold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(crimsonGradient)
+                    .clipShape(Capsule())
+                    .shadow(color: crimson.opacity(0.3), radius: 4, x: 0, y: 1.5)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.red)
-                .controlSize(.small)
+                .buttonStyle(.plain)
+                .padding(.top, 2)
             }
 
             Spacer()

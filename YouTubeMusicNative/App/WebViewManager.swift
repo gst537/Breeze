@@ -259,19 +259,66 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         contentController.addUserScript(userScript)
         contentController.add(self, name: "ytmBridge")
 
-        // 2. Custom clean CSS injection (hide upsells/banners)
+        // 2. Custom clean CSS injection (hide upsells/banners & native macOS polish)
         let cssSource = """
         ytmusic-mealbar-promo-renderer,
         ytmusic-banner-renderer,
         #upgrade-button,
-        a[href*="music_premium"] {
+        a[href*="music_premium"],
+        a[aria-label*="Upgrade"],
+        ytmusic-guide-entry-renderer:has(a[href*="music_premium"]) {
             display: none !important;
+        }
+
+        /* Offset top nav bar so it does not collide with macOS window traffic lights */
+        ytmusic-nav-bar #left-content {
+            padding-left: 72px !important;
+        }
+
+        /* Pure Dark OLED Canvas */
+        body, #layout, ytmusic-app-layout, ytmusic-browse-response {
+            background-color: #050506 !important;
+        }
+
+        /* Glassmorphic Player Bar */
+        ytmusic-player-bar {
+            background: rgba(14, 14, 18, 0.82) !important;
+            backdrop-filter: blur(28px) saturate(180%) !important;
+            -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        /* Sleek macOS Native Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px !important;
+            height: 6px !important;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent !important;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16) !important;
+            border-radius: 4px !important;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.28) !important;
         }
         """
         let cssScript = WKUserScript(source: """
-        const style = document.createElement('style');
-        style.textContent = `\(cssSource)`;
-        document.head.appendChild(style);
+        (function() {
+            function injectCSS() {
+                if (document.getElementById('ytm-native-custom-style')) return;
+                const style = document.createElement('style');
+                style.id = 'ytm-native-custom-style';
+                style.textContent = `\(cssSource)`;
+                (document.head || document.documentElement).appendChild(style);
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', injectCSS);
+            } else {
+                injectCSS();
+            }
+        })();
         """, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
         contentController.addUserScript(cssScript)
 
