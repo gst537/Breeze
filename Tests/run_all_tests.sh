@@ -44,6 +44,11 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift \
   YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift \
   YouTubeMusicNative/Views/MainWindowView.swift \
+  YouTubeMusicNative/Models/MusicCatalogModels.swift \
+  YouTubeMusicNative/Services/CatalogService.swift \
+  YouTubeMusicNative/Views/NativeSidebarView.swift \
+  YouTubeMusicNative/Views/NativeCatalogView.swift \
+  YouTubeMusicNative/Views/AppleMusicPlayerBarView.swift \
   YouTubeMusicNative/Lyrics/LyricsManager.swift \
   YouTubeMusicNative/Views/LyricsStageView.swift \
   YouTubeMusicNative/Views/AuroraVisualizerView.swift \
@@ -118,6 +123,12 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m8_atoll_island
 
 echo ""
+echo ">>> [12/12] Running Milestone 9 Kaset Architecture & Native UI Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone9KasetArchitectureTests.swift -o /tmp/m9_kaset_tests
+/tmp/m9_kaset_tests
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (11/11 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (12/12 GREEN)"
 echo "================================================================="

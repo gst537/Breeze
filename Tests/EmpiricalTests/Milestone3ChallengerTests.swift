@@ -252,9 +252,8 @@ struct Milestone3ChallengerTests {
             return
         }
 
-        let port: UInt16 = 49195
-        guard let listener = try? NWListener(using: .tcp, on: NWEndpoint.Port(rawValue: port)!) else {
-            t.assertTrue(false, "Failed to start NWListener on port \(port)")
+        guard let listener = try? NWListener(using: .tcp) else {
+            t.assertTrue(false, "Failed to start dynamic NWListener")
             return
         }
 
@@ -271,21 +270,32 @@ struct Milestone3ChallengerTests {
                 }))
             }
         }
+        var isReady = false
+        listener.stateUpdateHandler = { state in
+            if state == .ready {
+                isReady = true
+            }
+        }
         listener.start(queue: .main)
+        let readyDeadline = Date().addingTimeInterval(2.0)
+        while Date() < readyDeadline && !isReady {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
 
+        let assignedPort = listener.port?.rawValue ?? 0
         let nm = NotificationManager.shared
         // Notice URL does not have extension, testing the fallback to .jpg
         let trackWithArt = TrackState(
             title: "Live Art Song",
             artist: "Live Art Artist",
             album: "Live Album",
-            artworkUrl: "http://127.0.0.1:\(port)/cover_art_no_ext",
+            artworkUrl: "http://127.0.0.1:\(assignedPort)/cover_art_no_ext",
             isPlaying: true
         )
 
         nm.notifyTrackChange(track: trackWithArt)
 
-        let deadline = Date().addingTimeInterval(1.5)
+        let deadline = Date().addingTimeInterval(3.5)
         while Date() < deadline && !downloadDelivered {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }

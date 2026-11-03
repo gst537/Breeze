@@ -1,0 +1,308 @@
+import SwiftUI
+
+public struct NativeCatalogView: View {
+    @ObservedObject var catalog = CatalogService.shared
+    @ObservedObject var appState: AppState
+    @ObservedObject private var colorExtractor = ColorExtractor.shared
+
+    @State private var hoveredCardId: String? = nil
+    @State private var hoveredTrackId: String? = nil
+
+    public init(appState: AppState = .shared) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 28) {
+                // MARK: - Header & Dynamic Mood Pills
+                headerSection
+
+                // MARK: - Active Shelves (Based on Selected Section)
+                if catalog.activeSection == .home {
+                    homeContent
+                } else if catalog.activeSection == .explore {
+                    exploreContent
+                } else if catalog.activeSection == .liked || catalog.activeSection == .library {
+                    likedContent
+                }
+
+                // Space for floating player bar
+                Spacer()
+                    .frame(height: 90)
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 24)
+        }
+        .background(Color.clear)
+    }
+
+    // MARK: - 1. Header Section
+    private var headerSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(catalog.activeSection.rawValue)
+                .font(.system(size: 28, weight: .bold, design: .default))
+                .foregroundColor(.white)
+
+            // Category Filter Pills (Apple Music Style)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(catalog.filterOptions, id: \.self) { filter in
+                        let isSelected = catalog.selectedFilter == filter
+                        Button(action: {
+                            catalog.selectedFilter = filter
+                        }) {
+                            Text(filter)
+                                .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                                .foregroundColor(isSelected ? .black : .white.opacity(0.85))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6)
+                                .background(
+                                    Capsule()
+                                        .fill(isSelected ? Color.white : Color.white.opacity(0.08))
+                                )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - 2. Home Content
+    private var homeContent: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            // Shelves of Cards (Quick Picks & Today's Hits)
+            ForEach(catalog.homeShelves) { shelf in
+                shelfSection(shelf: shelf)
+            }
+
+            // Top Songs Table
+            songsTableSection(title: "Most Played This Week", tracks: catalog.trendingTracks)
+        }
+    }
+
+    // MARK: - 3. Explore Content
+    private var exploreContent: some View {
+        VStack(alignment: .leading, spacing: 32) {
+            ForEach(catalog.exploreShelves) { shelf in
+                shelfSection(shelf: shelf)
+            }
+            songsTableSection(title: "Global Viral Hits", tracks: catalog.trendingTracks.reversed())
+        }
+    }
+
+    // MARK: - 4. Liked Content
+    private var likedContent: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text("Your Saved Songs & Favorites")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(.white.opacity(0.6))
+
+            songsTableSection(title: "Favorite Tracks", tracks: catalog.likedTracks + catalog.trendingTracks.prefix(3))
+        }
+    }
+
+    // MARK: - Shelf Builder
+    private func shelfSection(shelf: CatalogShelf) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(shelf.title)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.white)
+
+                if let sub = shelf.subtitle {
+                    Text(sub)
+                        .font(.system(size: 12, weight: .regular))
+                        .foregroundColor(.white.opacity(0.6))
+                }
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    ForEach(shelf.cards) { card in
+                        albumCardView(card: card)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    // MARK: - Album Card View
+    private func albumCardView(card: CatalogCard) -> some View {
+        let isHovered = hoveredCardId == card.id
+        return Button(action: {
+            catalog.playCard(card)
+        }) {
+            VStack(alignment: .leading, spacing: 8) {
+                ZStack(alignment: .bottomTrailing) {
+                    // Artwork Placeholder or Image with Gradient Glow
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [
+                                    Color.white.opacity(0.12),
+                                    Color.white.opacity(0.04)
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                        .frame(width: 150, height: 150)
+                        .overlay(
+                            Image(systemName: "music.note")
+                                .font(.system(size: 36))
+                                .foregroundColor(.white.opacity(0.35))
+                        )
+
+                    // Badge if present (HOT, MIX, CHART)
+                    if let badge = card.badge {
+                        Text(badge)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 4)
+                                    .fill(Color(red: 1.0, green: 0.16, blue: 0.28).opacity(0.9))
+                            )
+                            .padding(8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    }
+
+                    // Hover Play Button (Apple Music style circle)
+                    if isHovered {
+                        ZStack {
+                            Circle()
+                                .fill(Color(red: 1.0, green: 0.16, blue: 0.28))
+                                .frame(width: 38, height: 38)
+                                .shadow(color: Color.black.opacity(0.4), radius: 6, x: 0, y: 3)
+
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundColor(.white)
+                                .offset(x: 1.5)
+                        }
+                        .padding(10)
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    }
+                }
+                .frame(width: 150, height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .shadow(color: isHovered ? colorExtractor.primaryColor.opacity(0.4) : Color.black.opacity(0.3), radius: isHovered ? 12 : 6, x: 0, y: isHovered ? 6 : 3)
+                .scaleEffect(isHovered ? 1.03 : 1.0)
+                .animation(.spring(response: 0.25, dampingFraction: 0.75), value: isHovered)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(card.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+
+                    Text(card.subtitle)
+                        .font(.system(size: 11.5, weight: .regular))
+                        .foregroundColor(.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+                .frame(width: 150, alignment: .leading)
+            }
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered in
+            hoveredCardId = hovered ? card.id : nil
+        }
+    }
+
+    // MARK: - Songs Table Section
+    private func songsTableSection(title: String, tracks: [CatalogTrack]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(.white)
+
+            VStack(spacing: 2) {
+                ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
+                    songRowView(index: index + 1, track: track)
+                }
+            }
+            .padding(.vertical, 4)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.white.opacity(0.03))
+            )
+        }
+    }
+
+    private func songRowView(index: Int, track: CatalogTrack) -> some View {
+        let isHovered = hoveredTrackId == track.id
+        return HStack(spacing: 14) {
+            // Track Index / Play icon
+            ZStack {
+                if isHovered {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(Color(red: 1.0, green: 0.16, blue: 0.28))
+                } else {
+                    Text("\(index)")
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.4))
+                }
+            }
+            .frame(width: 22)
+
+            // Mini Artwork Thumbnail
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.white.opacity(0.08))
+                .frame(width: 36, height: 36)
+                .overlay(
+                    Image(systemName: "music.note")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.4))
+                )
+
+            // Track & Artist Info
+            VStack(alignment: .leading, spacing: 2) {
+                Text(track.title)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+
+                Text(track.artist)
+                    .font(.system(size: 11.5, weight: .regular))
+                    .foregroundColor(.white.opacity(0.6))
+                    .lineLimit(1)
+            }
+
+            Spacer()
+
+            // Album
+            if !track.album.isEmpty {
+                Text(track.album)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundColor(.white.opacity(0.5))
+                    .lineLimit(1)
+                    .frame(maxWidth: 160, alignment: .leading)
+            }
+
+            // Duration
+            Text(track.duration)
+                .font(.system(size: 11.5, weight: .regular, design: .monospaced))
+                .foregroundColor(.white.opacity(0.5))
+                .frame(width: 44, alignment: .trailing)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 7)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(isHovered ? Color.white.opacity(0.08) : Color.clear)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture {
+            catalog.playTrack(track)
+        }
+        .onHover { hovered in
+            hoveredTrackId = hovered ? track.id : nil
+        }
+    }
+}

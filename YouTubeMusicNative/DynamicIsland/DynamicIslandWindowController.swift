@@ -9,9 +9,45 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     public private(set) var isVisible: Bool = false
     public private(set) var isExpanded: Bool = false
     public private(set) var notchGeometry: NotchGeometry = NotchGeometry()
+    private var isSuppressedByFullScreen: Bool = false
 
     private override init() {
         super.init()
+        registerFullscreenObservers()
+    }
+
+    private func registerFullscreenObservers() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleWindowDidEnterFullScreen),
+            name: NSWindow.willEnterFullScreenNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleWindowDidExitFullScreen),
+            name: NSWindow.didExitFullScreenNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleWindowDidEnterFullScreen(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.isSuppressedByFullScreen = true
+            self.panel?.orderOut(nil)
+        }
+    }
+
+    @objc private func handleWindowDidExitFullScreen(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.isSuppressedByFullScreen = false
+            if self.isVisible {
+                self.updatePosition(animate: false)
+                self.panel?.orderFront(nil)
+            }
+        }
     }
 
     public func show() {
@@ -60,9 +96,10 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
 
         p.isOpaque = false
         p.backgroundColor = .clear
-        p.hasShadow = true
+        p.hasShadow = false
         p.level = .statusBar
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // Do NOT use fullScreenAuxiliary to avoid floating over fullscreen video spaces
+        p.collectionBehavior = [.canJoinAllSpaces, .stationary]
         p.isMovableByWindowBackground = false
         p.delegate = self
 
@@ -100,9 +137,9 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             targetX = notchGeometry.notchX + (notchGeometry.notchWidth / 2.0) - (targetWidth / 2.0)
             targetY = screen.frame.maxY - targetHeight - 4.0
         } else {
-            // Anchor wings directly flanking the physical camera notch
+            // Anchor wings directly flanking the physical camera notch at the top edge of the display
             targetX = notchGeometry.notchX - ((targetWidth - notchGeometry.notchWidth) / 2.0)
-            targetY = notchGeometry.notchY
+            targetY = screen.frame.maxY - targetHeight
         }
 
         let newFrame = NSRect(x: targetX, y: targetY, width: targetWidth, height: targetHeight)

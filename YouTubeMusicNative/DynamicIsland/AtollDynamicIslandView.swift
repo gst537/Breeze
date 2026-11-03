@@ -43,20 +43,18 @@ public struct AtollDynamicIslandView: View {
         }
         .background(
             RoundedRectangle(cornerRadius: isExpanded ? 24 : 16, style: .continuous)
-                .fill(Color(red: 0.02, green: 0.02, blue: 0.03))
+                .fill(Color.black)
         )
+        // No stroke border in collapsed mode to prevent visible bounding box outline over hardware bezel
         .overlay(
-            RoundedRectangle(cornerRadius: isExpanded ? 24 : 16, style: .continuous)
-                .strokeBorder(
-                    LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.75
-                )
+            Group {
+                if isExpanded {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                }
+            }
         )
-        .shadow(color: Color.black.opacity(0.65), radius: isExpanded ? 24 : 12, x: 0, y: isExpanded ? 10 : 4)
+        .shadow(color: Color.black.opacity(isExpanded ? 0.6 : 0.0), radius: isExpanded ? 24 : 0, x: 0, y: isExpanded ? 10 : 0)
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: isExpanded)
     }
 

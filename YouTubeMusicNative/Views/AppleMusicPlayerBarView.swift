@@ -1,0 +1,321 @@
+import SwiftUI
+import AppKit
+
+public struct AppleMusicPlayerBarView: View {
+    @ObservedObject var appState: AppState
+    @ObservedObject private var colorExtractor = ColorExtractor.shared
+
+    @State private var isScrubbing: Bool = false
+    @State private var scrubTime: TimeInterval = 0.0
+    @State private var isHoveringArt: Bool = false
+
+    private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
+    private let crimsonGradient = LinearGradient(
+        colors: [Color(red: 1.0, green: 0.22, blue: 0.32), Color(red: 0.86, green: 0.05, blue: 0.16)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    public init(appState: AppState = .shared) {
+        self.appState = appState
+    }
+
+    public var body: some View {
+        HStack(spacing: 20) {
+            // MARK: - Left: Artwork & Metadata
+            leftMetadataSection
+                .frame(width: 260, alignment: .leading)
+
+            Spacer()
+
+            // MARK: - Center: Complete Transport & Liquid Scrubber
+            centerPlaybackControls
+                .frame(maxWidth: 480)
+
+            Spacer()
+
+            // MARK: - Right: Volume & Utilities
+            rightUtilitiesSection
+                .frame(width: 240, alignment: .trailing)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .frame(height: 72)
+        .background(
+            ZStack {
+                // Frosted ultra thin glass
+                Rectangle()
+                    .fill(Color(red: 0.07, green: 0.07, blue: 0.09).opacity(0.85))
+                    .background(.ultraThinMaterial)
+
+                // Top separator line
+                VStack {
+                    Divider()
+                        .background(Color.white.opacity(0.10))
+                    Spacer()
+                }
+            }
+        )
+    }
+
+    // MARK: - 1. Left Metadata Section
+    private var leftMetadataSection: some View {
+        HStack(spacing: 12) {
+            // High-res Thumbnail
+            ZStack {
+                if let url = URL(string: appState.currentTrack.artworkUrl), !appState.currentTrack.artworkUrl.isEmpty {
+                    AsyncImage(url: url) { phase in
+                        if let img = phase.image {
+                            img
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        } else {
+                            placeholderArtwork
+                        }
+                    }
+                } else {
+                    placeholderArtwork
+                }
+            }
+            .frame(width: 48, height: 48)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: 6, x: 0, y: 2)
+            .onHover { isHoveringArt = $0 }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(appState.currentTrack.title.isEmpty ? "Not Playing" : appState.currentTrack.title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+
+                Text(appState.currentTrack.artist.isEmpty ? "YouTube Music" : appState.currentTrack.artist)
+                    .font(.system(size: 11.5, weight: .regular))
+                    .foregroundColor(.white.opacity(0.65))
+                    .lineLimit(1)
+            }
+
+            // Like / Favorite Button
+            Button(action: {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
+                    appState.toggleLike()
+                }
+            }) {
+                Image(systemName: appState.currentTrack.likeStatus == "LIKE" ? "heart.fill" : "heart")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(appState.currentTrack.likeStatus == "LIKE" ? crimson : .white.opacity(0.55))
+                    .frame(width: 28, height: 28)
+            }
+            .buttonStyle(.plain)
+            .help("Like Track")
+        }
+    }
+
+    private var placeholderArtwork: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(Color.white.opacity(0.08))
+            .overlay(
+                Image(systemName: "music.note")
+                    .font(.system(size: 18))
+                    .foregroundColor(.white.opacity(0.4))
+            )
+    }
+
+    // MARK: - 2. Center Transport & Scrubber
+    private var centerPlaybackControls: some View {
+        VStack(spacing: 6) {
+            // Transport buttons (Shuffle, Prev, Play/Pause, Next, Repeat)
+            HStack(spacing: 20) {
+                // Shuffle
+                Button(action: { appState.toggleShuffle() }) {
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(appState.currentTrack.isShuffled ? crimson : .white.opacity(0.65))
+                }
+                .buttonStyle(.plain)
+                .help("Shuffle")
+
+                // Previous
+                Button(action: { appState.previous() }) {
+                    Image(systemName: "backward.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+                .buttonStyle(.plain)
+                .help("Previous Track (⌥⌘←)")
+
+                // Play / Pause Circle Button
+                Button(action: {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.68)) {
+                        appState.togglePlay()
+                    }
+                }) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 32, height: 32)
+                            .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
+
+                        Image(systemName: appState.currentTrack.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(.black)
+                            .offset(x: appState.currentTrack.isPlaying ? 0 : 1)
+                    }
+                }
+                .buttonStyle(.plain)
+                .help("Play / Pause (⌥⌘Space)")
+
+                // Next
+                Button(action: { appState.next() }) {
+                    Image(systemName: "forward.fill")
+                        .font(.system(size: 14))
+                        .foregroundColor(.white.opacity(0.9))
+                }
+                .buttonStyle(.plain)
+                .help("Next Track (⌥⌘→)")
+
+                // Repeat
+                Button(action: { appState.toggleRepeat() }) {
+                    Image(systemName: repeatIconName)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(appState.currentTrack.repeatMode != "NONE" ? crimson : .white.opacity(0.65))
+                }
+                .buttonStyle(.plain)
+                .help("Repeat")
+            }
+
+            // Liquid Scrubber Section
+            HStack(spacing: 8) {
+                let total = max(appState.currentTrack.duration, 1.0)
+                let current = isScrubbing ? scrubTime : appState.currentTrack.currentTime
+
+                Text(formatTime(current))
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
+                    .frame(width: 34, alignment: .trailing)
+
+                // Drag Scrubber Bar
+                GeometryReader { geo in
+                    let width = geo.size.width
+                    let progress = min(max(current / total, 0.0), 1.0)
+
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Color.white.opacity(0.15))
+                            .frame(height: 3.5)
+
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [colorExtractor.primaryColor, colorExtractor.secondaryColor],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: max(width * progress, 3.5), height: 3.5)
+                    }
+                    .frame(height: 10)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { val in
+                                isScrubbing = true
+                                let clamped = min(max(val.location.x, 0), width)
+                                scrubTime = (clamped / width) * total
+                            }
+                            .onEnded { val in
+                                let clamped = min(max(val.location.x, 0), width)
+                                appState.seek(to: (clamped / width) * total)
+                                isScrubbing = false
+                            }
+                    )
+                }
+                .frame(height: 10)
+
+                Text("-\(formatTime(max(total - current, 0)))")
+                    .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+                    .foregroundColor(.white.opacity(0.55))
+                    .frame(width: 38, alignment: .leading)
+            }
+        }
+    }
+
+    private var repeatIconName: String {
+        switch appState.currentTrack.repeatMode {
+        case "ONE": return "repeat.1"
+        case "ALL": return "repeat"
+        default: return "repeat"
+        }
+    }
+
+    // MARK: - 3. Right Utilities Section (Volume & Lyrics Drawer)
+    private var rightUtilitiesSection: some View {
+        HStack(spacing: 14) {
+            // Lyrics Button
+            Button(action: {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                    MiniPlayerWindowController.shared.toggle()
+                }
+            }) {
+                Image(systemName: "quote.bubble")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.white.opacity(0.75))
+                    .padding(6)
+                    .background(Circle().fill(Color.white.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .help("Lyrics & Mini Player")
+
+            // Dynamic Island Toggle
+            Button(action: {
+                DynamicIslandWindowController.shared.toggle()
+            }) {
+                Image(systemName: "capsule.portrait")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(.white.opacity(0.75))
+                    .padding(6)
+                    .background(Circle().fill(Color.white.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .help("Toggle Dynamic Island (⌥⌘I)")
+
+            // Volume Slider
+            HStack(spacing: 6) {
+                Image(systemName: appState.currentTrack.volume > 0.5 ? "speaker.wave.3.fill" : (appState.currentTrack.volume > 0 ? "speaker.wave.1.fill" : "speaker.slash.fill"))
+                    .font(.system(size: 11))
+                    .foregroundColor(.white.opacity(0.65))
+
+                GeometryReader { geo in
+                    let width = geo.size.width
+                    let vol = appState.currentTrack.volume
+
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Color.white.opacity(0.18))
+                            .frame(height: 3.5)
+
+                        Capsule()
+                            .fill(Color.white.opacity(0.85))
+                            .frame(width: max(width * CGFloat(vol), 3.5), height: 3.5)
+                    }
+                    .frame(height: 10)
+                    .contentShape(Rectangle())
+                    .gesture(
+                        DragGesture(minimumDistance: 0)
+                            .onChanged { val in
+                                let clamped = min(max(val.location.x, 0), width)
+                                appState.setVolume(Double(clamped / width))
+                            }
+                    )
+                }
+                .frame(width: 80, height: 10)
+            }
+        }
+    }
+
+    private func formatTime(_ seconds: TimeInterval) -> String {
+        guard !seconds.isNaN && !seconds.isInfinite && seconds >= 0 else { return "0:00" }
+        let mins = Int(seconds) / 60
+        let secs = Int(seconds) % 60
+        return String(format: "%d:%02d", mins, secs)
+    }
+}
