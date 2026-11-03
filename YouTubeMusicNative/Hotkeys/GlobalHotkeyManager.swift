@@ -27,6 +27,7 @@ public final class GlobalHotkeyManager {
         case toggleWindow = 7
         case toggleMiniPlayer = 8
         case quickSearch = 9
+        case quickSearchK = 10
     }
 
     private init() {}
@@ -79,6 +80,7 @@ public final class GlobalHotkeyManager {
         // Y = 16 (0x10)
         // M = 46 (0x2E)
         // F = 3 (0x03)
+        // K = 40 (0x28)
         let modifiers = UInt32(cmdKey | optionKey)
 
         registerSingleHotKey(keyCode: 49, modifiers: modifiers, id: .togglePlay)
@@ -90,6 +92,7 @@ public final class GlobalHotkeyManager {
         registerSingleHotKey(keyCode: 16, modifiers: modifiers, id: .toggleWindow)
         registerSingleHotKey(keyCode: 46, modifiers: modifiers, id: .toggleMiniPlayer)
         registerSingleHotKey(keyCode: 3, modifiers: modifiers, id: .quickSearch)
+        registerSingleHotKey(keyCode: 40, modifiers: modifiers, id: .quickSearchK)
     }
 
     private func registerSingleHotKey(keyCode: UInt32, modifiers: UInt32, id: HotKeyAction) {
@@ -128,7 +131,7 @@ public final class GlobalHotkeyManager {
             onToggleWindow?()
         case .toggleMiniPlayer:
             onToggleMiniPlayer?()
-        case .quickSearch:
+        case .quickSearch, .quickSearchK:
             onQuickSearch?()
         }
     }

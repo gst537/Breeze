@@ -18,6 +18,7 @@ public struct QuickActionItem: Identifiable {
 
 public struct QuickSearchModalView: View {
     @ObservedObject var appState: AppState
+    @ObservedObject private var searchManager = QuickSearchManager.shared
 
     @State private var queryText: String = ""
     @State private var suggestions: [String] = []
@@ -31,7 +32,7 @@ public struct QuickSearchModalView: View {
         endPoint: .bottomTrailing
     )
 
-    private let quickActions: [QuickActionItem] = [
+    private let defaultQuickActions: [QuickActionItem] = [
         QuickActionItem(title: "Top Hits & Charts", subtitle: "Trending global tracks", icon: "flame.fill", query: "Top Hits"),
         QuickActionItem(title: "Liked Music", subtitle: "Play your favorite songs", icon: "heart.fill", query: "Liked Songs"),
         QuickActionItem(title: "Deep Focus & Study", subtitle: "Chill beats & lo-fi", icon: "brain.head.profile", query: "Lo-Fi Deep Focus"),
@@ -59,9 +60,9 @@ public struct QuickSearchModalView: View {
                 Divider()
                     .opacity(0.2)
 
-                // Content: Empty Quick Actions OR Live Results
+                // Content: Empty Quick Actions/Recents/Pinned OR Live Results
                 if queryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    quickActionsGrid
+                    emptyStateContentView
                 } else {
                     suggestionsListView
                 }
@@ -72,7 +73,7 @@ public struct QuickSearchModalView: View {
                 // Footer Bar
                 footerBarView
             }
-            .frame(width: 600)
+            .frame(width: 620)
             .background(.ultraThinMaterial)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(
@@ -150,18 +151,165 @@ public struct QuickSearchModalView: View {
         .padding(.vertical, 16)
     }
 
-    // MARK: - Quick Actions Grid (Empty State)
-    private var quickActionsGrid: some View {
+    // MARK: - Empty State View (Recents + Pinned + Discovery)
+    private var emptyStateContentView: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 18) {
+                // 1. Pinned Bookmarks (if any)
+                if !searchManager.pinnedBookmarks.isEmpty {
+                    pinnedBookmarksSection
+                }
+
+                // 2. Recent Searches (if any)
+                if !searchManager.recentSearches.isEmpty {
+                    recentSearchesSection
+                }
+
+                // 3. Quick Discovery Curated Actions
+                quickDiscoverySection
+            }
+            .padding(.vertical, 14)
+        }
+        .frame(maxHeight: 380)
+    }
+
+    // MARK: - Pinned Bookmarks Section
+    private var pinnedBookmarksSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("PINNED SHORTCUTS")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(.secondary.opacity(0.7))
+
+                Spacer()
+            }
+            .padding(.horizontal, 18)
+
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(searchManager.pinnedBookmarks) { bookmark in
+                    HStack(spacing: 10) {
+                        Button(action: {
+                            searchManager.addRecentSearch(bookmark.query)
+                            appState.searchAndPlay(query: bookmark.query)
+                            appState.hideQuickSearch()
+                        }) {
+                            HStack(spacing: 10) {
+                                Image(systemName: bookmark.icon)
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundColor(crimson)
+                                    .frame(width: 26, height: 26)
+                                    .background(Circle().fill(crimson.opacity(0.12)))
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(bookmark.title)
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .foregroundColor(.primary)
+                                        .lineLimit(1)
+
+                                    Text(bookmark.subtitle)
+                                        .font(.system(size: 10.5))
+                                        .foregroundColor(.secondary)
+                                        .lineLimit(1)
+                                }
+
+                                Spacer()
+                            }
+                        }
+                        .buttonStyle(.plain)
+
+                        Button(action: {
+                            searchManager.unpinBookmark(query: bookmark.query)
+                        }) {
+                            Image(systemName: "pin.slash")
+                                .font(.system(size: 11))
+                                .foregroundColor(.secondary.opacity(0.5))
+                                .frame(width: 22, height: 22)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Unpin bookmark")
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.05)))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.white.opacity(0.08), lineWidth: 0.5))
+                }
+            }
+            .padding(.horizontal, 18)
+        }
+    }
+
+    // MARK: - Recent Searches Section
+    private var recentSearchesSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("RECENT SEARCHES")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .foregroundColor(.secondary.opacity(0.7))
+
+                Spacer()
+
+                Button(action: {
+                    searchManager.clearAllRecents()
+                }) {
+                    Text("Clear All")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.secondary.opacity(0.7))
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 18)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(searchManager.recentSearches, id: \.self) { term in
+                        HStack(spacing: 6) {
+                            Button(action: {
+                                queryText = term
+                                commitSearch()
+                            }) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .font(.system(size: 10.5))
+                                        .foregroundColor(crimson)
+                                    Text(term)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundColor(.primary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+
+                            Button(action: {
+                                searchManager.removeRecentSearch(term)
+                            }) {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 8.5, weight: .bold))
+                                    .foregroundColor(.secondary.opacity(0.7))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(Capsule().fill(Color.white.opacity(0.07)))
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+                    }
+                }
+                .padding(.horizontal, 18)
+            }
+        }
+    }
+
+    // MARK: - Quick Discovery Section
+    private var quickDiscoverySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("QUICK DISCOVERY")
                 .font(.system(size: 10.5, weight: .bold))
                 .foregroundColor(.secondary.opacity(0.7))
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
+                .padding(.horizontal, 18)
 
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(quickActions) { action in
+                ForEach(defaultQuickActions) { action in
                     Button(action: {
+                        searchManager.addRecentSearch(action.query)
                         appState.searchAndPlay(query: action.query)
                         appState.hideQuickSearch()
                     }) {
@@ -206,8 +354,7 @@ public struct QuickSearchModalView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 16)
+            .padding(.horizontal, 18)
         }
     }
 
@@ -220,6 +367,7 @@ public struct QuickSearchModalView: View {
                     title: queryText,
                     subtitle: "Play top match on YouTube Music",
                     icon: "play.circle.fill",
+                    query: queryText,
                     isSelected: selectedIndex == 0,
                     index: 0
                 )
@@ -230,6 +378,7 @@ public struct QuickSearchModalView: View {
                         title: item,
                         subtitle: "Search & Play",
                         icon: "music.note",
+                        query: item,
                         isSelected: selectedIndex == rowIdx,
                         index: rowIdx
                     )
@@ -238,56 +387,77 @@ public struct QuickSearchModalView: View {
             .padding(.vertical, 10)
             .padding(.horizontal, 10)
         }
-        .frame(maxHeight: 260)
+        .frame(maxHeight: 280)
     }
 
-    private func resultRow(title: String, subtitle: String, icon: String, isSelected: Bool, index: Int) -> some View {
-        Button(action: {
-            selectedIndex = index
-            commitSearch()
-        }) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(isSelected ? crimson : .secondary)
-                    .frame(width: 22)
+    private func resultRow(title: String, subtitle: String, icon: String, query: String, isSelected: Bool, index: Int) -> some View {
+        let isPinned = searchManager.isPinned(query: query)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
+        return HStack(spacing: 8) {
+            Button(action: {
+                selectedIndex = index
+                commitSearch()
+            }) {
+                HStack(spacing: 12) {
+                    Image(systemName: icon)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(isSelected ? crimson : .secondary)
+                        .frame(width: 22)
 
-                    Text(subtitle)
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(.primary)
+                            .lineLimit(1)
 
-                Spacer()
-
-                if isSelected {
-                    HStack(spacing: 4) {
-                        Text("Play")
-                            .font(.system(size: 11, weight: .semibold))
-                        Image(systemName: "return")
-                            .font(.system(size: 10, weight: .bold))
+                        Text(subtitle)
+                            .font(.system(size: 11))
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3.5)
-                    .background(crimsonGradient)
-                    .clipShape(Capsule())
+
+                    Spacer()
+
+                    if isSelected {
+                        HStack(spacing: 4) {
+                            Text("Play")
+                                .font(.system(size: 11, weight: .semibold))
+                            Image(systemName: "return")
+                                .font(.system(size: 10, weight: .bold))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3.5)
+                        .background(crimsonGradient)
+                        .clipShape(Capsule())
+                    }
                 }
+                .contentShape(Rectangle())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isSelected ? Color.white.opacity(0.12) : Color.clear)
-            )
+            .buttonStyle(.plain)
+
+            // Pin / Bookmark Button
+            Button(action: {
+                if isPinned {
+                    searchManager.unpinBookmark(query: query)
+                } else {
+                    searchManager.pinBookmark(title: title, subtitle: "Bookmarked Search", icon: "pin.fill", query: query)
+                }
+            }) {
+                Image(systemName: isPinned ? "pin.fill" : "pin")
+                    .font(.system(size: 12))
+                    .foregroundColor(isPinned ? crimson : .secondary.opacity(0.6))
+                    .frame(width: 26, height: 26)
+            }
+            .buttonStyle(.plain)
+            .help(isPinned ? "Unpin bookmark" : "Pin to quick actions")
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? Color.white.opacity(0.12) : Color.clear)
+        )
     }
 
     // MARK: - Footer Bar
@@ -305,6 +475,14 @@ public struct QuickSearchModalView: View {
                 Image(systemName: "return")
                     .font(.system(size: 10))
                 Text("Play Track")
+                    .font(.system(size: 10.5, weight: .medium))
+            }
+            .foregroundColor(.secondary.opacity(0.8))
+
+            HStack(spacing: 4) {
+                Image(systemName: "pin")
+                    .font(.system(size: 10))
+                Text("Pin / Bookmark")
                     .font(.system(size: 10.5, weight: .medium))
             }
             .foregroundColor(.secondary.opacity(0.8))
@@ -349,8 +527,8 @@ public struct QuickSearchModalView: View {
             targetQuery = trimmed
         }
 
+        searchManager.addRecentSearch(targetQuery)
         appState.searchAndPlay(query: targetQuery)
         appState.hideQuickSearch()
     }
 }
-

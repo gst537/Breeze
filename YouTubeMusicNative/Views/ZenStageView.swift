@@ -1,9 +1,26 @@
 import SwiftUI
 import AppKit
 
+public enum ZenStageTab: String, CaseIterable, Identifiable {
+    case coverArt = "Artwork"
+    case lyrics = "Lyrics"
+    case visualizer = "Visualizer"
+
+    public var id: String { rawValue }
+
+    public var icon: String {
+        switch self {
+        case .coverArt: return "opticaldisc"
+        case .lyrics: return "quote.bubble.fill"
+        case .visualizer: return "waveform"
+        }
+    }
+}
+
 public struct ZenStageView: View {
     @ObservedObject var appState: AppState
 
+    @State private var selectedTab: ZenStageTab = .coverArt
     @State private var volume: Double = 1.0
     @State private var isControlsDimmed: Bool = false
     @State private var lastMoveTime: Date = Date()
@@ -33,7 +50,17 @@ public struct ZenStageView: View {
                 Spacer()
 
                 if !appState.currentTrack.title.isEmpty {
-                    activePlaybackStage
+                    switch selectedTab {
+                    case .coverArt:
+                        activePlaybackStage
+                            .transition(.opacity)
+                    case .lyrics:
+                        LyricsStageView(appState: appState)
+                            .transition(.opacity)
+                    case .visualizer:
+                        AuroraVisualizerView(appState: appState)
+                            .transition(.opacity)
+                    }
                 } else {
                     idleStageView
                 }
@@ -106,6 +133,38 @@ public struct ZenStageView: View {
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
+            .background(Capsule().fill(Color.white.opacity(0.06)))
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
+
+            Spacer()
+
+            // Stage Mode Switcher (Artwork / Lyrics / Visualizer)
+            HStack(spacing: 3) {
+                ForEach(ZenStageTab.allCases) { tab in
+                    Button(action: {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.8)) {
+                            selectedTab = tab
+                        }
+                    }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 10.5, weight: .semibold))
+                            Text(tab.rawValue)
+                                .font(.system(size: 11.5, weight: selectedTab == tab ? .semibold : .medium))
+                        }
+                        .foregroundColor(selectedTab == tab ? .white : .secondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4.5)
+                        .background(
+                            selectedTab == tab
+                                ? Capsule().fill(Color.white.opacity(0.15))
+                                : Capsule().fill(Color.clear)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(3)
             .background(Capsule().fill(Color.white.opacity(0.06)))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5))
 

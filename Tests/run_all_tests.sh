@@ -5,8 +5,9 @@ DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )/.." >/dev/null 2>&1 && pwd )"
 cd "$DIR"
 
 echo "================================================================="
-echo "Ensuring YouTubeMusicNative (Debug) is built for test execution..."
+echo "Regenerating Xcode project & building Debug for test execution..."
 echo "================================================================="
+xcodegen generate
 xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet
 
 DERIVED_DATA=$(ls -d /Users/tarungs/Library/Developer/Xcode/DerivedData/YouTubeMusicNative-*/Build/Products/Debug 2>/dev/null | head -n 1)
@@ -21,7 +22,7 @@ RPATH="$DERIVED_DATA/YouTubeMusicNative.app/Contents/MacOS"
 echo "Using build products at: $DERIVED_DATA"
 echo ""
 
-echo ">>> [1/6] Running Milestone 2 Empirical Tests..."
+echo ">>> [1/9] Running Milestone 2 Empirical Tests..."
 swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Networking/ProtocolModels.swift \
   YouTubeMusicNative/Networking/LocalWebSocketServer.swift \
@@ -36,6 +37,10 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Views/ZenStageView.swift \
   YouTubeMusicNative/Views/WebViewRepresentable.swift \
   YouTubeMusicNative/Views/MainWindowView.swift \
+  YouTubeMusicNative/Lyrics/LyricsManager.swift \
+  YouTubeMusicNative/Views/LyricsStageView.swift \
+  YouTubeMusicNative/Views/AuroraVisualizerView.swift \
+  YouTubeMusicNative/QuickSearch/QuickSearchManager.swift \
   YouTubeMusicNative/QuickSearch/QuickSearchView.swift \
   YouTubeMusicNative/QuickSearch/QuickSearchModalView.swift \
   YouTubeMusicNative/QuickSearch/QuickSearchWindowController.swift \
@@ -46,49 +51,54 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
 /tmp/m2_runner
 
 echo ""
-echo ">>> [2/6] Running Milestone 3 Empirical Tests..."
+echo ">>> [2/9] Running Milestone 3 Empirical Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3EmpiricalTests.swift -o /tmp/m3_test
 /tmp/m3_test
 
 echo ""
-echo ">>> [3/6] Running Milestone 3 Challenger Empirical Tests..."
+echo ">>> [3/9] Running Milestone 3 Challenger Empirical Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3ChallengerEmpiricalTests.swift -o /tmp/m3_challenger_empirical
 /tmp/m3_challenger_empirical
 
 echo ""
-echo ">>> [4/6] Running Milestone 3 Challenger Adversarial Tests..."
+echo ">>> [4/9] Running Milestone 3 Challenger Adversarial Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3ChallengerTests.swift -o /tmp/m3_challenger
 /tmp/m3_challenger
 
 echo ""
-echo ">>> [5/6] Running Milestone 4 Consolidated E2E Smoke Tests..."
+echo ">>> [5/9] Running Milestone 4 Consolidated E2E Smoke Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4ConsolidatedSmokeTests.swift -o /tmp/m4_smoke
 /tmp/m4_smoke
 
 echo ""
-echo ">>> [6/7] Running Milestone 4 Challenger Stress & Concurrency Tests..."
+echo ">>> [6/9] Running Milestone 4 Challenger Stress & Concurrency Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4ChallengerStressTests.swift -o /tmp/m4_challenger_stress
 /tmp/m4_challenger_stress
 
 echo ""
-echo ">>> [7/8] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
+echo ">>> [7/9] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4Challenger2StressTests.swift -o /tmp/m4_challenger2_stress
 /tmp/m4_challenger2_stress
 
 echo ""
-echo ">>> [8/8] Running Milestone 5 Zen Mode & Spotlight Quick Search Suite..."
+echo ">>> [8/9] Running Milestone 5 Zen Mode & Spotlight Quick Search Suite..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone5ZenAndQuickSearchTests.swift -o /tmp/m5_zen_search
 /tmp/m5_zen_search
 
 echo ""
-echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (513/513 Assertions)"
-echo "================================================================="
+echo ">>> [9/9] Running Milestone 6 Zen Stage, Synced Lyrics & Smart Search Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone6PlaybackAndSmartSearchTests.swift -o /tmp/m6_playback_search
+/tmp/m6_playback_search
 
+echo ""
+echo "================================================================="
+echo "ALL TEST SUITES PASSED CLEANLY (100% GREEN)"
+echo "================================================================="
