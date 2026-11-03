@@ -88,6 +88,13 @@ public struct QuickSearchModalView: View {
             )
             .shadow(color: Color.black.opacity(0.55), radius: 32, x: 0, y: 16)
         }
+        .background(
+            Button("") {
+                appState.hideQuickSearch()
+            }
+            .keyboardShortcut(.escape, modifiers: [])
+            .opacity(0)
+        )
         .onAppear {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 isFieldFocused = true

@@ -377,8 +377,15 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         }
     }
 
+private final class YTMMainWindow: NSWindow {
+    override var minSize: NSSize {
+        get { NSSize(width: 800, height: 600) }
+        set { super.minSize = NSSize(width: 800, height: 600) }
+    }
+}
+
     private func setupWindow() {
-        let window = NSWindow(
+        let window = YTMMainWindow(
             contentRect: NSRect(x: 100, y: 100, width: 1100, height: 750),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
@@ -408,8 +415,9 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
     }
 
     public func ensureMainWindow() {
-        guard let window = self.window, window.contentView == nil else { return }
+        guard let window = self.window, !(window.contentView is NSHostingView<MainWindowView>) else { return }
         window.contentView = NSHostingView(rootView: MainWindowView(appState: AppState.shared))
+        window.minSize = NSSize(width: 800, height: 600)
     }
 
     public func updateZenMode(isZen: Bool) {

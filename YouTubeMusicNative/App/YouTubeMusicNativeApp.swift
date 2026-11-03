@@ -5,7 +5,9 @@ import Carbon
 public final class AppDelegate: NSObject, NSApplicationDelegate {
     public func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.regular)
-        MenuManager.setupMenu()
+        DispatchQueue.main.async {
+            MenuManager.setupMenu()
+        }
         NowPlayingManager.shared.start()
 
         // 1. Listen for standard activation (Spotlight, Finder, Cmd+Tab)

@@ -47,7 +47,7 @@ public struct ZenStageView: View {
             .padding(.horizontal, 32)
             .padding(.vertical, 24)
         }
-        .frame(minWidth: 800, minHeight: 600)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.03, green: 0.03, blue: 0.04))
         .onReceive(appState.$currentTrack) { track in
             if abs(volume - track.volume) > 0.05 {
