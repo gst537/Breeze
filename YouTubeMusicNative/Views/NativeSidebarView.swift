@@ -163,3 +163,4 @@ public struct NativeSidebarView: View {
         .buttonStyle(.plain)
     }
 }
+

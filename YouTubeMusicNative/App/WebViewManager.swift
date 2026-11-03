@@ -255,24 +255,98 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
             checkAndHook();
 
-            window.playSearchResult = function(query) {
-                location.href = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
-                let attempts = 0;
-                const interval = setInterval(() => {
-                    attempts++;
-                    const playBtn = document.querySelector('ytmusic-card-shelf-renderer #play-button') ||
-                                    document.querySelector('ytmusic-card-shelf-renderer ytmusic-play-button-renderer') ||
-                                    document.querySelector('ytmusic-responsive-list-item-renderer #play-button') ||
-                                    document.querySelector('ytmusic-responsive-list-item-renderer ytmusic-play-button-renderer') ||
-                                    document.querySelector('.ytmusic-shelf-renderer ytmusic-play-button-renderer');
-                    if (playBtn) {
-                        clearInterval(interval);
-                        playBtn.click();
-                    } else if (attempts > 35) {
-                        clearInterval(interval);
-                    }
-                }, 200);
+            window.playVideo = function(videoId) {
+                if (!videoId) return;
+                if (location.href.includes(videoId)) {
+                    const v = document.querySelector('video');
+                    if (v) { v.play(); return; }
+                }
+                location.href = 'https://music.youtube.com/watch?v=' + videoId;
             };
+
+            window.playSearchResult = function(query) {
+                if (!query) return;
+                fetch('/youtubei/v1/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240101.01.00' } },
+                        query: query
+                    })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    try {
+                        const sections = data.contents.tabbedSearchResultsRenderer.tabs[0].tabRenderer.content.sectionListRenderer.contents;
+                        for (const sec of sections) {
+                            const items = (sec.musicCardShelfRenderer && [sec.musicCardShelfRenderer]) ||
+                                          (sec.musicShelfRenderer && sec.musicShelfRenderer.contents) || [];
+                            for (const item of items) {
+                                const renderer = item.musicResponsiveListItemRenderer || item;
+                                const tapDesc = renderer.onTap || (renderer.title && renderer.title.runs && renderer.title.runs[0].navigationEndpoint);
+                                const vid = (tapDesc && tapDesc.watchEndpoint && tapDesc.watchEndpoint.videoId) ||
+                                            (renderer.playlistItemData && renderer.playlistItemData.videoId);
+                                if (vid) {
+                                    window.playVideo(vid);
+                                    return;
+                                }
+                            }
+                        }
+                    } catch(e) {}
+                    location.href = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
+                })
+                .catch(() => {
+                    location.href = 'https://music.youtube.com/search?q=' + encodeURIComponent(query);
+                });
+            };
+
+            function harvestCatalog() {
+                try {
+                    const shelves = [];
+                    const shelfEls = document.querySelectorAll('ytmusic-carousel-shelf-renderer, ytmusic-shelf-renderer');
+                    shelfEls.forEach((shelfEl) => {
+                        const titleEl = shelfEl.querySelector('.title, h2, #title');
+                        const shelfTitle = titleEl ? titleEl.textContent.trim() : '';
+                        if (!shelfTitle) return;
+                        const cards = [];
+                        const items = shelfEl.querySelectorAll('ytmusic-two-row-item-renderer');
+                        items.forEach((itemEl) => {
+                            const tEl = itemEl.querySelector('.title a, .title');
+                            const subEl = itemEl.querySelector('.subtitle');
+                            const imgEl = itemEl.querySelector('img');
+                            const itemTitle = tEl ? tEl.textContent.trim() : '';
+                            const itemSub = subEl ? subEl.textContent.trim() : '';
+                            const itemImg = imgEl ? (imgEl.src || '') : '';
+                            const href = tEl && tEl.href ? tEl.href : '';
+                            let vid = '';
+                            const match = href.match(/[?&]v=([^&]+)/);
+                            if (match) vid = match[1];
+                            if (itemTitle && (itemImg || vid)) {
+                                cards.push({
+                                    title: itemTitle,
+                                    subtitle: itemSub,
+                                    artworkUrl: itemImg,
+                                    videoId: vid,
+                                    query: itemTitle + ' ' + itemSub
+                                });
+                            }
+                        });
+                        if (cards.length > 0) {
+                            shelves.push({
+                                title: shelfTitle,
+                                cards: cards
+                            });
+                        }
+                    });
+                    if (shelves.length > 0 && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ytmCatalog) {
+                        window.webkit.messageHandlers.ytmCatalog.postMessage(JSON.stringify({ shelves: shelves }));
+                    }
+                } catch(e) {}
+            }
+
+            window.addEventListener('load', () => setTimeout(harvestCatalog, 2000));
+            setTimeout(harvestCatalog, 3000);
+            setTimeout(harvestCatalog, 6000);
 
             window.fetchYTMQuickSuggestions = function(query) {
                 return fetch('/youtubei/v1/music/get_search_suggestions?prettyPrint=false', {
@@ -303,6 +377,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         let userScript = WKUserScript(source: jsSource, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
         contentController.addUserScript(userScript)
         contentController.add(self, name: "ytmBridge")
+        contentController.add(self, name: "ytmCatalog")
 
         // 2. Custom clean CSS injection (hide upsells/banners & native macOS polish)
         let cssSource = """
@@ -372,6 +447,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         config.userContentController = contentController
         config.websiteDataStore = .default()
         config.allowsAirPlayForMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
 
         // Create standard desktop Safari user agent so Google login works seamlessly
         webView = WKWebView(frame: .zero, configuration: config)
@@ -435,6 +511,20 @@ private final class YTMMainWindow: NSWindow {
 
     public func updateZenMode(isZen: Bool) {
         // AppState.isZenMode reactively transitions MainWindowView
+    }
+
+    public func playVideo(videoId: String) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            let js = """
+            if (window.playVideo) {
+                window.playVideo("\(videoId)");
+            } else {
+                location.href = 'https://music.youtube.com/watch?v=\(videoId)';
+            }
+            """
+            self.webView.evaluateJavaScript(js, completionHandler: nil)
+        }
     }
 
     public func searchAndPlay(query: String) {
@@ -751,6 +841,37 @@ private final class YTMMainWindow: NSWindow {
 
     // MARK: - WKScriptMessageHandler
     public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "ytmCatalog",
+           let jsonString = message.body as? String,
+           let data = jsonString.data(using: .utf8) {
+            if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let rawShelves = obj["shelves"] as? [[String: Any]] {
+                var shelves: [CatalogShelf] = []
+                for s in rawShelves {
+                    let title = s["title"] as? String ?? ""
+                    let cardsRaw = s["cards"] as? [[String: Any]] ?? []
+                    var cards: [CatalogCard] = []
+                    for c in cardsRaw {
+                        let cTitle = c["title"] as? String ?? ""
+                        let cSub = c["subtitle"] as? String ?? ""
+                        let cArt = c["artworkUrl"] as? String ?? ""
+                        let cVid = c["videoId"] as? String ?? ""
+                        let cQuery = c["query"] as? String ?? ""
+                        if !cTitle.isEmpty {
+                            cards.append(CatalogCard(title: cTitle, subtitle: cSub, artworkUrl: cArt, videoId: cVid, query: cQuery))
+                        }
+                    }
+                    if !cards.isEmpty {
+                        shelves.append(CatalogShelf(title: title, cards: cards))
+                    }
+                }
+                if !shelves.isEmpty {
+                    CatalogService.shared.updateLiveCatalog(shelves: shelves, tracks: [])
+                }
+            }
+            return
+        }
+
         guard message.name == "ytmBridge",
               let jsonString = message.body as? String,
               let data = jsonString.data(using: .utf8) else {

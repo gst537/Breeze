@@ -123,12 +123,18 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m8_atoll_island
 
 echo ""
-echo ">>> [12/12] Running Milestone 9 Kaset Architecture & Native UI Tests..."
+echo ">>> [12/13] Running Milestone 9 Kaset Architecture & Native UI Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone9KasetArchitectureTests.swift -o /tmp/m9_kaset_tests
 /tmp/m9_kaset_tests
 
 echo ""
+echo ">>> [13/13] Running Milestone 10 Thumbnails & Playable Audio Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone10ThumbnailsAndPlaybackTests.swift -o /tmp/m10_thumbnails_audio
+/tmp/m10_thumbnails_audio
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (12/12 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (13/13 GREEN)"
 echo "================================================================="

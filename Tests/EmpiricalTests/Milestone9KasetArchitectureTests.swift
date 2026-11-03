@@ -141,3 +141,4 @@ struct Milestone9KasetArchitectureTests {
         assert(!controller.isVisible, "DynamicIsland hidden cleanly")
     }
 }
+

@@ -129,7 +129,7 @@ public struct NativeCatalogView: View {
         }
     }
 
-    // MARK: - Album Card View
+    // MARK: - Album Card View with Real AsyncImage Thumbnail
     private func albumCardView(card: CatalogCard) -> some View {
         let isHovered = hoveredCardId == card.id
         return Button(action: {
@@ -137,24 +137,29 @@ public struct NativeCatalogView: View {
         }) {
             VStack(alignment: .leading, spacing: 8) {
                 ZStack(alignment: .bottomTrailing) {
-                    // Artwork Placeholder or Image with Gradient Glow
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(
-                            LinearGradient(
-                                colors: [
-                                    Color.white.opacity(0.12),
-                                    Color.white.opacity(0.04)
-                                ],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 150, height: 150)
-                        .overlay(
-                            Image(systemName: "music.note")
-                                .font(.system(size: 36))
-                                .foregroundColor(.white.opacity(0.35))
-                        )
+                    // Real Thumbnail with AsyncImage
+                    Group {
+                        if let url = URL(string: card.artworkUrl), !card.artworkUrl.isEmpty {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                case .empty:
+                                    cardPlaceholder(isShimmer: true)
+                                case .failure:
+                                    cardPlaceholder(isShimmer: false)
+                                @unknown default:
+                                    cardPlaceholder(isShimmer: false)
+                                }
+                            }
+                        } else {
+                            cardPlaceholder(isShimmer: false)
+                        }
+                    }
+                    .frame(width: 150, height: 150)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                     // Badge if present (HOT, MIX, CHART)
                     if let badge = card.badge {
@@ -214,6 +219,23 @@ public struct NativeCatalogView: View {
         }
     }
 
+    private func cardPlaceholder(isShimmer: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.12), Color.white.opacity(0.04)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .frame(width: 150, height: 150)
+            .overlay(
+                Image(systemName: "music.note")
+                    .font(.system(size: 36))
+                    .foregroundColor(.white.opacity(0.35))
+            )
+    }
+
     // MARK: - Songs Table Section
     private func songsTableSection(title: String, tracks: [CatalogTrack]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -251,15 +273,27 @@ public struct NativeCatalogView: View {
             }
             .frame(width: 22)
 
-            // Mini Artwork Thumbnail
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(Color.white.opacity(0.08))
-                .frame(width: 36, height: 36)
-                .overlay(
-                    Image(systemName: "music.note")
-                        .font(.system(size: 14))
-                        .foregroundColor(.white.opacity(0.4))
-                )
+            // Mini Artwork Thumbnail with AsyncImage
+            Group {
+                if let url = URL(string: track.artworkUrl), !track.artworkUrl.isEmpty {
+                    AsyncImage(url: url) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        case .empty, .failure:
+                            miniSongPlaceholder
+                        @unknown default:
+                            miniSongPlaceholder
+                        }
+                    }
+                } else {
+                    miniSongPlaceholder
+                }
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
 
             // Track & Artist Info
             VStack(alignment: .leading, spacing: 2) {
@@ -304,5 +338,16 @@ public struct NativeCatalogView: View {
         .onHover { hovered in
             hoveredTrackId = hovered ? track.id : nil
         }
+    }
+
+    private var miniSongPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(Color.white.opacity(0.08))
+            .frame(width: 36, height: 36)
+            .overlay(
+                Image(systemName: "music.note")
+                    .font(.system(size: 14))
+                    .foregroundColor(.white.opacity(0.4))
+            )
     }
 }

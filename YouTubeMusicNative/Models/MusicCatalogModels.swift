@@ -30,6 +30,7 @@ public struct CatalogTrack: Identifiable, Hashable {
     public let album: String
     public let duration: String
     public let artworkUrl: String
+    public let videoId: String
     public let query: String
 
     public init(
@@ -39,6 +40,7 @@ public struct CatalogTrack: Identifiable, Hashable {
         album: String = "",
         duration: String = "3:30",
         artworkUrl: String = "",
+        videoId: String = "",
         query: String = ""
     ) {
         self.id = id
@@ -47,6 +49,7 @@ public struct CatalogTrack: Identifiable, Hashable {
         self.album = album
         self.duration = duration
         self.artworkUrl = artworkUrl
+        self.videoId = videoId
         self.query = query.isEmpty ? "\(title) \(artist)" : query
     }
 }
@@ -56,6 +59,7 @@ public struct CatalogCard: Identifiable, Hashable {
     public let title: String
     public let subtitle: String
     public let artworkUrl: String
+    public let videoId: String
     public let query: String
     public let badge: String?
 
@@ -64,6 +68,7 @@ public struct CatalogCard: Identifiable, Hashable {
         title: String,
         subtitle: String,
         artworkUrl: String = "",
+        videoId: String = "",
         query: String = "",
         badge: String? = nil
     ) {
@@ -71,6 +76,7 @@ public struct CatalogCard: Identifiable, Hashable {
         self.title = title
         self.subtitle = subtitle
         self.artworkUrl = artworkUrl
+        self.videoId = videoId
         self.query = query.isEmpty ? title : query
         self.badge = badge
     }

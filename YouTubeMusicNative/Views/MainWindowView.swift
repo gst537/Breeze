@@ -27,21 +27,17 @@ public struct MainWindowView: View {
 
                 // Right Content Canvas
                 ZStack {
-                    if catalog.activeSection == .webView {
-                        // Full Web Client View (for Google Sign In and web features)
-                        WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
-                            .allowsHitTesting(true)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
+                    // Full Web Client View (always sized to full dimensions so WebKit keeps playback alive)
+                    WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
+                        .allowsHitTesting(catalog.activeSection == .webView)
+                        .opacity(catalog.activeSection == .webView ? 1.0 : 0.001)
+                        .zIndex(catalog.activeSection == .webView ? 2 : 0)
+
+                    if catalog.activeSection != .webView {
                         // 100% Native SwiftUI Apple Music Content Canvas
                         NativeCatalogView(appState: appState)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                        // Headless background player webview to maintain unbroken audio streaming
-                        WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
-                            .allowsHitTesting(false)
-                            .frame(width: 1, height: 1)
-                            .opacity(0.001)
+                            .zIndex(1)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
