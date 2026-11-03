@@ -315,25 +315,17 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             display: none !important;
         }
 
-        /* Offset top nav bar so it does not collide with macOS window traffic lights */
-        ytmusic-nav-bar #left-content {
-            padding-left: 72px !important;
-        }
-
-        /* Pure Dark OLED Canvas */
-        body, #layout, ytmusic-app-layout, ytmusic-browse-response {
-            background-color: #050506 !important;
-        }
-
-        /* Glassmorphic Player Bar */
+        /* Hide redundant web player bar since native Apple Music top bar provides full controls */
         ytmusic-player-bar {
-            background: rgba(14, 14, 18, 0.82) !important;
-            backdrop-filter: blur(28px) saturate(180%) !important;
-            -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+            display: none !important;
         }
 
-        /* Native Momentum Scrolling */
+        /* Seamless translucent canvas so fluid aurora mesh shines through */
+        body, #layout, ytmusic-app-layout, ytmusic-browse-response {
+            background-color: transparent !important;
+        }
+
+        /* Smooth momentum scrolling */
         html, body {
             scroll-behavior: smooth !important;
             -webkit-overflow-scrolling: touch !important;
@@ -363,6 +355,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
         // Create standard desktop Safari user agent so Google login works seamlessly
         webView = WKWebView(frame: .zero, configuration: config)
+        webView.setValue(false, forKey: "drawsBackground")
         webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Safari/605.1.15"
         webView.navigationDelegate = self
         webView.uiDelegate = self

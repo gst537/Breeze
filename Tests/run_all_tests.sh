@@ -22,7 +22,7 @@ RPATH="$DERIVED_DATA/YouTubeMusicNative.app/Contents/MacOS"
 echo "Using build products at: $DERIVED_DATA"
 echo ""
 
-echo ">>> [1/9] Running Milestone 2 Empirical Tests..."
+echo ">>> [1/10] Running Milestone 2 Empirical Tests..."
 swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Networking/ProtocolModels.swift \
   YouTubeMusicNative/Networking/LocalWebSocketServer.swift \
@@ -36,6 +36,11 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Views/ScrubberView.swift \
   YouTubeMusicNative/Views/ZenStageView.swift \
   YouTubeMusicNative/Views/WebViewRepresentable.swift \
+  YouTubeMusicNative/Views/ColorExtractor.swift \
+  YouTubeMusicNative/Views/FluidAuroraMeshView.swift \
+  YouTubeMusicNative/Views/AppleMusicTopBarView.swift \
+  YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift \
+  YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift \
   YouTubeMusicNative/Views/MainWindowView.swift \
   YouTubeMusicNative/Lyrics/LyricsManager.swift \
   YouTubeMusicNative/Views/LyricsStageView.swift \
@@ -51,54 +56,60 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
 /tmp/m2_runner
 
 echo ""
-echo ">>> [2/9] Running Milestone 3 Empirical Tests..."
+echo ">>> [2/10] Running Milestone 3 Empirical Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3EmpiricalTests.swift -o /tmp/m3_test
 /tmp/m3_test
 
 echo ""
-echo ">>> [3/9] Running Milestone 3 Challenger Empirical Tests..."
+echo ">>> [3/10] Running Milestone 3 Challenger Empirical Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3ChallengerEmpiricalTests.swift -o /tmp/m3_challenger_empirical
 /tmp/m3_challenger_empirical
 
 echo ""
-echo ">>> [4/9] Running Milestone 3 Challenger Adversarial Tests..."
+echo ">>> [4/10] Running Milestone 3 Challenger Adversarial Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone3ChallengerTests.swift -o /tmp/m3_challenger
 /tmp/m3_challenger
 
 echo ""
-echo ">>> [5/9] Running Milestone 4 Consolidated E2E Smoke Tests..."
+echo ">>> [5/10] Running Milestone 4 Consolidated E2E Smoke Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4ConsolidatedSmokeTests.swift -o /tmp/m4_smoke
 /tmp/m4_smoke
 
 echo ""
-echo ">>> [6/9] Running Milestone 4 Challenger Stress & Concurrency Tests..."
+echo ">>> [6/10] Running Milestone 4 Challenger Stress & Concurrency Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4ChallengerStressTests.swift -o /tmp/m4_challenger_stress
 /tmp/m4_challenger_stress
 
 echo ""
-echo ">>> [7/9] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
+echo ">>> [7/10] Running Milestone 4 Challenger 2 Adversarial Stress Suite..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone4Challenger2StressTests.swift -o /tmp/m4_challenger2_stress
 /tmp/m4_challenger2_stress
 
 echo ""
-echo ">>> [8/9] Running Milestone 5 Zen Mode & Spotlight Quick Search Suite..."
+echo ">>> [8/10] Running Milestone 5 Zen Mode & Spotlight Quick Search Suite..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone5ZenAndQuickSearchTests.swift -o /tmp/m5_zen_search
 /tmp/m5_zen_search
 
 echo ""
-echo ">>> [9/9] Running Milestone 6 Zen Stage, Synced Lyrics & Smart Search Tests..."
+echo ">>> [9/10] Running Milestone 6 Zen Stage, Synced Lyrics & Smart Search Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone6PlaybackAndSmartSearchTests.swift -o /tmp/m6_playback_search
 /tmp/m6_playback_search
 
 echo ""
+echo ">>> [10/10] Running Milestone 7 Apple Music Desktop UI & Dynamic Island Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone7AppleMusicAndDynamicIslandTests.swift -o /tmp/m7_apple_music
+/tmp/m7_apple_music
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (100% GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (10/10 GREEN)"
 echo "================================================================="

@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct MiniPlayerView: View {
     @ObservedObject var appState: AppState
+    @State private var showLyrics: Bool = false
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
     private let crimsonGradient = LinearGradient(
@@ -15,17 +16,32 @@ public struct MiniPlayerView: View {
     }
 
     public var body: some View {
-        ZStack {
-            if !appState.currentTrack.title.isEmpty {
-                activePlayerContent
-            } else {
-                idlePlayerContent
+        VStack(spacing: 0) {
+            // Main Player Tile (110pt)
+            ZStack {
+                if !appState.currentTrack.title.isEmpty {
+                    activePlayerContent
+                } else {
+                    idlePlayerContent
+                }
+            }
+            .frame(height: 110)
+
+            // Optional Expandable Synced Lyrics Drawer
+            if showLyrics && !appState.currentTrack.title.isEmpty {
+                Divider()
+                    .opacity(0.18)
+
+                LyricsStageView(appState: appState)
+                    .frame(height: 220)
+                    .transition(.opacity)
             }
         }
-        .frame(width: 330, height: 110)
+        .frame(width: 330, height: showLyrics ? 340 : 110)
         .background(.ultraThinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
                         colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
@@ -35,6 +51,7 @@ public struct MiniPlayerView: View {
                     lineWidth: 1
                 )
         )
+        .animation(.spring(response: 0.28, dampingFraction: 0.82), value: showLyrics)
     }
 
     private var activePlayerContent: some View {
@@ -83,7 +100,7 @@ public struct MiniPlayerView: View {
                 )
 
                 // Controls Row
-                HStack(spacing: 16) {
+                HStack(spacing: 14) {
                     Spacer()
 
                     Button(action: {
@@ -92,7 +109,7 @@ public struct MiniPlayerView: View {
                         Image(systemName: "backward.fill")
                             .font(.system(size: 12))
                             .foregroundColor(.primary)
-                            .frame(width: 22, height: 22)
+                            .frame(width: 20, height: 20)
                     }
                     .buttonStyle(.plain)
                     .help("Previous Track (⌥⌘←)")
@@ -107,17 +124,6 @@ public struct MiniPlayerView: View {
                                 .fill(crimsonGradient)
                                 .frame(width: 26, height: 26)
                                 .shadow(color: crimson.opacity(0.35), radius: 4, x: 0, y: 1.5)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(
-                                            LinearGradient(
-                                                colors: [Color.white.opacity(0.35), Color.clear],
-                                                startPoint: .top,
-                                                endPoint: .bottom
-                                            ),
-                                            lineWidth: 0.8
-                                        )
-                                )
 
                             Image(systemName: appState.currentTrack.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.system(size: 11, weight: .bold))
@@ -134,13 +140,27 @@ public struct MiniPlayerView: View {
                         Image(systemName: "forward.fill")
                             .font(.system(size: 12))
                             .foregroundColor(.primary)
-                            .frame(width: 22, height: 22)
+                            .frame(width: 20, height: 20)
                     }
                     .buttonStyle(.plain)
                     .help("Next Track (⌥⌘→)")
 
                     Spacer()
 
+                    // Lyrics Toggle Button
+                    Button(action: {
+                        showLyrics.toggle()
+                        MiniPlayerWindowController.shared.setLyricsExpanded(showLyrics)
+                    }) {
+                        Image(systemName: "quote.bubble.fill")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundColor(showLyrics ? crimson : .secondary)
+                            .frame(width: 20, height: 20)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Toggle Synchronized Lyrics Drawer")
+
+                    // Open Full App Button
                     Button(action: {
                         appState.showPlayerWindow()
                     }) {

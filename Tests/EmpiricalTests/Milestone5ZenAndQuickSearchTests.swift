@@ -90,15 +90,15 @@ struct Milestone5ZenAndQuickSearchTests {
         print("\n--- [Suite 1: Zen Mode State Management & Toggle] ---")
         let appState = AppState.shared
 
-        t.assertTrue(appState.isZenMode, "AppState.isZenMode defaults to true (Zen by default)")
+        t.assertFalse(appState.isZenMode, "AppState.isZenMode defaults to false (Apple Music catalog by default)")
 
         appState.toggleZenMode()
         t.pumpRunLoop(duration: 0.05)
-        t.assertFalse(appState.isZenMode, "AppState.toggleZenMode() toggles to false")
+        t.assertTrue(appState.isZenMode, "AppState.toggleZenMode() toggles to true")
 
         appState.toggleZenMode()
         t.pumpRunLoop(duration: 0.05)
-        t.assertTrue(appState.isZenMode, "AppState.toggleZenMode() toggles back to true")
+        t.assertFalse(appState.isZenMode, "AppState.toggleZenMode() toggles back to false")
 
         // Quick Search State
         t.assertFalse(appState.isQuickSearchPresented, "isQuickSearchPresented defaults to false")

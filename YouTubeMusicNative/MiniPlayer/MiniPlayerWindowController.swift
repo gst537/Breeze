@@ -4,6 +4,8 @@ import AppKit
 public final class MiniPlayerWindowController: NSWindowController, NSWindowDelegate {
     public static let shared = MiniPlayerWindowController()
 
+    public private(set) var isLyricsExpanded: Bool = false
+
     private init() {
         let window = NSWindow(
             contentRect: NSRect(x: 200, y: 200, width: 330, height: 110),
@@ -49,6 +51,23 @@ public final class MiniPlayerWindowController: NSWindowController, NSWindowDeleg
 
     public func hide() {
         window?.orderOut(nil)
+    }
+
+    public func setLyricsExpanded(_ expanded: Bool) {
+        guard let window = self.window, isLyricsExpanded != expanded else { return }
+        isLyricsExpanded = expanded
+        let currentFrame = window.frame
+        let targetHeight: CGFloat = expanded ? 340.0 : 110.0
+        let targetWidth: CGFloat = 330.0
+
+        let newY = currentFrame.maxY - targetHeight
+        let newFrame = NSRect(x: currentFrame.origin.x, y: newY, width: targetWidth, height: targetHeight)
+
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.25
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            window.animator().setFrame(newFrame, display: true)
+        }
     }
 
     // MARK: - NSWindowDelegate

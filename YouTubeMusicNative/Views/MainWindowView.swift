@@ -10,19 +10,25 @@ public struct MainWindowView: View {
 
     public var body: some View {
         ZStack {
-            // Layer 0: Always-alive WebKit player engine
-            WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: appState.isZenMode)
-                .allowsHitTesting(!appState.isZenMode)
+            // Layer 0: Dynamic Fluid Aurora Mesh Backdrop
+            FluidAuroraMeshView(isPlaying: appState.currentTrack.isPlaying)
                 .zIndex(0)
 
-            // Layer 1: Native Zen Stage
-            if appState.isZenMode {
-                ZenStageView(appState: appState)
+            // Layer 1: Apple Music Desktop Shell (Top Bar + Responsive Catalog)
+            VStack(spacing: 0) {
+                // Native Apple Music Frosted Header
+                AppleMusicTopBarView(appState: appState)
                     .zIndex(10)
-                    .transition(.opacity)
-            }
 
-            // Layer 2: Raycast In-Window Modal Overlay
+                // Responsive YouTube Music Web Catalog
+                WebViewRepresentable(webView: WebViewManager.shared.webView, isZenMode: false)
+                    .allowsHitTesting(true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .zIndex(5)
+            }
+            .zIndex(1)
+
+            // Layer 2: Raycast In-Window Quick Search Palette Overlay
             if appState.isQuickSearchPresented {
                 QuickSearchModalView(appState: appState)
                     .transition(
@@ -41,13 +47,14 @@ public struct MainWindowView: View {
                 Button("") { appState.toggleQuickSearch() }
                     .keyboardShortcut("k", modifiers: .command)
                     .opacity(0)
-                Button("") { appState.toggleZenMode() }
-                    .keyboardShortcut("d", modifiers: .command)
+                Button("") { DynamicIslandWindowController.shared.toggle() }
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+                    .opacity(0)
+                Button("") { appState.toggleMiniPlayer() }
+                    .keyboardShortcut("m", modifiers: [.command, .option])
                     .opacity(0)
             }
         )
-        .animation(.spring(response: 0.32, dampingFraction: 0.8), value: appState.isZenMode)
         .animation(.spring(response: 0.28, dampingFraction: 0.82), value: appState.isQuickSearchPresented)
     }
 }
-

@@ -13,6 +13,7 @@ public final class GlobalHotkeyManager {
     public var onToggleWindow: (() -> Void)?
     public var onToggleMiniPlayer: (() -> Void)?
     public var onQuickSearch: (() -> Void)?
+    public var onToggleDynamicIsland: (() -> Void)?
 
     private var eventHandlerRef: EventHandlerRef?
     private var hotKeyRefs: [EventHotKeyRef] = []
@@ -28,6 +29,8 @@ public final class GlobalHotkeyManager {
         case toggleMiniPlayer = 8
         case quickSearch = 9
         case quickSearchK = 10
+        case toggleDynamicIsland = 11
+        case toggleMiniPlayerShift = 12
     }
 
     private init() {}
@@ -81,6 +84,7 @@ public final class GlobalHotkeyManager {
         // M = 46 (0x2E)
         // F = 3 (0x03)
         // K = 40 (0x28)
+        // I = 34 (0x22)
         let modifiers = UInt32(cmdKey | optionKey)
 
         registerSingleHotKey(keyCode: 49, modifiers: modifiers, id: .togglePlay)
@@ -91,8 +95,10 @@ public final class GlobalHotkeyManager {
         registerSingleHotKey(keyCode: 37, modifiers: modifiers, id: .toggleLike)
         registerSingleHotKey(keyCode: 16, modifiers: modifiers, id: .toggleWindow)
         registerSingleHotKey(keyCode: 46, modifiers: modifiers, id: .toggleMiniPlayer)
+        registerSingleHotKey(keyCode: 46, modifiers: UInt32(cmdKey | shiftKey), id: .toggleMiniPlayerShift)
         registerSingleHotKey(keyCode: 3, modifiers: modifiers, id: .quickSearch)
         registerSingleHotKey(keyCode: 40, modifiers: modifiers, id: .quickSearchK)
+        registerSingleHotKey(keyCode: 34, modifiers: modifiers, id: .toggleDynamicIsland)
     }
 
     private func registerSingleHotKey(keyCode: UInt32, modifiers: UInt32, id: HotKeyAction) {
@@ -129,10 +135,12 @@ public final class GlobalHotkeyManager {
             onToggleLike?()
         case .toggleWindow:
             onToggleWindow?()
-        case .toggleMiniPlayer:
+        case .toggleMiniPlayer, .toggleMiniPlayerShift:
             onToggleMiniPlayer?()
         case .quickSearch, .quickSearchK:
             onQuickSearch?()
+        case .toggleDynamicIsland:
+            onToggleDynamicIsland?()
         }
     }
 

@@ -12,7 +12,7 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         }
     }
     @Published public var connectionCount: Int = 1 // Built-in player is always connected
-    @Published public var isZenMode: Bool = true {
+    @Published public var isZenMode: Bool = false {
         didSet {
             WebViewManager.shared.updateZenMode(isZen: isZenMode)
         }
@@ -84,6 +84,9 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         }
         hotkeyManager.onQuickSearch = { [weak self] in
             self?.toggleQuickSearch()
+        }
+        hotkeyManager.onToggleDynamicIsland = {
+            DynamicIslandWindowController.shared.toggle()
         }
     }
 
