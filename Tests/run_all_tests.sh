@@ -45,6 +45,10 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift \
   YouTubeMusicNative/Views/MainWindowView.swift \
   YouTubeMusicNative/Models/MusicCatalogModels.swift \
+  YouTubeMusicNative/Auth/AuthManager.swift \
+  YouTubeMusicNative/Auth/GoogleSignInSheetView.swift \
+  YouTubeMusicNative/Views/NativeLyricsDrawerView.swift \
+  YouTubeMusicNative/Views/AppleMusicFullscreenStageView.swift \
   YouTubeMusicNative/Services/CatalogService.swift \
   YouTubeMusicNative/Views/NativeSidebarView.swift \
   YouTubeMusicNative/Views/NativeCatalogView.swift \
@@ -129,12 +133,18 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m9_kaset_tests
 
 echo ""
-echo ">>> [13/13] Running Milestone 10 Thumbnails & Playable Audio Tests..."
+echo ">>> [13/14] Running Milestone 10 Thumbnails & Playable Audio Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone10ThumbnailsAndPlaybackTests.swift -o /tmp/m10_thumbnails_audio
 /tmp/m10_thumbnails_audio
 
 echo ""
+echo ">>> [14/14] Running Milestone 11 Full Apple Music Stage & Auth Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone11AppleMusicStageAndAuthTests.swift -o /tmp/m11_stage_auth
+/tmp/m11_stage_auth
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (13/13 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (14/14 GREEN)"
 echo "================================================================="

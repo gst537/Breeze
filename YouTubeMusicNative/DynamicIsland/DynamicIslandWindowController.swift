@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Combine
 
 public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     public static let shared = DynamicIslandWindowController()
@@ -10,6 +11,7 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     public private(set) var isExpanded: Bool = false
     public private(set) var notchGeometry: NotchGeometry = NotchGeometry()
     private var isSuppressedByFullScreen: Bool = false
+    private var cancellables = Set<AnyCancellable>()
 
     private override init() {
         super.init()
@@ -29,6 +31,19 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             name: NSWindow.didExitFullScreenNotification,
             object: nil
         )
+
+        AppState.shared.$isFullscreenStagePresented
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isFullscreen in
+                guard let self = self else { return }
+                if isFullscreen {
+                    self.panel?.orderOut(nil)
+                } else if self.isVisible && !self.isSuppressedByFullScreen {
+                    self.updatePosition(animate: false)
+                    self.panel?.orderFront(nil)
+                }
+            }
+            .store(in: &cancellables)
     }
 
     @objc private func handleWindowDidEnterFullScreen(_ notification: Notification) {
@@ -51,7 +66,7 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     }
 
     public func show() {
-        notchGeometry = NotchGeometry(screen: NSScreen.main)
+        notchGeometry = NotchGeometry(screen: NotchGeometry.notchScreen)
         if panel == nil {
             setupPanel()
         }
@@ -123,7 +138,7 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
     }
 
     private func updatePosition(animate: Bool) {
-        guard let screen = NSScreen.main, let panel = panel else { return }
+        guard let screen = NotchGeometry.notchScreen, let panel = panel else { return }
         notchGeometry = NotchGeometry(screen: screen)
 
         let targetWidth = isExpanded ? notchGeometry.expandedWidth : notchGeometry.collapsedWidth

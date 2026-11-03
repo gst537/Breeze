@@ -3,6 +3,7 @@ import SwiftUI
 public struct NativeSidebarView: View {
     @ObservedObject var catalog = CatalogService.shared
     @ObservedObject var appState: AppState
+    @ObservedObject var authManager = AuthManager.shared
 
     public init(appState: AppState = .shared) {
         self.appState = appState
@@ -23,6 +24,48 @@ public struct NativeSidebarView: View {
             .padding(.horizontal, 16)
             .padding(.top, 40) // Breathing room below traffic lights
             .padding(.bottom, 14)
+
+            // Google Sign-In Status / Prompt Button
+            if !authManager.isSignedIn {
+                Button(action: {
+                    authManager.promptSignIn()
+                }) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "person.crop.circle.badge.plus")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(Color(red: 1.0, green: 0.25, blue: 0.35))
+                        Text("Sign in with Google")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(.white)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(Color(red: 1.0, green: 0.16, blue: 0.28).opacity(0.18))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(Color(red: 1.0, green: 0.16, blue: 0.28).opacity(0.4), lineWidth: 0.75)
+                    )
+                }
+                .buttonStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 10)
+            } else {
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(Color.green)
+                        .frame(width: 6, height: 6)
+                    Text("Account Connected")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(.white.opacity(0.6))
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 10)
+            }
 
             // Search Trigger (⌘K)
             Button(action: {
@@ -66,12 +109,6 @@ public struct NativeSidebarView: View {
                         sectionHeader("Library")
                         sidebarItem(section: .library)
                         sidebarItem(section: .liked)
-                    }
-
-                    // Group 3: Google Account & Web
-                    VStack(alignment: .leading, spacing: 3) {
-                        sectionHeader("Sources")
-                        sidebarItem(section: .webView)
                     }
                 }
                 .padding(.horizontal, 10)

@@ -252,18 +252,29 @@ public struct AppleMusicPlayerBarView: View {
         HStack(spacing: 14) {
             // Lyrics Button
             Button(action: {
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                    MiniPlayerWindowController.shared.toggle()
-                }
+                appState.toggleLyricsDrawer()
             }) {
-                Image(systemName: "quote.bubble")
+                Image(systemName: appState.isLyricsDrawerPresented ? "quote.bubble.fill" : "quote.bubble")
                     .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(appState.isLyricsDrawerPresented ? crimson : .white.opacity(0.75))
+                    .padding(6)
+                    .background(Circle().fill(Color.white.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .help("Live Synced Lyrics")
+
+            // Fullscreen Now Playing Stage Button
+            Button(action: {
+                appState.toggleFullscreenStage()
+            }) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundColor(.white.opacity(0.75))
                     .padding(6)
                     .background(Circle().fill(Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
-            .help("Lyrics & Mini Player")
+            .help("Apple Music Fullscreen Stage (⌘F)")
 
             // Dynamic Island Toggle
             Button(action: {

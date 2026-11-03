@@ -1,6 +1,10 @@
 import AppKit
 
 public struct NotchGeometry: Equatable {
+    public static var notchScreen: NSScreen? {
+        NSScreen.screens.first(where: { $0.auxiliaryTopLeftArea != nil }) ?? NSScreen.main ?? NSScreen.screens.first
+    }
+
     public let hasPhysicalNotch: Bool
     public let notchWidth: CGFloat
     public let notchHeight: CGFloat
@@ -24,7 +28,7 @@ public struct NotchGeometry: Equatable {
         150.0
     }
 
-    public init(screen: NSScreen? = NSScreen.main) {
+    public init(screen: NSScreen? = NotchGeometry.notchScreen) {
         guard let screen = screen else {
             self.hasPhysicalNotch = false
             self.notchWidth = 180.0

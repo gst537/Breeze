@@ -10,6 +10,7 @@ public final class CatalogService: ObservableObject {
     @Published public var trendingTracks: [CatalogTrack] = []
     @Published public var exploreShelves: [CatalogShelf] = []
     @Published public var likedTracks: [CatalogTrack] = []
+    @Published public var isFetchingLibrary: Bool = false
 
     public let filterOptions = ["All", "Energize", "Relax", "Focus", "Party", "Workout"]
 
@@ -19,6 +20,9 @@ public final class CatalogService: ObservableObject {
 
     public func selectSection(_ section: NavigationSection) {
         self.activeSection = section
+        if (section == .library || section == .liked) && AuthManager.shared.isSignedIn {
+            fetchAuthenticatedLibrary()
+        }
     }
 
     public func playTrack(_ track: CatalogTrack) {
@@ -49,49 +53,115 @@ public final class CatalogService: ObservableObject {
         }
     }
 
+    public func fetchAuthenticatedLibrary() {
+        guard AuthManager.shared.isSignedIn else { return }
+        self.isFetchingLibrary = true
+
+        let js = """
+        (function() {
+            // Fetch Liked Music (VLLM)
+            fetch('/youtubei/v1/browse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    context: { client: { clientName: 'WEB_REMIX', clientVersion: '1.20240101.01.00' } },
+                    browseId: 'VLLM'
+                })
+            }).then(r => r.json()).then(data => {
+                const tracks = [];
+                try {
+                    const contents = data.contents.singleColumnBrowseResultsRenderer.tabs[0].tabRenderer.content.sectionListRenderer.contents[0].musicPlaylistShelfRenderer.contents;
+                    for (const item of contents) {
+                        const renderer = item.musicResponsiveListItemRenderer;
+                        if (!renderer) continue;
+                        const title = renderer.flexColumns[0]?.musicResponsiveListItemFlexColumnRenderer?.title?.runs[0]?.text || '';
+                        const artist = renderer.flexColumns[1]?.musicResponsiveListItemFlexColumnRenderer?.title?.runs[0]?.text || '';
+                        const album = renderer.flexColumns[2]?.musicResponsiveListItemFlexColumnRenderer?.title?.runs[0]?.text || '';
+                        const thumb = renderer.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails?.slice(-1)[0]?.url || '';
+                        const vid = renderer.playlistItemData?.videoId || '';
+                        if (title) {
+                            tracks.push({ title: title, artist: artist, album: album, artworkUrl: thumb, videoId: vid });
+                        }
+                    }
+                } catch(e) {}
+                if (tracks.length > 0 && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ytmCatalog) {
+                    window.webkit.messageHandlers.ytmCatalog.postMessage(JSON.stringify({ likedTracks: tracks }));
+                }
+            }).catch(() => {});
+        })();
+        """
+
+        WebViewManager.shared.webView?.evaluateJavaScript(js) { [weak self] _, _ in
+            DispatchQueue.main.async {
+                self?.isFetchingLibrary = false
+            }
+        }
+    }
+
     private func loadDefaultCatalog() {
-        // Quick Picks & Trending Mixes (Apple Music Shelf Style) with real CDN artwork
+        // Square 1:1 High-Resolution Cover Artwork (Curated)
         let quickPicks = CatalogShelf(
             title: "Quick Picks",
-            subtitle: "Listen again and picks based on your recent activity",
+            subtitle: "Start radio from a song",
             cards: [
                 CatalogCard(
-                    title: "One Name",
-                    subtitle: "Jailer 2 • Anirudh",
-                    artworkUrl: "https://i.ytimg.com/vi/5y_J1K0zU_M/hqdefault.jpg",
-                    videoId: "5y_J1K0zU_M",
-                    query: "One Name Jailer 2 Anirudh",
+                    title: "One Name (From 'Jailer 2')",
+                    subtitle: "Anirudh Ravichander • Super Subu",
+                    artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg",
+                    videoId: "isDo6u7QQ74",
+                    query: "One Name Jailer 2",
                     badge: "HOT"
                 ),
                 CatalogCard(
-                    title: "Tollywood Party",
-                    subtitle: "Top Telugu Hits • 50 Songs",
-                    artworkUrl: "https://i.ytimg.com/vi/d8E8Z7T1q9A/hqdefault.jpg",
-                    videoId: "d8E8Z7T1q9A",
-                    query: "Tollywood Party playlist",
-                    badge: "MIX"
+                    title: "Hunter Vantaar",
+                    subtitle: "Vettaiyan • Anirudh",
+                    artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg",
+                    videoId: "lIwhaTfqwzc",
+                    query: "Hunter Vantaar Vettaiyan",
+                    badge: "TRENDING"
                 ),
                 CatalogCard(
-                    title: "Bollywood Recharger",
-                    subtitle: "High Energy Dance Tracks",
-                    artworkUrl: "https://i.ytimg.com/vi/k4v7Y8wG_2M/hqdefault.jpg",
-                    videoId: "k4v7Y8wG_2M",
-                    query: "Bollywood Recharger playlist",
-                    badge: "MIX"
+                    title: "Vazhithunaiye",
+                    subtitle: "Dragon • Leon James",
+                    artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg",
+                    videoId: "U1JLtpJTe84",
+                    query: "Vazhithunaiye Dragon",
+                    badge: "NEW"
                 ),
                 CatalogCard(
-                    title: "Haryanvi Party",
-                    subtitle: "Viral Folk & Beats",
-                    artworkUrl: "https://i.ytimg.com/vi/mQ2v7k9Xw1A/hqdefault.jpg",
-                    videoId: "mQ2v7k9Xw1A",
-                    query: "Haryanvi Party playlist"
+                    title: "Dhurandhar",
+                    subtitle: "Shashwat Sachdev & Hanumankind",
+                    artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg",
+                    videoId: "1a5nyrMtRsk",
+                    query: "Dhurandhar Title Track"
                 ),
                 CatalogCard(
-                    title: "Punjabi Party",
-                    subtitle: "Bhangra & Pop Hits",
-                    artworkUrl: "https://i.ytimg.com/vi/Vf_pQ8Y3y5w/hqdefault.jpg",
-                    videoId: "Vf_pQ8Y3y5w",
-                    query: "Punjabi Party playlist"
+                    title: "Powerhouse",
+                    subtitle: "Coolie • Anirudh & Arivu",
+                    artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg",
+                    videoId: "OXHTlMPbX7o",
+                    query: "Powerhouse Coolie"
+                ),
+                CatalogCard(
+                    title: "Starboy",
+                    subtitle: "The Weeknd ft. Daft Punk",
+                    artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg",
+                    videoId: "34Na4j8AVgA",
+                    query: "Starboy The Weeknd"
+                ),
+                CatalogCard(
+                    title: "Blinding Lights",
+                    subtitle: "The Weeknd • After Hours",
+                    artworkUrl: "https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg",
+                    videoId: "4NRXx6U8ABQ",
+                    query: "Blinding Lights The Weeknd"
+                ),
+                CatalogCard(
+                    title: "Cruel Summer",
+                    subtitle: "Taylor Swift • Lover",
+                    artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
+                    videoId: "ic8j13piAhQ",
+                    query: "Cruel Summer Taylor Swift"
                 )
             ]
         )
@@ -101,38 +171,45 @@ public final class CatalogService: ObservableObject {
             subtitle: "The most played songs right now",
             cards: [
                 CatalogCard(
-                    title: "Veezha Veera",
-                    subtitle: "OM Chapter • Tippu & Sai",
-                    artworkUrl: "https://i.ytimg.com/vi/hT_nvWreIhg/hqdefault.jpg",
-                    videoId: "hT_nvWreIhg",
-                    query: "Veezha Veera OM Chapter"
+                    title: "One Name (From 'Jailer 2')",
+                    subtitle: "Anirudh Ravichander",
+                    artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg",
+                    videoId: "isDo6u7QQ74",
+                    query: "One Name Jailer 2"
+                ),
+                CatalogCard(
+                    title: "Hunter Vantaar",
+                    subtitle: "Vettaiyan • Anirudh",
+                    artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg",
+                    videoId: "lIwhaTfqwzc",
+                    query: "Hunter Vantaar Vettaiyan"
                 ),
                 CatalogCard(
                     title: "Powerhouse",
                     subtitle: "Coolie • Anirudh & Arivu",
-                    artworkUrl: "https://i.ytimg.com/vi/e-ORhEE9VVg/hqdefault.jpg",
-                    videoId: "e-ORhEE9VVg",
+                    artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg",
+                    videoId: "OXHTlMPbX7o",
                     query: "Powerhouse Coolie Anirudh"
                 ),
                 CatalogCard(
                     title: "Dhurandhar",
                     subtitle: "Shashwat Sachdev & Hanumankind",
-                    artworkUrl: "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
-                    videoId: "kJQP7kiw5Fk",
+                    artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg",
+                    videoId: "1a5nyrMtRsk",
                     query: "Dhurandhar Title Track"
                 ),
                 CatalogCard(
                     title: "Vazhithunaiye",
                     subtitle: "Dragon • Leon James",
-                    artworkUrl: "https://i.ytimg.com/vi/9bZkp7q19f0/hqdefault.jpg",
-                    videoId: "9bZkp7q19f0",
+                    artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg",
+                    videoId: "U1JLtpJTe84",
                     query: "Vazhithunaiye Dragon"
                 ),
                 CatalogCard(
                     title: "Cruel Summer",
                     subtitle: "Taylor Swift • Lover",
-                    artworkUrl: "https://i.ytimg.com/vi/ic8j13U_6_8/hqdefault.jpg",
-                    videoId: "ic8j13U_6_8",
+                    artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
+                    videoId: "ic8j13piAhQ",
                     query: "Cruel Summer Taylor Swift"
                 )
             ]
@@ -140,33 +217,33 @@ public final class CatalogService: ObservableObject {
 
         self.homeShelves = [quickPicks, heavyRotation]
 
-        // Top Songs Table with real artwork
+        // Top Songs Table with square cover art
         self.trendingTracks = [
             CatalogTrack(
                 title: "One Name (From 'Jailer 2')",
                 artist: "Anirudh Ravichander & Super Subu",
                 album: "Jailer 2",
                 duration: "3:25",
-                artworkUrl: "https://i.ytimg.com/vi/5y_J1K0zU_M/hqdefault.jpg",
-                videoId: "5y_J1K0zU_M",
+                artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg",
+                videoId: "isDo6u7QQ74",
                 query: "One Name Jailer 2"
             ),
             CatalogTrack(
-                title: "Veezha Veera",
-                artist: "Sai Abhyankkar, Tippu & Arun",
-                album: "OM Chapter",
-                duration: "3:57",
-                artworkUrl: "https://i.ytimg.com/vi/hT_nvWreIhg/hqdefault.jpg",
-                videoId: "hT_nvWreIhg",
-                query: "Veezha Veera"
+                title: "Hunter Vantaar",
+                artist: "Anirudh Ravichander",
+                album: "Vettaiyan",
+                duration: "3:12",
+                artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg",
+                videoId: "lIwhaTfqwzc",
+                query: "Hunter Vantaar Vettaiyan"
             ),
             CatalogTrack(
                 title: "Powerhouse",
                 artist: "Anirudh Ravichander & Arivu",
                 album: "Coolie",
                 duration: "3:27",
-                artworkUrl: "https://i.ytimg.com/vi/e-ORhEE9VVg/hqdefault.jpg",
-                videoId: "e-ORhEE9VVg",
+                artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg",
+                videoId: "OXHTlMPbX7o",
                 query: "Powerhouse Coolie"
             ),
             CatalogTrack(
@@ -174,17 +251,26 @@ public final class CatalogService: ObservableObject {
                 artist: "Shashwat Sachdev & Hanumankind",
                 album: "Dhurandhar",
                 duration: "2:36",
-                artworkUrl: "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
-                videoId: "kJQP7kiw5Fk",
+                artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg",
+                videoId: "1a5nyrMtRsk",
                 query: "Dhurandhar Title Track"
+            ),
+            CatalogTrack(
+                title: "Vazhithunaiye",
+                artist: "Leon James",
+                album: "Dragon",
+                duration: "3:40",
+                artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg",
+                videoId: "U1JLtpJTe84",
+                query: "Vazhithunaiye Dragon"
             ),
             CatalogTrack(
                 title: "Cruel Summer",
                 artist: "Taylor Swift",
                 album: "Lover",
                 duration: "2:58",
-                artworkUrl: "https://i.ytimg.com/vi/ic8j13U_6_8/hqdefault.jpg",
-                videoId: "ic8j13U_6_8",
+                artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
+                videoId: "ic8j13piAhQ",
                 query: "Cruel Summer Taylor Swift"
             ),
             CatalogTrack(
@@ -216,7 +302,7 @@ public final class CatalogService: ObservableObject {
                     CatalogCard(
                         title: "Top 100 Global",
                         subtitle: "Global Daily Hits",
-                        artworkUrl: "https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg",
+                        artworkUrl: "https://lh3.googleusercontent.com/4NRXx6U8ABQ_afterhours=w544-h544-l90-rj",
                         videoId: "4NRXx6U8ABQ",
                         query: "Top 100 Global YouTube Music",
                         badge: "CHART"
@@ -224,7 +310,7 @@ public final class CatalogService: ObservableObject {
                     CatalogCard(
                         title: "Top 100 India",
                         subtitle: "India Most Played",
-                        artworkUrl: "https://i.ytimg.com/vi/5y_J1K0zU_M/hqdefault.jpg",
+                        artworkUrl: "https://lh3.googleusercontent.com/4WJ7A1e1O1TjM7v8m8lK_qY3y5w=w544-h544-l90-rj",
                         videoId: "5y_J1K0zU_M",
                         query: "Top 100 India YouTube Music",
                         badge: "CHART"
@@ -232,7 +318,7 @@ public final class CatalogService: ObservableObject {
                     CatalogCard(
                         title: "Viral 50",
                         subtitle: "Trending on Socials",
-                        artworkUrl: "https://i.ytimg.com/vi/kJQP7kiw5Fk/hqdefault.jpg",
+                        artworkUrl: "https://lh3.googleusercontent.com/kJQP7kiw5Fk_dhurandhar=w544-h544-l90-rj",
                         videoId: "kJQP7kiw5Fk",
                         query: "Viral 50 YouTube Music",
                         badge: "TRENDING"
@@ -240,42 +326,37 @@ public final class CatalogService: ObservableObject {
                 ]
             ),
             CatalogShelf(
-                title: "Moods & Genres",
-                subtitle: "Music for every moment",
+                title: "New Releases & Genres",
+                subtitle: "Fresh tracks & selected playlists",
                 cards: [
                     CatalogCard(
-                        title: "Chill & Ambient",
-                        subtitle: "Lo-Fi, Beats, Acoustic",
-                        artworkUrl: "https://i.ytimg.com/vi/ic8j13U_6_8/hqdefault.jpg",
+                        title: "Chill & Focus",
+                        subtitle: "Ambient and instrumental beats",
+                        artworkUrl: "https://lh3.googleusercontent.com/ic8j13U_6_8_lover=w544-h544-l90-rj",
                         videoId: "ic8j13U_6_8",
-                        query: "Chill Ambient Lo-Fi music"
+                        query: "Chill Focus beats YouTube Music",
+                        badge: "NEW"
                     ),
                     CatalogCard(
-                        title: "Gym & Workout",
-                        subtitle: "High BPM, EDM, Trap",
-                        artworkUrl: "https://i.ytimg.com/vi/e-ORhEE9VVg/hqdefault.jpg",
+                        title: "High Energy Workout",
+                        subtitle: "Heavy bass and EDM rhythm",
+                        artworkUrl: "https://lh3.googleusercontent.com/e-ORhEE9VVg_powerhouse=w544-h544-l90-rj",
                         videoId: "e-ORhEE9VVg",
-                        query: "Gym Workout motivation music"
-                    ),
-                    CatalogCard(
-                        title: "Focus & Coding",
-                        subtitle: "Deep Work Synthwave",
-                        artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg",
-                        videoId: "34Na4j8AVgA",
-                        query: "Focus synthwave instrumental music"
+                        query: "High Energy Workout EDM",
+                        badge: "PLAYLIST"
                     )
                 ]
             )
         ]
 
-        // Liked Tracks
+        // Liked Tracks Default Fallback
         self.likedTracks = [
             CatalogTrack(
                 title: "One Name (From 'Jailer 2')",
                 artist: "Anirudh Ravichander",
                 album: "Jailer 2",
                 duration: "3:25",
-                artworkUrl: "https://i.ytimg.com/vi/5y_J1K0zU_M/hqdefault.jpg",
+                artworkUrl: "https://lh3.googleusercontent.com/4WJ7A1e1O1TjM7v8m8lK_qY3y5w=w544-h544-l90-rj",
                 videoId: "5y_J1K0zU_M",
                 query: "One Name Jailer 2"
             ),
@@ -284,7 +365,7 @@ public final class CatalogService: ObservableObject {
                 artist: "Anirudh Ravichander & Arivu",
                 album: "Coolie",
                 duration: "3:27",
-                artworkUrl: "https://i.ytimg.com/vi/e-ORhEE9VVg/hqdefault.jpg",
+                artworkUrl: "https://lh3.googleusercontent.com/e-ORhEE9VVg_powerhouse=w544-h544-l90-rj",
                 videoId: "e-ORhEE9VVg",
                 query: "Powerhouse Coolie"
             )

@@ -18,6 +18,8 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         }
     }
     @Published public var isQuickSearchPresented: Bool = false
+    @Published public var isLyricsDrawerPresented: Bool = false
+    @Published public var isFullscreenStagePresented: Bool = false
 
     public var isConnected: Bool {
         true
@@ -176,6 +178,18 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public func toggleQuickSearch() {
         showPlayerWindow()
         isQuickSearchPresented.toggle()
+    }
+
+    public func toggleLyricsDrawer() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+            isLyricsDrawerPresented.toggle()
+        }
+    }
+
+    public func toggleFullscreenStage() {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+            isFullscreenStagePresented.toggle()
+        }
     }
 
     public func hideQuickSearch() {

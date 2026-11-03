@@ -48,9 +48,29 @@ public struct CatalogTrack: Identifiable, Hashable {
         self.artist = artist
         self.album = album
         self.duration = duration
-        self.artworkUrl = artworkUrl
         self.videoId = videoId
+        self.artworkUrl = CatalogTrack.cleanArtworkUrl(artworkUrl, fallbackVideoId: videoId)
         self.query = query.isEmpty ? "\(title) \(artist)" : query
+    }
+
+    public static func cleanArtworkUrl(_ url: String, size: Int = 544, fallbackVideoId: String = "") -> String {
+        if url.hasPrefix("data:") || url.isEmpty {
+            if !fallbackVideoId.isEmpty {
+                return "https://i.ytimg.com/vi/\(fallbackVideoId)/hqdefault.jpg"
+            }
+            return ""
+        }
+        if url.contains("googleusercontent.com") || url.contains("ggpht.com") {
+            if let regex = try? NSRegularExpression(pattern: "=w\\d+-h\\d+.*"),
+               let match = regex.firstMatch(in: url, range: NSRange(url.startIndex..., in: url)) {
+                let range = Range(match.range, in: url)!
+                return url.replacingCharacters(in: range, with: "=w\(size)-h\(size)-l90-rj")
+            }
+            if !url.contains("=") {
+                return "\(url)=w\(size)-h\(size)-l90-rj"
+            }
+        }
+        return url
     }
 }
 
@@ -75,8 +95,8 @@ public struct CatalogCard: Identifiable, Hashable {
         self.id = id
         self.title = title
         self.subtitle = subtitle
-        self.artworkUrl = artworkUrl
         self.videoId = videoId
+        self.artworkUrl = CatalogTrack.cleanArtworkUrl(artworkUrl, fallbackVideoId: videoId)
         self.query = query.isEmpty ? title : query
         self.badge = badge
     }

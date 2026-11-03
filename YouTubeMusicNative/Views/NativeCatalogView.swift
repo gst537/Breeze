@@ -146,6 +146,8 @@ public struct NativeCatalogView: View {
                                     image
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
+                                        .frame(width: 150, height: 150)
+                                        .clipped()
                                 case .empty:
                                     cardPlaceholder(isShimmer: true)
                                 case .failure:
@@ -220,20 +222,21 @@ public struct NativeCatalogView: View {
     }
 
     private func cardPlaceholder(isShimmer: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [Color.white.opacity(0.12), Color.white.opacity(0.04)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [Color.white.opacity(0.12), Color.white.opacity(0.04)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                 )
-            )
-            .frame(width: 150, height: 150)
-            .overlay(
-                Image(systemName: "music.note")
-                    .font(.system(size: 36))
-                    .foregroundColor(.white.opacity(0.35))
-            )
+
+            Image(systemName: "music.note")
+                .font(.system(size: 36))
+                .foregroundColor(.white.opacity(0.35))
+        }
+        .frame(width: 150, height: 150)
     }
 
     // MARK: - Songs Table Section
@@ -282,6 +285,8 @@ public struct NativeCatalogView: View {
                             image
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
+                                .frame(width: 36, height: 36)
+                                .clipped()
                         case .empty, .failure:
                             miniSongPlaceholder
                         @unknown default:

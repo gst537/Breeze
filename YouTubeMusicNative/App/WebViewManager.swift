@@ -316,11 +316,20 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
                             const imgEl = itemEl.querySelector('img');
                             const itemTitle = tEl ? tEl.textContent.trim() : '';
                             const itemSub = subEl ? subEl.textContent.trim() : '';
-                            const itemImg = imgEl ? (imgEl.src || '') : '';
                             const href = tEl && tEl.href ? tEl.href : '';
                             let vid = '';
                             const match = href.match(/[?&]v=([^&]+)/);
                             if (match) vid = match[1];
+                            let itemImg = '';
+                            if (imgEl) {
+                                const src = imgEl.src || imgEl.getAttribute('src') || '';
+                                if (src && !src.startsWith('data:')) {
+                                    itemImg = src;
+                                }
+                            }
+                            if (!itemImg && vid) {
+                                itemImg = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+                            }
                             if (itemTitle && (itemImg || vid)) {
                                 cards.push({
                                     title: itemTitle,

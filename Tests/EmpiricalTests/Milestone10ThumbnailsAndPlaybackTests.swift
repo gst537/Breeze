@@ -122,3 +122,4 @@ struct Milestone10ThumbnailsAndPlaybackTests {
         catalog.selectSection(.home)
     }
 }
+
