@@ -17,6 +17,7 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
             WebViewManager.shared.updateZenMode(isZen: isZenMode)
         }
     }
+    @Published public var isQuickSearchPresented: Bool = false
 
     public var isConnected: Bool {
         true
@@ -81,8 +82,8 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         hotkeyManager.onToggleMiniPlayer = {
             MiniPlayerWindowController.shared.toggle()
         }
-        hotkeyManager.onQuickSearch = {
-            QuickSearchWindowController.shared.toggle()
+        hotkeyManager.onQuickSearch = { [weak self] in
+            self?.toggleQuickSearch()
         }
     }
 
@@ -167,6 +168,15 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
 
     public func toggleZenMode() {
         isZenMode.toggle()
+    }
+
+    public func toggleQuickSearch() {
+        showPlayerWindow()
+        isQuickSearchPresented.toggle()
+    }
+
+    public func hideQuickSearch() {
+        isQuickSearchPresented = false
     }
 
     public func searchAndPlay(query: String) {

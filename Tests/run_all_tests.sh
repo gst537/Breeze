@@ -34,7 +34,10 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Views/ArtworkImageView.swift \
   YouTubeMusicNative/Views/ScrubberView.swift \
   YouTubeMusicNative/Views/ZenStageView.swift \
+  YouTubeMusicNative/Views/WebViewRepresentable.swift \
+  YouTubeMusicNative/Views/MainWindowView.swift \
   YouTubeMusicNative/QuickSearch/QuickSearchView.swift \
+  YouTubeMusicNative/QuickSearch/QuickSearchModalView.swift \
   YouTubeMusicNative/QuickSearch/QuickSearchWindowController.swift \
   YouTubeMusicNative/App/WebViewManager.swift \
   YouTubeMusicNative/App/AppState.swift \

@@ -113,7 +113,7 @@ public struct ZenStageView: View {
 
             // Quick Search Button
             ZenPillButton(icon: "magnifyingglass", title: "Search", shortcut: "⌘K") {
-                QuickSearchWindowController.shared.show()
+                appState.toggleQuickSearch()
             }
             .help("Quick Search (⌘K / ⌥⌘F)")
 
@@ -358,7 +358,7 @@ public struct ZenStageView: View {
 
             HStack(spacing: 14) {
                 Button(action: {
-                    QuickSearchWindowController.shared.show()
+                    appState.toggleQuickSearch()
                 }) {
                     HStack(spacing: 6) {
                         Image(systemName: "magnifyingglass")
@@ -469,3 +469,4 @@ private struct ZenPillButton: View {
         }
     }
 }
+

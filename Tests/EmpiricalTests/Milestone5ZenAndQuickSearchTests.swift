@@ -99,6 +99,20 @@ struct Milestone5ZenAndQuickSearchTests {
         appState.toggleZenMode()
         t.pumpRunLoop(duration: 0.05)
         t.assertTrue(appState.isZenMode, "AppState.toggleZenMode() toggles back to true")
+
+        // Quick Search State
+        t.assertFalse(appState.isQuickSearchPresented, "isQuickSearchPresented defaults to false")
+        appState.toggleQuickSearch()
+        t.pumpRunLoop(duration: 0.05)
+        t.assertTrue(appState.isQuickSearchPresented, "toggleQuickSearch() sets isQuickSearchPresented to true")
+        appState.hideQuickSearch()
+        t.pumpRunLoop(duration: 0.05)
+        t.assertFalse(appState.isQuickSearchPresented, "hideQuickSearch() sets isQuickSearchPresented to false")
+
+        // FullScreenPrimary capability check
+        let window = WebViewManager.shared.window
+        t.assertNotNil(window, "WebViewManager main window exists")
+        t.assertTrue(window?.collectionBehavior.contains(.fullScreenPrimary) ?? false, "Main window contains .fullScreenPrimary for native full screen")
     }
 
     // MARK: - Suite 2: Quick Search Panel Architecture
@@ -129,12 +143,26 @@ struct Milestone5ZenAndQuickSearchTests {
         print("\n--- [Suite 3: ZenStageView & QuickSearchView SwiftUI Construction] ---")
         let appState = AppState.shared
 
+        let mainView = MainWindowView(appState: appState)
+        _ = mainView.body
+        let mainHosting = NSHostingView(rootView: mainView)
+        t.assertNotNil(mainHosting, "MainWindowView successfully hosted in NSHostingView")
+        mainHosting.layout()
+        t.assertTrue(true, "MainWindowView layout computed cleanly")
+
         let zenStageView = ZenStageView(appState: appState)
         _ = zenStageView.body
         let zenHosting = NSHostingView(rootView: zenStageView)
         t.assertNotNil(zenHosting, "ZenStageView successfully hosted in NSHostingView")
         zenHosting.layout()
         t.assertTrue(true, "ZenStageView layout computed cleanly")
+
+        let modalView = QuickSearchModalView(appState: appState)
+        _ = modalView.body
+        let modalHosting = NSHostingView(rootView: modalView)
+        t.assertNotNil(modalHosting, "QuickSearchModalView successfully hosted in NSHostingView")
+        modalHosting.layout()
+        t.assertTrue(true, "QuickSearchModalView layout computed cleanly")
 
         let quickSearchView = QuickSearchView(appState: appState)
         _ = quickSearchView.body

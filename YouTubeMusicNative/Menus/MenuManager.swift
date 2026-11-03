@@ -344,7 +344,7 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
     }
 
     @objc private func openQuickSearch() {
-        QuickSearchWindowController.shared.toggle()
+        AppState.shared.toggleQuickSearch()
     }
 
     @objc private func toggleZenMode() {

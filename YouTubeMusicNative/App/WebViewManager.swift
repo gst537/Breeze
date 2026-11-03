@@ -333,20 +333,10 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
             border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
         }
 
-        /* Sleek macOS Native Scrollbars */
-        ::-webkit-scrollbar {
-            width: 6px !important;
-            height: 6px !important;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent !important;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.16) !important;
-            border-radius: 4px !important;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(255, 255, 255, 0.28) !important;
+        /* Native Momentum Scrolling */
+        html, body {
+            scroll-behavior: smooth !important;
+            -webkit-overflow-scrolling: touch !important;
         }
         """
         let cssScript = WKUserScript(source: """
@@ -401,46 +391,20 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 800, height: 600)
         window.setFrameAutosaveName("YTMMainWindow")
-
-        let containerView = NSView(frame: NSRect(x: 0, y: 0, width: 1100, height: 750))
-        containerView.autoresizingMask = [.width, .height]
-
-        webView.frame = containerView.bounds
-        webView.autoresizingMask = [.width, .height]
-        containerView.addSubview(webView)
-
-        window.contentView = containerView
+        window.collectionBehavior = [.fullScreenPrimary]
 
         // Custom window delegate so closing hides the window instead of killing playback
         window.delegate = self
         self.window = window
     }
 
-    public func ensureZenStage() {
-        guard zenHostingView == nil, let window = self.window, let containerView = window.contentView else { return }
-        let zenHosting = NSHostingView(rootView: ZenStageView(appState: AppState.shared))
-        zenHosting.frame = containerView.bounds
-        zenHosting.autoresizingMask = [.width, .height]
-        containerView.addSubview(zenHosting)
-        self.zenHostingView = zenHosting
+    public func ensureMainWindow() {
+        guard let window = self.window, window.contentView == nil else { return }
+        window.contentView = NSHostingView(rootView: MainWindowView(appState: AppState.shared))
     }
 
     public func updateZenMode(isZen: Bool) {
-        DispatchQueue.main.async { [weak self] in
-            guard let self = self else { return }
-            self.ensureZenStage()
-            guard let zenHosting = self.zenHostingView else { return }
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.35
-                context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                zenHosting.animator().alphaValue = isZen ? 1.0 : 0.0
-            }, completionHandler: {
-                zenHosting.isHidden = !isZen
-            })
-            if isZen {
-                zenHosting.isHidden = false
-            }
-        }
+        // AppState.isZenMode reactively transitions MainWindowView
     }
 
     public func searchAndPlay(query: String) {
@@ -486,7 +450,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
     public func showPlayerWindow() {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            self.ensureZenStage()
+            self.ensureMainWindow()
             NSApp.activate(ignoringOtherApps: true)
             if let url = self.webView.url, url.absoluteString == "about:blank" || url.host == nil {
                 self.loadYouTubeMusic()
