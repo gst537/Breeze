@@ -318,6 +318,7 @@ struct Milestone4Challenger2Main {
         print("\n--- [Suite 3: NowPlayingManager Concurrency & Boundary Stress] ---")
 
         let manager = NowPlayingManager.shared
+        manager.isEnabled = true
         manager.start()
         let infoCenter = MPNowPlayingInfoCenter.default()
 
@@ -389,6 +390,9 @@ struct Milestone4Challenger2Main {
 
         runner.assertEqual(completedThreads, totalThreads, "Concurrent NowPlaying updates completed safely")
         runner.assertNotNil(infoCenter.nowPlayingInfo, "NowPlayingInfo remains non-nil and valid after concurrent updates")
+
+        manager.teardown()
+        manager.isEnabled = false
     }
 
     // MARK: - Suite 4: NotificationManager Debounce & Socket Cancellation Stress
@@ -578,6 +582,8 @@ struct Milestone4Challenger2Main {
 
         // Feature 6: System Now Playing Info Center
         print("-> Feature 6: System Now Playing Info Center")
+        NowPlayingManager.shared.isEnabled = true
+        NowPlayingManager.shared.start()
         let testTrack6 = TrackState(
             title: "Flowers",
             artist: "Miley Cyrus",
@@ -668,5 +674,8 @@ struct Milestone4Challenger2Main {
         runner.pumpRunLoop(duration: 0.05)
         let finalNowPlaying = MPNowPlayingInfoCenter.default().nowPlayingInfo
         runner.assertEqual(finalNowPlaying?[MPMediaItemPropertyTitle] as? String, "End-to-End Coherence Song", "Coherence: AppState -> NowPlaying sync verified")
+
+        NowPlayingManager.shared.teardown()
+        NowPlayingManager.shared.isEnabled = false
     }
 }

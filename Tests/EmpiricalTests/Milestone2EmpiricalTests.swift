@@ -81,11 +81,17 @@ struct Milestone2EmpiricalTests {
 
         let t = TestRunner()
 
+        NowPlayingManager.shared.isEnabled = true
+        NowPlayingManager.shared.start()
+
         testNowPlayingMetadataFormatting(t: t)
         testNowPlayingArtworkCachingAndLifecycle(t: t)
         testRemoteCommandCenterRegistrationAndDispatch(t: t)
         testCarbonHotkeysRegistrationAndCollisions(t: t)
         testStateCoordinationAndWiring(t: t)
+
+        NowPlayingManager.shared.teardown()
+        NowPlayingManager.shared.isEnabled = false
 
         print("\n=================================================================")
         print("Empirical Test Suite Summary:")

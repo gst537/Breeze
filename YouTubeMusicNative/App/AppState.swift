@@ -20,6 +20,8 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     @Published public var isQuickSearchPresented: Bool = false
     @Published public var isLyricsDrawerPresented: Bool = false
     @Published public var isFullscreenStagePresented: Bool = false
+    @Published public var isExtendedPlayerPresented: Bool = false
+    @Published public var queueTracks: [CatalogTrack] = []
 
     public var isConnected: Bool {
         true
@@ -189,6 +191,12 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     public func toggleFullscreenStage() {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
             isFullscreenStagePresented.toggle()
+        }
+    }
+
+    public func toggleExtendedPlayer() {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+            isExtendedPlayerPresented.toggle()
         }
     }
 

@@ -99,7 +99,58 @@ public final class CatalogService: ObservableObject {
     }
 
     private func loadDefaultCatalog() {
-        // Square 1:1 High-Resolution Cover Artwork (Curated)
+        // 1. Personalized "Listen again" Shelf (Matching User Profile & Image 1)
+        let listenAgain = CatalogShelf(
+            title: "Listen again",
+            subtitle: "TARUN • Recent favorites",
+            cards: [
+                CatalogCard(
+                    title: "Tiger Muthuvel Pandian",
+                    subtitle: "Jailer 2 • Anirudh",
+                    artworkUrl: "https://i.ytimg.com/vi/k1OU4CqguLw/hqdefault.jpg",
+                    videoId: "k1OU4CqguLw",
+                    query: "Tiger Muthuvel Pandian Jailer 2",
+                    badge: "RECENT"
+                ),
+                CatalogCard(
+                    title: "Phantom Liberty",
+                    subtitle: "Dawid Podsiadło • Cyberpunk",
+                    artworkUrl: "https://i.ytimg.com/vi/u15tEo0wsQI/hqdefault.jpg",
+                    videoId: "u15tEo0wsQI",
+                    query: "Phantom Liberty Dawid Podsiadlo",
+                    badge: "PLAYLIST"
+                ),
+                CatalogCard(
+                    title: "Roddy Theme",
+                    subtitle: "Jailer 2 • Anirudh",
+                    artworkUrl: "https://i.ytimg.com/vi/uX-iyNO1zno/hqdefault.jpg",
+                    videoId: "uX-iyNO1zno",
+                    query: "Roddy Theme Jailer 2 Anirudh"
+                ),
+                CatalogCard(
+                    title: "Ordinary Person",
+                    subtitle: "Leo • Anirudh & Nikhita",
+                    artworkUrl: "https://i.ytimg.com/vi/WWr9086eWtY/hqdefault.jpg",
+                    videoId: "WWr9086eWtY",
+                    query: "Ordinary Person Leo Anirudh"
+                ),
+                CatalogCard(
+                    title: "Veezha Veera",
+                    subtitle: "OM Chapter 1 • Sai & Tippu",
+                    artworkUrl: "https://i.ytimg.com/vi/-ZnYdmreOrk/hqdefault.jpg",
+                    videoId: "-ZnYdmreOrk",
+                    query: "Veezha Veera OM Chapter 1"
+                ),
+                CatalogCard(
+                    title: "Vaari Jaavan",
+                    subtitle: "Jyoti Nooran • Sufi Hits",
+                    artworkUrl: "https://i.ytimg.com/vi/GG1_DsScm6U/hqdefault.jpg",
+                    videoId: "GG1_DsScm6U",
+                    query: "Vaari Jaavan Jyoti Nooran"
+                )
+            ]
+        )
+
         let quickPicks = CatalogShelf(
             title: "Quick Picks",
             subtitle: "Start radio from a song",
@@ -148,20 +199,6 @@ public final class CatalogService: ObservableObject {
                     artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg",
                     videoId: "34Na4j8AVgA",
                     query: "Starboy The Weeknd"
-                ),
-                CatalogCard(
-                    title: "Blinding Lights",
-                    subtitle: "The Weeknd • After Hours",
-                    artworkUrl: "https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg",
-                    videoId: "4NRXx6U8ABQ",
-                    query: "Blinding Lights The Weeknd"
-                ),
-                CatalogCard(
-                    title: "Cruel Summer",
-                    subtitle: "Taylor Swift • Lover",
-                    artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
-                    videoId: "ic8j13piAhQ",
-                    query: "Cruel Summer Taylor Swift"
                 )
             ]
         )
@@ -170,6 +207,20 @@ public final class CatalogService: ObservableObject {
             title: "Today's Hits & New Releases",
             subtitle: "The most played songs right now",
             cards: [
+                CatalogCard(
+                    title: "Adiye",
+                    subtitle: "Bachelor • GV Prakash",
+                    artworkUrl: "https://i.ytimg.com/vi/2NrpwkyoTrI/hqdefault.jpg",
+                    videoId: "2NrpwkyoTrI",
+                    query: "Adiye Bachelor"
+                ),
+                CatalogCard(
+                    title: "JD Intro",
+                    subtitle: "Master • Anirudh",
+                    artworkUrl: "https://i.ytimg.com/vi/J25jHfjGa_A/hqdefault.jpg",
+                    videoId: "J25jHfjGa_A",
+                    query: "JD Intro Master"
+                ),
                 CatalogCard(
                     title: "One Name (From 'Jailer 2')",
                     subtitle: "Anirudh Ravichander",
@@ -190,106 +241,76 @@ public final class CatalogService: ObservableObject {
                     artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg",
                     videoId: "OXHTlMPbX7o",
                     query: "Powerhouse Coolie Anirudh"
-                ),
-                CatalogCard(
-                    title: "Dhurandhar",
-                    subtitle: "Shashwat Sachdev & Hanumankind",
-                    artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg",
-                    videoId: "1a5nyrMtRsk",
-                    query: "Dhurandhar Title Track"
-                ),
-                CatalogCard(
-                    title: "Vazhithunaiye",
-                    subtitle: "Dragon • Leon James",
-                    artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg",
-                    videoId: "U1JLtpJTe84",
-                    query: "Vazhithunaiye Dragon"
-                ),
-                CatalogCard(
-                    title: "Cruel Summer",
-                    subtitle: "Taylor Swift • Lover",
-                    artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
-                    videoId: "ic8j13piAhQ",
-                    query: "Cruel Summer Taylor Swift"
                 )
             ]
         )
 
-        self.homeShelves = [quickPicks, heavyRotation]
+        self.homeShelves = [listenAgain, quickPicks, heavyRotation]
 
         // Top Songs Table with square cover art
         self.trendingTracks = [
             CatalogTrack(
-                title: "One Name (From 'Jailer 2')",
-                artist: "Anirudh Ravichander & Super Subu",
+                title: "Adiye",
+                artist: "Dhibu Ninan Thomas & Kapil Kapilan",
+                album: "Bachelor",
+                duration: "4:32",
+                artworkUrl: "https://i.ytimg.com/vi/2NrpwkyoTrI/hqdefault.jpg",
+                videoId: "2NrpwkyoTrI",
+                query: "Adiye Bachelor"
+            ),
+            CatalogTrack(
+                title: "Tiger Muthuvel Pandian",
+                artist: "Anirudh Ravichander & M.S Krsna",
                 album: "Jailer 2",
-                duration: "3:25",
-                artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg",
-                videoId: "isDo6u7QQ74",
-                query: "One Name Jailer 2"
-            ),
-            CatalogTrack(
-                title: "Hunter Vantaar",
-                artist: "Anirudh Ravichander",
-                album: "Vettaiyan",
-                duration: "3:12",
-                artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg",
-                videoId: "lIwhaTfqwzc",
-                query: "Hunter Vantaar Vettaiyan"
-            ),
-            CatalogTrack(
-                title: "Powerhouse",
-                artist: "Anirudh Ravichander & Arivu",
-                album: "Coolie",
-                duration: "3:27",
-                artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg",
-                videoId: "OXHTlMPbX7o",
-                query: "Powerhouse Coolie"
-            ),
-            CatalogTrack(
-                title: "Dhurandhar",
-                artist: "Shashwat Sachdev & Hanumankind",
-                album: "Dhurandhar",
-                duration: "2:36",
-                artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg",
-                videoId: "1a5nyrMtRsk",
-                query: "Dhurandhar Title Track"
-            ),
-            CatalogTrack(
-                title: "Vazhithunaiye",
-                artist: "Leon James",
-                album: "Dragon",
                 duration: "3:40",
-                artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg",
-                videoId: "U1JLtpJTe84",
-                query: "Vazhithunaiye Dragon"
+                artworkUrl: "https://i.ytimg.com/vi/k1OU4CqguLw/hqdefault.jpg",
+                videoId: "k1OU4CqguLw",
+                query: "Tiger Muthuvel Pandian Jailer 2"
             ),
             CatalogTrack(
-                title: "Cruel Summer",
-                artist: "Taylor Swift",
-                album: "Lover",
-                duration: "2:58",
-                artworkUrl: "https://i.ytimg.com/vi/ic8j13piAhQ/hqdefault.jpg",
-                videoId: "ic8j13piAhQ",
-                query: "Cruel Summer Taylor Swift"
+                title: "Ordinary Person",
+                artist: "Anirudh Ravichander & Nikhita Gandhi",
+                album: "Leo",
+                duration: "2:46",
+                artworkUrl: "https://i.ytimg.com/vi/WWr9086eWtY/hqdefault.jpg",
+                videoId: "WWr9086eWtY",
+                query: "Ordinary Person Leo"
             ),
             CatalogTrack(
-                title: "Blinding Lights",
-                artist: "The Weeknd",
-                album: "After Hours",
-                duration: "3:20",
-                artworkUrl: "https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg",
-                videoId: "4NRXx6U8ABQ",
-                query: "Blinding Lights The Weeknd"
+                title: "Phantom Liberty",
+                artist: "Dawid Podsiadło & P.T. Adamczyk",
+                album: "Cyberpunk 2077",
+                duration: "3:48",
+                artworkUrl: "https://i.ytimg.com/vi/u15tEo0wsQI/hqdefault.jpg",
+                videoId: "u15tEo0wsQI",
+                query: "Phantom Liberty Dawid Podsiadlo"
             ),
             CatalogTrack(
-                title: "Starboy",
-                artist: "The Weeknd ft. Daft Punk",
-                album: "Starboy",
-                duration: "3:50",
-                artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg",
-                videoId: "34Na4j8AVgA",
-                query: "Starboy The Weeknd"
+                title: "Roddy Theme",
+                artist: "Anirudh Ravichander",
+                album: "Jailer 2",
+                duration: "2:15",
+                artworkUrl: "https://i.ytimg.com/vi/uX-iyNO1zno/hqdefault.jpg",
+                videoId: "uX-iyNO1zno",
+                query: "Roddy Theme Jailer 2"
+            ),
+            CatalogTrack(
+                title: "Veezha Veera",
+                artist: "Sai Abhyankkar & Tippu",
+                album: "OM Chapter 1",
+                duration: "3:57",
+                artworkUrl: "https://i.ytimg.com/vi/-ZnYdmreOrk/hqdefault.jpg",
+                videoId: "-ZnYdmreOrk",
+                query: "Veezha Veera"
+            ),
+            CatalogTrack(
+                title: "JD Intro",
+                artist: "Anirudh Ravichander",
+                album: "Master",
+                duration: "1:20",
+                artworkUrl: "https://i.ytimg.com/vi/J25jHfjGa_A/hqdefault.jpg",
+                videoId: "J25jHfjGa_A",
+                query: "JD Intro Master"
             )
         ]
 

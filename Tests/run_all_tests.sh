@@ -48,6 +48,7 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Auth/AuthManager.swift \
   YouTubeMusicNative/Auth/GoogleSignInSheetView.swift \
   YouTubeMusicNative/Views/NativeLyricsDrawerView.swift \
+  YouTubeMusicNative/Views/ExtendedNowPlayingStageView.swift \
   YouTubeMusicNative/Views/AppleMusicFullscreenStageView.swift \
   YouTubeMusicNative/Services/CatalogService.swift \
   YouTubeMusicNative/Views/NativeSidebarView.swift \
@@ -139,12 +140,18 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m10_thumbnails_audio
 
 echo ""
-echo ">>> [14/14] Running Milestone 11 Full Apple Music Stage & Auth Tests..."
+echo ">>> [14/15] Running Milestone 11 Full Apple Music Stage & Auth Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone11AppleMusicStageAndAuthTests.swift -o /tmp/m11_stage_auth
 /tmp/m11_stage_auth
 
 echo ""
+echo ">>> [15/15] Running Milestone 12 Extended Player & Live Fixes Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone12ExtendedPlayerAndLiveFixesTests.swift -o /tmp/m12_extended_player
+/tmp/m12_extended_player
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (14/14 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (15/15 GREEN)"
 echo "================================================================="

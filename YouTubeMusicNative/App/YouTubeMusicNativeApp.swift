@@ -62,5 +62,40 @@ struct YouTubeMusicNativeApp: App {
             StatusItemView(appState: appState)
         }
         .menuBarExtraStyle(.window)
+        .commands {
+            CommandMenu("Playback") {
+                Button(appState.currentTrack.isPlaying ? "Pause" : "Play") {
+                    appState.togglePlay()
+                }
+                .keyboardShortcut(.space, modifiers: [])
+
+                Button("Next Track") {
+                    appState.next()
+                }
+                .keyboardShortcut(.rightArrow, modifiers: [.command])
+
+                Button("Previous Track") {
+                    appState.previous()
+                }
+                .keyboardShortcut(.leftArrow, modifiers: [.command])
+            }
+
+            CommandMenu("View") {
+                Button("Now Playing Stage") {
+                    appState.toggleExtendedPlayer()
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+
+                Button("Toggle Fullscreen Stage") {
+                    appState.toggleFullscreenStage()
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+
+                Button("Toggle Lyrics Drawer") {
+                    appState.toggleLyricsDrawer()
+                }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+            }
+        }
     }
 }

@@ -41,6 +41,7 @@
 		90721397AB73DA66FDF3D067 /* AtollDynamicIslandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDA7D9D65ECAB7FE9B7A971 /* AtollDynamicIslandView.swift */; };
 		91B2F363CACFF47894C7C4F1 /* ProtocolModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */; };
 		93D8FA84400892EC585EBD57 /* QuickSearchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79E9691829F1AC7C9B3FFFB4 /* QuickSearchWindowController.swift */; };
+		944A2F91F797C41F2717A8D3 /* ExtendedNowPlayingStageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F1F21998E253A8855E8325D /* ExtendedNowPlayingStageView.swift */; };
 		9A1635992EF2B2BFE02B41FC /* YouTubeMusicNativeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */; };
 		9AEF26F173A2FC74F59A2420 /* AuroraVisualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0590220411898EA139D27D /* AuroraVisualizerView.swift */; };
 		A43693827FBBD42F0EFEEB4E /* QuickSearchModalView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B577917BD22CC20CDC1163C /* QuickSearchModalView.swift */; };
@@ -106,6 +107,7 @@
 		6565AC31375E28EAF1F6FD5F /* clean-player.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "clean-player.css"; sourceTree = "<group>"; };
 		69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverPlayerView.swift; sourceTree = "<group>"; };
 		6E53DFCF2BD1512EE9CFAB41 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
+		6F1F21998E253A8855E8325D /* ExtendedNowPlayingStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtendedNowPlayingStageView.swift; sourceTree = "<group>"; };
 		7034B4A6F4331AFC29C9CAD3 /* ScrubberView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubberView.swift; sourceTree = "<group>"; };
 		70DB91BB9D2B17FE0390BEA9 /* GlobalHotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlobalHotkeyManager.swift; sourceTree = "<group>"; };
 		731BFD8162A373753221835B /* WebViewRepresentable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebViewRepresentable.swift; sourceTree = "<group>"; };
@@ -188,6 +190,7 @@
 				7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */,
 				AB0590220411898EA139D27D /* AuroraVisualizerView.swift */,
 				7C7D94548C7A23666F09E005 /* ColorExtractor.swift */,
+				6F1F21998E253A8855E8325D /* ExtendedNowPlayingStageView.swift */,
 				1AAC70CE5852F90CB62786D9 /* FluidAuroraMeshView.swift */,
 				D3977201AC73BCBA2E6FFC32 /* LyricsStageView.swift */,
 				F9063A1C3B5A9AFEDD46BD7E /* MainWindowView.swift */,
@@ -494,6 +497,7 @@
 				6B37AEFB3C1811E4A58D0B44 /* ColorExtractor.swift in Sources */,
 				CCBD03443C214B94C8A0C01E /* DynamicIslandView.swift in Sources */,
 				C7BF243F820916D0EEBD6309 /* DynamicIslandWindowController.swift in Sources */,
+				944A2F91F797C41F2717A8D3 /* ExtendedNowPlayingStageView.swift in Sources */,
 				44E6A673CBC965E6E5428D89 /* FluidAuroraMeshView.swift in Sources */,
 				F3CA6AD854D386E76448B0B8 /* GlobalHotkeyManager.swift in Sources */,
 				E1E29F107EAE88096D5D3019 /* GoogleSignInSheetView.swift in Sources */,

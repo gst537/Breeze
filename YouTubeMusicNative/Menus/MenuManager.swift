@@ -198,6 +198,14 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
         )
         zenModeItem.target = self
 
+        let extendedStageItem = viewMenu.addItem(
+            withTitle: "Now Playing Stage",
+            action: #selector(toggleExtendedStage),
+            keyEquivalent: "e"
+        )
+        extendedStageItem.keyEquivalentModifierMask = [.command, .shift]
+        extendedStageItem.target = self
+
         let actualSizeItem = viewMenu.addItem(
             withTitle: "Actual Size",
             action: #selector(actualSize),
@@ -351,8 +359,16 @@ public final class MenuManager: NSObject, NSMenuItemValidation {
         AppState.shared.toggleZenMode()
     }
 
+    @objc private func toggleExtendedStage() {
+        AppState.shared.toggleExtendedPlayer()
+    }
+
     // MARK: - NSMenuItemValidation
     public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleExtendedStage) {
+            menuItem.state = AppState.shared.isExtendedPlayerPresented ? .on : .off
+            return true
+        }
         if menuItem.action == #selector(toggleZenMode) {
             menuItem.state = AppState.shared.isZenMode ? .on : .off
             return true

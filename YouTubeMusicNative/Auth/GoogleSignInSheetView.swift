@@ -104,3 +104,4 @@ struct SignInWebRepresentable: NSViewRepresentable {
         }
     }
 }
+

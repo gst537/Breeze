@@ -15,12 +15,35 @@ public final class NowPlayingManager {
     private var activeDataTask: URLSessionDataTask?
     private var isStarted = false
 
+    /// When true, NowPlayingManager registers with MPNowPlayingInfoCenter and MPRemoteCommandCenter.
+    /// In production, WebKit's media engine automatically registers a MediaRemote client (com.apple.WebKit.GPU)
+    /// for the HTML5 audio stream. Keeping this disabled in the production app prevents duplicate players in macOS Control Center.
+    public var isEnabled: Bool = false
+
     private init() {}
 
     public func start() {
+        guard isEnabled else { return }
         guard !isStarted else { return }
         isStarted = true
         setupRemoteCommands()
+    }
+
+    public func teardown() {
+        activeDataTask?.cancel()
+        activeDataTask = nil
+        inFlightArtworkUrl = nil
+        cachedArtwork = nil
+        lastArtworkUrl = ""
+        infoCenter.nowPlayingInfo = nil
+        commandCenter.playCommand.removeTarget(nil)
+        commandCenter.pauseCommand.removeTarget(nil)
+        commandCenter.togglePlayPauseCommand.removeTarget(nil)
+        commandCenter.nextTrackCommand.removeTarget(nil)
+        commandCenter.previousTrackCommand.removeTarget(nil)
+        commandCenter.changePlaybackPositionCommand.removeTarget(nil)
+        commandCenter.likeCommand.removeTarget(nil)
+        isStarted = false
     }
 
     public func update(with track: TrackState) {
@@ -34,6 +57,11 @@ public final class NowPlayingManager {
     }
 
     private func updateInternal(with track: TrackState) {
+        guard isEnabled else {
+            infoCenter.nowPlayingInfo = nil
+            return
+        }
+
         guard !track.title.isEmpty else {
             activeDataTask?.cancel()
             activeDataTask = nil

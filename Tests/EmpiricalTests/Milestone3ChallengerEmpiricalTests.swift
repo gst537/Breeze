@@ -489,6 +489,7 @@ struct Milestone3ChallengerEmpiricalTests {
     static func testZeroRegressionsNowPlayingManager(t: TestRunner) {
         print("\n--- [Suite 6: Zero Regressions: NowPlayingManager Integration] ---")
         let manager = NowPlayingManager.shared
+        manager.isEnabled = true
         manager.start()
 
         let infoCenter = MPNowPlayingInfoCenter.default()
@@ -529,5 +530,8 @@ struct Milestone3ChallengerEmpiricalTests {
         t.assertTrue(commandCenter.previousTrackCommand.isEnabled, "MPRemoteCommandCenter previousTrackCommand is enabled")
         t.assertTrue(commandCenter.changePlaybackPositionCommand.isEnabled, "MPRemoteCommandCenter changePlaybackPositionCommand is enabled")
         t.assertTrue(commandCenter.likeCommand.isEnabled, "MPRemoteCommandCenter likeCommand is enabled")
+
+        manager.teardown()
+        manager.isEnabled = false
     }
 }

@@ -90,6 +90,10 @@ struct Milestone4ConsolidatedSmokeTests {
         testFeature3_ExtendedPlaybackStateAndSelectors(t: t)
         testFeature4_WebKitAuthAndLinkRouting(t: t)
         testFeature5_WebSocketPortReuse(t: t)
+
+        NowPlayingManager.shared.isEnabled = true
+        NowPlayingManager.shared.start()
+
         testFeature6_NowPlayingInfoCenter(t: t)
         testFeature7_RemoteCommandCenter(t: t)
         testFeature8_NativeMainMenuAndShortcuts(t: t)
@@ -99,6 +103,9 @@ struct Milestone4ConsolidatedSmokeTests {
         testFeature12_PopoverAndStatusItemPolish(t: t)
         testFeature13_WindowAutosaveAndGeometry(t: t)
         testFeature14_EndToEndStateCoherence(t: t)
+
+        NowPlayingManager.shared.teardown()
+        NowPlayingManager.shared.isEnabled = false
 
         print("\n=================================================================")
         print("Milestone 4 Consolidated Smoke Test Summary:")

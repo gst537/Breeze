@@ -61,38 +61,45 @@ public struct AppleMusicPlayerBarView: View {
     // MARK: - 1. Left Metadata Section
     private var leftMetadataSection: some View {
         HStack(spacing: 12) {
-            // High-res Thumbnail
-            ZStack {
-                if let url = URL(string: appState.currentTrack.artworkUrl), !appState.currentTrack.artworkUrl.isEmpty {
-                    AsyncImage(url: url) { phase in
-                        if let img = phase.image {
-                            img
-                                .resizable()
-                                .aspectRatio(contentMode: .fill)
+            // High-res Thumbnail & Info (Clickable to open Extended Player)
+            Button(action: {
+                appState.toggleExtendedPlayer()
+            }) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        if let url = URL(string: appState.currentTrack.artworkUrl), !appState.currentTrack.artworkUrl.isEmpty {
+                            AsyncImage(url: url) { phase in
+                                if let img = phase.image {
+                                    img
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                } else {
+                                    placeholderArtwork
+                                }
+                            }
                         } else {
                             placeholderArtwork
                         }
                     }
-                } else {
-                    placeholderArtwork
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: 6, x: 0, y: 2)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(appState.currentTrack.title.isEmpty ? "Not Playing" : appState.currentTrack.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+
+                        Text(appState.currentTrack.artist.isEmpty ? "YouTube Music" : appState.currentTrack.artist)
+                            .font(.system(size: 11.5, weight: .regular))
+                            .foregroundColor(.white.opacity(0.65))
+                            .lineLimit(1)
+                    }
                 }
             }
-            .frame(width: 48, height: 48)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: 6, x: 0, y: 2)
-            .onHover { isHoveringArt = $0 }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(appState.currentTrack.title.isEmpty ? "Not Playing" : appState.currentTrack.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-
-                Text(appState.currentTrack.artist.isEmpty ? "YouTube Music" : appState.currentTrack.artist)
-                    .font(.system(size: 11.5, weight: .regular))
-                    .foregroundColor(.white.opacity(0.65))
-                    .lineLimit(1)
-            }
+            .buttonStyle(.plain)
+            .help("Open Extended Now Playing Player")
 
             // Like / Favorite Button
             Button(action: {
@@ -250,6 +257,19 @@ public struct AppleMusicPlayerBarView: View {
     // MARK: - 3. Right Utilities Section (Volume & Lyrics Drawer)
     private var rightUtilitiesSection: some View {
         HStack(spacing: 14) {
+            // Expand to Extended Now Playing Stage
+            Button(action: {
+                appState.toggleExtendedPlayer()
+            }) {
+                Image(systemName: "chevron.up")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(appState.isExtendedPlayerPresented ? crimson : .white.opacity(0.75))
+                    .padding(6)
+                    .background(Circle().fill(Color.white.opacity(0.06)))
+            }
+            .buttonStyle(.plain)
+            .help("Expand Extended Player Stage")
+
             // Lyrics Button
             Button(action: {
                 appState.toggleLyricsDrawer()

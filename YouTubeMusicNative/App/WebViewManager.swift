@@ -141,24 +141,33 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
                 return changed;
             }
 
-            // Hook navigator.mediaSession
-            if (navigator.mediaSession) {
-                let origMeta = navigator.mediaSession.metadata;
-                Object.defineProperty(navigator.mediaSession, 'metadata', {
-                    get() { return origMeta; },
-                    set(val) {
-                        origMeta = val;
-                        if (val) {
-                            currentState.title = val.title || '';
-                            currentState.artist = val.artist || '';
-                            currentState.album = val.album || '';
-                            currentState.artworkUrl = getBestArtwork(val.artwork);
-                            extractDOM();
-                            postState();
-                        }
-                    },
-                    configurable: true
-                });
+            // Transparent spy on navigator.mediaSession to capture metadata for Swift while preserving native WebKit MediaRemote
+            if (window.navigator && window.navigator.mediaSession) {
+                try {
+                    const ms = window.navigator.mediaSession;
+                    const origProto = Object.getPrototypeOf(ms);
+                    const descriptor = Object.getOwnPropertyDescriptor(origProto, 'metadata');
+                    if (descriptor && descriptor.set) {
+                        const originalSet = descriptor.set;
+                        Object.defineProperty(ms, 'metadata', {
+                            set: function(val) {
+                                originalSet.call(this, val); // Preserve native WebKit MediaRemote!
+                                if (val) {
+                                    currentState.title = val.title || '';
+                                    currentState.artist = val.artist || '';
+                                    currentState.album = val.album || '';
+                                    currentState.artworkUrl = getBestArtwork(val.artwork);
+                                    extractDOM();
+                                    postState(); // Relay to Swift for Dynamic Island & UI
+                                }
+                            },
+                            get: function() {
+                                return descriptor.get ? descriptor.get.call(this) : null;
+                            },
+                            configurable: true
+                        });
+                    }
+                } catch(e) {}
             }
 
             function attachVideoListeners(video) {
@@ -257,12 +266,70 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
             window.playVideo = function(videoId) {
                 if (!videoId) return;
-                if (location.href.includes(videoId)) {
-                    const v = document.querySelector('video');
-                    if (v) { v.play(); return; }
+                // 1. Instant track switching via YouTube internal movie_player API (No page reload)
+                const p = document.getElementById('movie_player') ||
+                          (document.querySelector('ytmusic-player') && document.querySelector('ytmusic-player').player_) ||
+                          (document.querySelector('#player') && document.querySelector('#player').player_);
+                if (p && typeof p.loadVideoByPlayerVars === 'function') {
+                    p.loadVideoByPlayerVars({ videoId: videoId });
+                    p.playVideo();
+                    return;
                 }
+                if (p && typeof p.loadVideoById === 'function') {
+                    p.loadVideoById(videoId);
+                    p.playVideo();
+                    return;
+                }
+                // 2. Click matching element in queue or on page
+                const queueItem = document.querySelector(`ytmusic-player-queue-item[video-id="${videoId}"], [video-id="${videoId}"], a[href*="${videoId}"]`);
+                if (queueItem) {
+                    queueItem.click();
+                    return;
+                }
+                // 3. Fallback to navigation
                 location.href = 'https://music.youtube.com/watch?v=' + videoId;
             };
+
+            function harvestQueue() {
+                try {
+                    const queueItems = document.querySelectorAll('ytmusic-player-queue-item');
+                    if (queueItems && queueItems.length > 0) {
+                        const tracks = [];
+                        queueItems.forEach(item => {
+                            const tEl = item.querySelector('.song-title, .title');
+                            const aEl = item.querySelector('.byline, .artist-name');
+                            const dEl = item.querySelector('.duration');
+                            const imgEl = item.querySelector('img');
+                            const title = tEl ? tEl.textContent.trim() : '';
+                            const artist = aEl ? aEl.textContent.trim() : '';
+                            const duration = dEl ? dEl.textContent.trim() : '3:30';
+                            let img = (imgEl && imgEl.src && !imgEl.src.startsWith('data:')) ? imgEl.src : '';
+                            let vid = item.getAttribute('video-id') || '';
+                            if (!vid && img && img.indexOf('/vi/') !== -1) {
+                                vid = img.split('/vi/')[1].split('/')[0];
+                            }
+                            if (!img && vid) {
+                                img = 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg';
+                            }
+                            if (title) {
+                                tracks.push({
+                                    title: title,
+                                    artist: artist,
+                                    duration: duration,
+                                    artworkUrl: img,
+                                    videoId: vid,
+                                    query: title + ' ' + artist
+                                });
+                            }
+                        });
+                        if (tracks.length > 0 && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ytmQueue) {
+                            window.webkit.messageHandlers.ytmQueue.postMessage(JSON.stringify({ queue: tracks }));
+                        }
+                    }
+                } catch(e) {}
+            }
+
+            setInterval(harvestQueue, 4000);
 
             window.playSearchResult = function(query) {
                 if (!query) return;
@@ -387,6 +454,7 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
         contentController.addUserScript(userScript)
         contentController.add(self, name: "ytmBridge")
         contentController.add(self, name: "ytmCatalog")
+        contentController.add(self, name: "ytmQueue")
 
         // 2. Custom clean CSS injection (hide upsells/banners & native macOS polish)
         let cssSource = """
@@ -609,34 +677,38 @@ private final class YTMMainWindow: NSWindow {
     // MARK: - Native Playback Controls (Executed directly in WebView)
     public func togglePlay() {
         let js = """
-        const btn = document.querySelector('#play-pause-button') || document.querySelector('.play-pause-button');
-        if (btn) btn.click();
-        else {
+        (function() {
             const v = document.querySelector('video');
-            if (v) v.paused ? v.play() : v.pause();
-        }
+            if (v) {
+                if (v.paused) { v.play(); } else { v.pause(); }
+            }
+            const btn = document.querySelector('#play-pause-button') || document.querySelector('.play-pause-button');
+            if (btn) btn.click();
+        })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     public func play() {
         let js = """
-        const v = document.querySelector('video');
-        if (v && v.paused) {
+        (function() {
+            const v = document.querySelector('video');
+            if (v && v.paused) { v.play(); }
             const btn = document.querySelector('#play-pause-button');
-            if (btn) btn.click(); else v.play();
-        }
+            if (btn) btn.click();
+        })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
     public func pause() {
         let js = """
-        const v = document.querySelector('video');
-        if (v && !v.paused) {
+        (function() {
+            const v = document.querySelector('video');
+            if (v && !v.paused) { v.pause(); }
             const btn = document.querySelector('#play-pause-button');
-            if (btn) btn.click(); else v.pause();
-        }
+            if (btn) btn.click();
+        })();
         """
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
@@ -850,6 +922,31 @@ private final class YTMMainWindow: NSWindow {
 
     // MARK: - WKScriptMessageHandler
     public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "ytmQueue",
+           let jsonString = message.body as? String,
+           let data = jsonString.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let rawQueue = obj["queue"] as? [[String: Any]] {
+            var tracks: [CatalogTrack] = []
+            for item in rawQueue {
+                let title = item["title"] as? String ?? ""
+                let artist = item["artist"] as? String ?? ""
+                let duration = item["duration"] as? String ?? "3:30"
+                let artworkUrl = item["artworkUrl"] as? String ?? ""
+                let videoId = item["videoId"] as? String ?? ""
+                let query = item["query"] as? String ?? ""
+                if !title.isEmpty {
+                    tracks.append(CatalogTrack(title: title, artist: artist, duration: duration, artworkUrl: artworkUrl, videoId: videoId, query: query))
+                }
+            }
+            if !tracks.isEmpty {
+                DispatchQueue.main.async {
+                    AppState.shared.queueTracks = tracks
+                }
+            }
+            return
+        }
+
         if message.name == "ytmCatalog",
            let jsonString = message.body as? String,
            let data = jsonString.data(using: .utf8) {

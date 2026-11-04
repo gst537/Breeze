@@ -44,6 +44,32 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
                 }
             }
             .store(in: &cancellables)
+
+        AppState.shared.$isExtendedPlayerPresented
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] isExtended in
+                guard let self = self else { return }
+                if isExtended {
+                    self.panel?.orderOut(nil)
+                } else if self.isVisible && !self.isSuppressedByFullScreen && !AppState.shared.isFullscreenStagePresented {
+                    self.updatePosition(animate: false)
+                    self.panel?.orderFront(nil)
+                }
+            }
+            .store(in: &cancellables)
+
+        // Auto-show Dynamic Island at hardware notch whenever music starts playing
+        AppState.shared.$currentTrack
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] track in
+                guard let self = self else { return }
+                if track.isPlaying {
+                    if !self.isVisible && !self.isSuppressedByFullScreen && !AppState.shared.isFullscreenStagePresented && !AppState.shared.isExtendedPlayerPresented {
+                        self.show()
+                    }
+                }
+            }
+            .store(in: &cancellables)
     }
 
     @objc private func handleWindowDidEnterFullScreen(_ notification: Notification) {

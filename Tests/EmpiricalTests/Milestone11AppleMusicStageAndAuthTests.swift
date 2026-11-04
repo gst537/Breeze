@@ -134,3 +134,4 @@ struct Milestone11AppleMusicStageAndAuthTests {
         assert(hostingView.subviews.count > 0, "MainWindowView hosted cleanly with all 4 layers")
     }
 }
+

@@ -83,6 +83,15 @@ public struct MainWindowView: View {
                 )
                 .zIndex(200)
             }
+
+            // Layer 5: Extended Now Playing Stage (Slide-Up Stage matching Image 3)
+            if appState.isExtendedPlayerPresented {
+                ExtendedNowPlayingStageView(appState: appState, onDismiss: {
+                    appState.toggleExtendedPlayer()
+                })
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(250)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.04, green: 0.04, blue: 0.05))
@@ -103,10 +112,18 @@ public struct MainWindowView: View {
                 Button("") { appState.toggleFullscreenStage() }
                     .keyboardShortcut("f", modifiers: .command)
                     .opacity(0)
+                Button("") {
+                    if appState.isExtendedPlayerPresented {
+                        appState.toggleExtendedPlayer()
+                    }
+                }
+                .keyboardShortcut(.escape, modifiers: [])
+                .opacity(0)
             }
         )
         .animation(.spring(response: 0.32, dampingFraction: 0.82), value: appState.isQuickSearchPresented)
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: appState.isFullscreenStagePresented)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: appState.isExtendedPlayerPresented)
         .animation(.spring(response: 0.30, dampingFraction: 0.80), value: appState.isLyricsDrawerPresented)
         .animation(.easeInOut(duration: 0.22), value: catalog.activeSection)
     }

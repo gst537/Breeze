@@ -105,16 +105,84 @@ public struct NativeCatalogView: View {
 
     // MARK: - Shelf Builder
     private func shelfSection(shelf: CatalogShelf) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(shelf.title)
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundColor(.white)
+        VStack(alignment: .leading, spacing: 14) {
+            // Header for shelf (Personalized for "Listen again" with user avatar matching Image 1)
+            HStack(alignment: .bottom) {
+                if shelf.title == "Listen again" {
+                    HStack(spacing: 12) {
+                        // User Avatar badge
+                        ZStack {
+                            Circle()
+                                .fill(LinearGradient(
+                                    colors: [Color(red: 0.35, green: 0.65, blue: 0.75), Color(red: 0.15, green: 0.35, blue: 0.45)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                ))
+                                .frame(width: 38, height: 38)
 
-                if let sub = shelf.subtitle {
-                    Text(sub)
-                        .font(.system(size: 12, weight: .regular))
-                        .foregroundColor(.white.opacity(0.6))
+                            Image(systemName: "music.note.list")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(.white)
+                        }
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("TARUN")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundColor(.white.opacity(0.6))
+                                .tracking(1.0)
+
+                            Text(shelf.title)
+                                .font(.system(size: 26, weight: .bold))
+                                .foregroundColor(.white)
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(shelf.title)
+                            .font(.system(size: 20, weight: .bold))
+                            .foregroundColor(.white)
+
+                        if let sub = shelf.subtitle {
+                            Text(sub)
+                                .font(.system(size: 12, weight: .regular))
+                                .foregroundColor(.white.opacity(0.6))
+                        }
+                    }
+                }
+
+                Spacer()
+
+                HStack(spacing: 8) {
+                    Button(action: {}) {
+                        Text("More")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(.white.opacity(0.85))
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
+                            .background(
+                                Capsule()
+                                    .fill(Color.white.opacity(0.08))
+                            )
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: {}) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white.opacity(0.6))
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: {}) {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white.opacity(0.6))
+                            .frame(width: 26, height: 26)
+                            .background(Circle().fill(Color.white.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
                 }
             }
 
@@ -136,7 +204,7 @@ public struct NativeCatalogView: View {
             catalog.playCard(card)
         }) {
             VStack(alignment: .leading, spacing: 8) {
-                ZStack(alignment: .bottomTrailing) {
+                ZStack(alignment: .center) {
                     // Real Thumbnail with AsyncImage
                     Group {
                         if let url = URL(string: card.artworkUrl), !card.artworkUrl.isEmpty {
@@ -146,7 +214,7 @@ public struct NativeCatalogView: View {
                                     image
                                         .resizable()
                                         .aspectRatio(contentMode: .fill)
-                                        .frame(width: 150, height: 150)
+                                        .frame(width: 154, height: 154)
                                         .clipped()
                                 case .empty:
                                     cardPlaceholder(isShimmer: true)
@@ -160,7 +228,7 @@ public struct NativeCatalogView: View {
                             cardPlaceholder(isShimmer: false)
                         }
                     }
-                    .frame(width: 150, height: 150)
+                    .frame(width: 154, height: 154)
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
                     // Badge if present (HOT, MIX, CHART)
@@ -178,41 +246,41 @@ public struct NativeCatalogView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     }
 
-                    // Hover Play Button (Apple Music style circle)
+                    // Hover Play Button (Centered White Play Button matching Spotify / Apple Music / Image 1)
                     if isHovered {
                         ZStack {
                             Circle()
-                                .fill(Color(red: 1.0, green: 0.16, blue: 0.28))
-                                .frame(width: 38, height: 38)
-                                .shadow(color: Color.black.opacity(0.4), radius: 6, x: 0, y: 3)
+                                .fill(Color.white)
+                                .frame(width: 44, height: 44)
+                                .shadow(color: Color.black.opacity(0.4), radius: 8, x: 0, y: 3)
 
                             Image(systemName: "play.fill")
-                                .font(.system(size: 16, weight: .bold))
-                                .foregroundColor(.white)
+                                .font(.system(size: 18, weight: .bold))
+                                .foregroundColor(.black)
                                 .offset(x: 1.5)
                         }
-                        .padding(10)
-                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                        .transition(.scale(scale: 0.85).combined(with: .opacity))
                     }
                 }
-                .frame(width: 150, height: 150)
+                .frame(width: 154, height: 154)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .shadow(color: isHovered ? colorExtractor.primaryColor.opacity(0.4) : Color.black.opacity(0.3), radius: isHovered ? 12 : 6, x: 0, y: isHovered ? 6 : 3)
                 .scaleEffect(isHovered ? 1.03 : 1.0)
                 .animation(.spring(response: 0.25, dampingFraction: 0.75), value: isHovered)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(card.title)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(.white)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
 
                     Text(card.subtitle)
                         .font(.system(size: 11.5, weight: .regular))
                         .foregroundColor(.white.opacity(0.6))
                         .lineLimit(1)
                 }
-                .frame(width: 150, alignment: .leading)
+                .frame(width: 154, alignment: .leading)
             }
         }
         .buttonStyle(.plain)
