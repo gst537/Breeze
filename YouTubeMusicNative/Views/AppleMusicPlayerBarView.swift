@@ -10,52 +10,59 @@ public struct AppleMusicPlayerBarView: View {
     @State private var isHoveringArt: Bool = false
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
-    private let crimsonGradient = LinearGradient(
-        colors: [Color(red: 1.0, green: 0.22, blue: 0.32), Color(red: 0.86, green: 0.05, blue: 0.16)],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
 
     public init(appState: AppState = .shared) {
         self.appState = appState
     }
 
     public var body: some View {
-        HStack(spacing: 20) {
-            // MARK: - Left: Artwork & Metadata
+        HStack(spacing: 18) {
+            // MARK: - Left: Artwork & Metadata & Mini-EQ
             leftMetadataSection
-                .frame(width: 260, alignment: .leading)
+                .frame(width: 270, alignment: .leading)
 
-            Spacer()
+            Spacer(minLength: 12)
 
             // MARK: - Center: Complete Transport & Liquid Scrubber
             centerPlaybackControls
-                .frame(maxWidth: 480)
+                .frame(maxWidth: 520)
 
-            Spacer()
+            Spacer(minLength: 12)
 
             // MARK: - Right: Volume & Utilities
             rightUtilitiesSection
-                .frame(width: 240, alignment: .trailing)
+                .frame(width: 250, alignment: .trailing)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
-        .frame(height: 72)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 8)
+        .frame(height: 68)
         .background(
             ZStack {
-                // Frosted ultra thin glass
-                Rectangle()
-                    .fill(Color(red: 0.07, green: 0.07, blue: 0.09).opacity(0.85))
-                    .background(.ultraThinMaterial)
+                // Floating ultra-thin liquid glass capsule
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color(red: 0.07, green: 0.07, blue: 0.09).opacity(0.82))
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
 
-                // Top separator line
-                VStack {
-                    Divider()
-                        .background(Color.white.opacity(0.10))
-                    Spacer()
-                }
+                // Subtle illuminated hairline border
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.18),
+                                Color.white.opacity(0.06),
+                                colorExtractor.primaryColor.opacity(0.20)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.8
+                    )
             }
         )
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .shadow(color: Color.black.opacity(0.45), radius: 18, x: 0, y: 8)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
     }
 
     // MARK: - 1. Left Metadata Section
@@ -63,6 +70,7 @@ public struct AppleMusicPlayerBarView: View {
         HStack(spacing: 12) {
             // High-res Thumbnail & Info (Clickable to open Extended Player)
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 appState.toggleExtendedPlayer()
             }) {
                 HStack(spacing: 12) {
@@ -81,15 +89,24 @@ public struct AppleMusicPlayerBarView: View {
                             placeholderArtwork
                         }
                     }
-                    .frame(width: 48, height: 48)
+                    .frame(width: 46, height: 46)
                     .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                    .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: 6, x: 0, y: 2)
+                    .scaleEffect(isHoveringArt ? 1.05 : 1.0)
+                    .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: isHoveringArt ? 8 : 4, x: 0, y: 2)
+                    .animation(.spring(response: 0.25, dampingFraction: 0.7), value: isHoveringArt)
+                    .onHover { isHoveringArt = $0 }
 
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(appState.currentTrack.title.isEmpty ? "Not Playing" : appState.currentTrack.title)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(.white)
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(appState.currentTrack.title.isEmpty ? "Not Playing" : appState.currentTrack.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+
+                            if appState.currentTrack.isPlaying {
+                                MiniEqualizerView(isPlaying: true, tintColor: colorExtractor.primaryColor)
+                            }
+                        }
 
                         Text(appState.currentTrack.artist.isEmpty ? "YouTube Music" : appState.currentTrack.artist)
                             .font(.system(size: 11.5, weight: .regular))
@@ -99,18 +116,19 @@ public struct AppleMusicPlayerBarView: View {
                 }
             }
             .buttonStyle(.plain)
-            .help("Open Extended Now Playing Player")
+            .help("Open Extended Now Playing Player (⇧⌘E)")
 
             // Like / Favorite Button
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 withAnimation(.spring(response: 0.25, dampingFraction: 0.6)) {
                     appState.toggleLike()
                 }
             }) {
                 Image(systemName: appState.currentTrack.likeStatus == "LIKE" ? "heart.fill" : "heart")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13.5, weight: .semibold))
                     .foregroundColor(appState.currentTrack.likeStatus == "LIKE" ? crimson : .white.opacity(0.55))
-                    .frame(width: 28, height: 28)
+                    .frame(width: 26, height: 26)
             }
             .buttonStyle(.plain)
             .help("Like Track")
@@ -122,29 +140,35 @@ public struct AppleMusicPlayerBarView: View {
             .fill(Color.white.opacity(0.08))
             .overlay(
                 Image(systemName: "music.note")
-                    .font(.system(size: 18))
+                    .font(.system(size: 17))
                     .foregroundColor(.white.opacity(0.4))
             )
     }
 
     // MARK: - 2. Center Transport & Scrubber
     private var centerPlaybackControls: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 5) {
             // Transport buttons (Shuffle, Prev, Play/Pause, Next, Repeat)
-            HStack(spacing: 20) {
+            HStack(spacing: 18) {
                 // Shuffle
-                Button(action: { appState.toggleShuffle() }) {
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    appState.toggleShuffle()
+                }) {
                     Image(systemName: "shuffle")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundColor(appState.currentTrack.isShuffled ? crimson : .white.opacity(0.65))
                 }
                 .buttonStyle(.plain)
                 .help("Shuffle")
 
                 // Previous
-                Button(action: { appState.previous() }) {
+                Button(action: {
+                    HapticsManager.shared.trackSkip()
+                    appState.previous()
+                }) {
                     Image(systemName: "backward.fill")
-                        .font(.system(size: 14))
+                        .font(.system(size: 13.5))
                         .foregroundColor(.white.opacity(0.9))
                 }
                 .buttonStyle(.plain)
@@ -152,6 +176,7 @@ public struct AppleMusicPlayerBarView: View {
 
                 // Play / Pause Circle Button
                 Button(action: {
+                    HapticsManager.shared.playPause()
                     withAnimation(.spring(response: 0.25, dampingFraction: 0.68)) {
                         appState.togglePlay()
                     }
@@ -160,7 +185,7 @@ public struct AppleMusicPlayerBarView: View {
                         Circle()
                             .fill(Color.white)
                             .frame(width: 32, height: 32)
-                            .shadow(color: Color.black.opacity(0.3), radius: 4, x: 0, y: 2)
+                            .shadow(color: Color.black.opacity(0.35), radius: 5, x: 0, y: 2)
 
                         Image(systemName: appState.currentTrack.isPlaying ? "pause.fill" : "play.fill")
                             .font(.system(size: 13, weight: .bold))
@@ -172,18 +197,24 @@ public struct AppleMusicPlayerBarView: View {
                 .help("Play / Pause (⌥⌘Space)")
 
                 // Next
-                Button(action: { appState.next() }) {
+                Button(action: {
+                    HapticsManager.shared.trackSkip()
+                    appState.next()
+                }) {
                     Image(systemName: "forward.fill")
-                        .font(.system(size: 14))
+                        .font(.system(size: 13.5))
                         .foregroundColor(.white.opacity(0.9))
                 }
                 .buttonStyle(.plain)
                 .help("Next Track (⌥⌘→)")
 
                 // Repeat
-                Button(action: { appState.toggleRepeat() }) {
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    appState.toggleRepeat()
+                }) {
                     Image(systemName: repeatIconName)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 11.5, weight: .semibold))
                         .foregroundColor(appState.currentTrack.repeatMode != "NONE" ? crimson : .white.opacity(0.65))
                 }
                 .buttonStyle(.plain)
@@ -228,6 +259,7 @@ public struct AppleMusicPlayerBarView: View {
                                 isScrubbing = true
                                 let clamped = min(max(val.location.x, 0), width)
                                 scrubTime = (clamped / width) * total
+                                HapticsManager.shared.seekScrub()
                             }
                             .onEnded { val in
                                 let clamped = min(max(val.location.x, 0), width)
@@ -256,28 +288,30 @@ public struct AppleMusicPlayerBarView: View {
 
     // MARK: - 3. Right Utilities Section (Volume & Lyrics Drawer)
     private var rightUtilitiesSection: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             // Expand to Extended Now Playing Stage
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 appState.toggleExtendedPlayer()
             }) {
                 Image(systemName: "chevron.up")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(appState.isExtendedPlayerPresented ? crimson : .white.opacity(0.75))
-                    .padding(6)
+                    .padding(5)
                     .background(Circle().fill(Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
-            .help("Expand Extended Player Stage")
+            .help("Expand Extended Player Stage (⇧⌘E)")
 
             // Lyrics Button
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 appState.toggleLyricsDrawer()
             }) {
                 Image(systemName: appState.isLyricsDrawerPresented ? "quote.bubble.fill" : "quote.bubble")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundColor(appState.isLyricsDrawerPresented ? crimson : .white.opacity(0.75))
-                    .padding(6)
+                    .padding(5)
                     .background(Circle().fill(Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
@@ -285,12 +319,13 @@ public struct AppleMusicPlayerBarView: View {
 
             // Fullscreen Now Playing Stage Button
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 appState.toggleFullscreenStage()
             }) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundColor(.white.opacity(0.75))
-                    .padding(6)
+                    .padding(5)
                     .background(Circle().fill(Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
@@ -298,22 +333,30 @@ public struct AppleMusicPlayerBarView: View {
 
             // Dynamic Island Toggle
             Button(action: {
+                HapticsManager.shared.buttonClick()
                 DynamicIslandWindowController.shared.toggle()
             }) {
                 Image(systemName: "capsule.portrait")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 12.5, weight: .medium))
                     .foregroundColor(.white.opacity(0.75))
-                    .padding(6)
+                    .padding(5)
                     .background(Circle().fill(Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
             .help("Toggle Dynamic Island (⌥⌘I)")
 
-            // Volume Slider
-            HStack(spacing: 6) {
-                Image(systemName: appState.currentTrack.volume > 0.5 ? "speaker.wave.3.fill" : (appState.currentTrack.volume > 0 ? "speaker.wave.1.fill" : "speaker.slash.fill"))
-                    .font(.system(size: 11))
-                    .foregroundColor(.white.opacity(0.65))
+            // Volume Slider with Gesture Support
+            HStack(spacing: 5) {
+                Button(action: {
+                    let newVol = appState.currentTrack.volume > 0 ? 0.0 : 0.8
+                    appState.setVolume(newVol)
+                    HapticsManager.shared.buttonClick()
+                }) {
+                    Image(systemName: appState.currentTrack.volume > 0.5 ? "speaker.wave.3.fill" : (appState.currentTrack.volume > 0 ? "speaker.wave.1.fill" : "speaker.slash.fill"))
+                        .font(.system(size: 11))
+                        .foregroundColor(.white.opacity(0.65))
+                }
+                .buttonStyle(.plain)
 
                 GeometryReader { geo in
                     let width = geo.size.width
@@ -338,7 +381,7 @@ public struct AppleMusicPlayerBarView: View {
                             }
                     )
                 }
-                .frame(width: 80, height: 10)
+                .frame(width: 76, height: 10)
             }
         }
     }
@@ -350,4 +393,3 @@ public struct AppleMusicPlayerBarView: View {
         return String(format: "%d:%02d", mins, secs)
     }
 }
-

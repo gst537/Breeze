@@ -32,6 +32,8 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Notifications/NotificationManager.swift \
   YouTubeMusicNative/MiniPlayer/MiniPlayerWindowController.swift \
   YouTubeMusicNative/MiniPlayer/MiniPlayerView.swift \
+  YouTubeMusicNative/App/HapticsManager.swift \
+  YouTubeMusicNative/Views/MiniEqualizerView.swift \
   YouTubeMusicNative/Views/ArtworkImageView.swift \
   YouTubeMusicNative/Views/ScrubberView.swift \
   YouTubeMusicNative/Views/ZenStageView.swift \
@@ -152,13 +154,19 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m12_extended_player
 
 echo ""
-echo ">>> [16/16] Running Milestone 1 Dynamic Island Adversarial Tests..."
+echo ">>> [16/17] Running Milestone 1 Dynamic Island Adversarial Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone1DynamicIslandAdversarialTests.swift -o /tmp/m1_dynamic_island_adversarial
 /tmp/m1_dynamic_island_adversarial
 
 echo ""
+echo ">>> [17/17] Running Milestone 13 Kaset Polish & Haptics Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone13KasetPolishAndHapticsTests.swift -o /tmp/m13_kaset_polish
+/tmp/m13_kaset_polish
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (16/16 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (17/17 GREEN)"
 echo "================================================================="
 

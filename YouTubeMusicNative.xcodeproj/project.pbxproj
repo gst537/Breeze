@@ -36,6 +36,7 @@
 		6EF5BFCFFD6AEFC7A9652789 /* ArtworkImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D501CFC8FBA716CEF324EE4 /* ArtworkImageView.swift */; };
 		7039CD9E60CB6DFFDF963179 /* MiniPlayerWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3D58BCF45A52B08D9B81C7E /* MiniPlayerWindowController.swift */; };
 		71A574B83F5461CA73F47842 /* MenuManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = C948A80E0FEF5200331E1DEA /* MenuManager.swift */; };
+		71A5BB7DA33CAA66DA647F2D /* HapticsManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68C1AF91D15C88791FD52648 /* HapticsManager.swift */; };
 		8114DC172738C6047885722C /* MainWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9063A1C3B5A9AFEDD46BD7E /* MainWindowView.swift */; };
 		89503634BE240E1FEF16E952 /* QuickSearchManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 848C6FC5DF438A5961832D75 /* QuickSearchManager.swift */; };
 		90721397AB73DA66FDF3D067 /* AtollDynamicIslandView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBDA7D9D65ECAB7FE9B7A971 /* AtollDynamicIslandView.swift */; };
@@ -60,6 +61,7 @@
 		D67DEFF2EF95A7013857ED02 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 6E53DFCF2BD1512EE9CFAB41 /* manifest.json */; };
 		E1E29F107EAE88096D5D3019 /* GoogleSignInSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98E38DA6092E357582136CE9 /* GoogleSignInSheetView.swift */; };
 		E47A0F17D7C2CDEB23CA1C78 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A7F8906C9936020F85EDDA3 /* AppState.swift */; };
+		F0082BF7FDA78CBFDE5235AC /* MiniEqualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5614DF1CD4B62EAA423607B /* MiniEqualizerView.swift */; };
 		F3CA6AD854D386E76448B0B8 /* GlobalHotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70DB91BB9D2B17FE0390BEA9 /* GlobalHotkeyManager.swift */; };
 /* End PBXBuildFile section */
 
@@ -105,6 +107,7 @@
 		5F7820958BF2366FB592C0DE /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		619EBEE2E936A745BFD91AA8 /* NativeCatalogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeCatalogView.swift; sourceTree = "<group>"; };
 		6565AC31375E28EAF1F6FD5F /* clean-player.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = "clean-player.css"; sourceTree = "<group>"; };
+		68C1AF91D15C88791FD52648 /* HapticsManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticsManager.swift; sourceTree = "<group>"; };
 		69E2F5B81971ED05613F2563 /* PopoverPlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PopoverPlayerView.swift; sourceTree = "<group>"; };
 		6E53DFCF2BD1512EE9CFAB41 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
 		6F1F21998E253A8855E8325D /* ExtendedNowPlayingStageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtendedNowPlayingStageView.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		B204AA14379B9A3DE5839F70 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B3D58BCF45A52B08D9B81C7E /* MiniPlayerWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerWindowController.swift; sourceTree = "<group>"; };
 		B95B60C2DFB10AE04D3FDC26 /* MusicCatalogModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicCatalogModels.swift; sourceTree = "<group>"; };
+		C5614DF1CD4B62EAA423607B /* MiniEqualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniEqualizerView.swift; sourceTree = "<group>"; };
 		C81B4B683C0DB7E8D3DB288F /* ProtocolModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProtocolModels.swift; sourceTree = "<group>"; };
 		C948A80E0FEF5200331E1DEA /* MenuManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuManager.swift; sourceTree = "<group>"; };
 		CDB6F9B273EA77A7737B78C3 /* NowPlayingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingManager.swift; sourceTree = "<group>"; };
@@ -194,6 +198,7 @@
 				1AAC70CE5852F90CB62786D9 /* FluidAuroraMeshView.swift */,
 				D3977201AC73BCBA2E6FFC32 /* LyricsStageView.swift */,
 				F9063A1C3B5A9AFEDD46BD7E /* MainWindowView.swift */,
+				C5614DF1CD4B62EAA423607B /* MiniEqualizerView.swift */,
 				619EBEE2E936A745BFD91AA8 /* NativeCatalogView.swift */,
 				765E97EF8A2EA3D77061A633 /* NativeLyricsDrawerView.swift */,
 				F60F9A0D0BDB23F81719B7D0 /* NativeSidebarView.swift */,
@@ -272,6 +277,7 @@
 			isa = PBXGroup;
 			children = (
 				8A7F8906C9936020F85EDDA3 /* AppState.swift */,
+				68C1AF91D15C88791FD52648 /* HapticsManager.swift */,
 				A0FE48A18B3BDA0024D21DFE /* WebViewManager.swift */,
 				3623FA1DA957D0C11761371F /* YouTubeMusicNativeApp.swift */,
 			);
@@ -501,11 +507,13 @@
 				44E6A673CBC965E6E5428D89 /* FluidAuroraMeshView.swift in Sources */,
 				F3CA6AD854D386E76448B0B8 /* GlobalHotkeyManager.swift in Sources */,
 				E1E29F107EAE88096D5D3019 /* GoogleSignInSheetView.swift in Sources */,
+				71A5BB7DA33CAA66DA647F2D /* HapticsManager.swift in Sources */,
 				01FDB322A2E3E899D52FB686 /* LocalWebSocketServer.swift in Sources */,
 				622B668B974972CB10D8BF70 /* LyricsManager.swift in Sources */,
 				41AE83962E9AA11DCF5B7F9F /* LyricsStageView.swift in Sources */,
 				8114DC172738C6047885722C /* MainWindowView.swift in Sources */,
 				71A574B83F5461CA73F47842 /* MenuManager.swift in Sources */,
+				F0082BF7FDA78CBFDE5235AC /* MiniEqualizerView.swift in Sources */,
 				0045DBF2968B688A851319FE /* MiniPlayerView.swift in Sources */,
 				7039CD9E60CB6DFFDF963179 /* MiniPlayerWindowController.swift in Sources */,
 				44BCEB52D186535EEB943D7C /* MusicCatalogModels.swift in Sources */,

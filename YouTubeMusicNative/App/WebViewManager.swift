@@ -458,14 +458,22 @@ public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate,
 
         // 2. Custom clean CSS injection (hide upsells/banners & native macOS polish)
         let cssSource = """
-        /* Hide promotional upsell banners */
+        /* Hide promotional upsell banners, mealbars, and upgrade modals */
         ytmusic-mealbar-promo-renderer,
         ytmusic-banner-renderer,
+        ytmusic-banner-promo-renderer,
+        ytmusic-upsell-dialog-renderer,
+        ytmusic-popup-container ytmusic-mealbar-promo-renderer,
+        tp-yt-paper-dialog:has(ytmusic-mealbar-promo-renderer),
+        tp-yt-paper-dialog:has(ytmusic-upsell-dialog-renderer),
+        ytmusic-consent-bump-v2-renderer,
         #upgrade-button,
         a[href*="music_premium"],
         a[aria-label*="Upgrade"],
         ytmusic-guide-entry-renderer:has(a[href*="music_premium"]) {
             display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
         }
 
         /* Inset top nav bar for macOS window traffic lights */
@@ -780,7 +788,33 @@ private final class YTMMainWindow: NSWindow {
     }
 
     public func setVolume(_ volume: Double) {
-        let js = "if (document.querySelector('video')) document.querySelector('video').volume = \(volume);"
+        let clamped = max(0.0, min(1.0, volume))
+        let js = "if (document.querySelector('video')) document.querySelector('video').volume = \(clamped);"
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    public func adjustVolume(by delta: Double) {
+        let js = """
+        (function() {
+            const v = document.querySelector('video');
+            if (v) {
+                v.volume = Math.max(0.0, Math.min(1.0, v.volume + (\(delta))));
+            }
+        })();
+        """
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    public func togglePictureInPicture() {
+        let js = """
+        (function() {
+            const v = document.querySelector('video');
+            if (v && v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture')) {
+                const current = v.webkitPresentationMode;
+                v.webkitSetPresentationMode(current === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+            }
+        })();
+        """
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 

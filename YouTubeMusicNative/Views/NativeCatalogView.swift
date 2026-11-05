@@ -246,6 +246,7 @@ public struct NativeCatalogView: View {
     private func albumCardView(card: CatalogCard) -> some View {
         let isHovered = hoveredCardId == card.id
         return Button(action: {
+            HapticsManager.shared.playPause()
             catalog.playCard(card)
         }) {
             VStack(alignment: .leading, spacing: 8) {
@@ -451,6 +452,7 @@ public struct NativeCatalogView: View {
         )
         .contentShape(Rectangle())
         .onTapGesture {
+            HapticsManager.shared.playPause()
             catalog.playTrack(track)
         }
         .onHover { hovered in

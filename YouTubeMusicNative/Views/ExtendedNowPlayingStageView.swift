@@ -13,6 +13,7 @@ public struct ExtendedNowPlayingStageView: View {
     @State private var isScrubbing: Bool = false
     @State private var scrubTime: TimeInterval = 0.0
     @State private var pendingSeekTime: TimeInterval? = nil
+    @State private var isVideoMode: Bool = false
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
 
@@ -133,56 +134,127 @@ public struct ExtendedNowPlayingStageView: View {
         VStack(spacing: 16) {
             Spacer()
 
-            // Song / Video Toggle Pill (Matching Image 5)
+            // Song / Video Interactive Mode Switcher (Kaset Style)
             HStack(spacing: 4) {
-                Text("Song")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(Color.white.opacity(0.18)))
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                        isVideoMode = false
+                    }
+                }) {
+                    Text("Song")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(isVideoMode ? .white.opacity(0.55) : .white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(!isVideoMode ? Color.white.opacity(0.20) : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
 
-                Text("Video")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.white.opacity(0.5))
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
+                        isVideoMode = true
+                    }
+                }) {
+                    Text("Video")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(isVideoMode ? .white : .white.opacity(0.55))
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 6)
+                        .background(
+                            Capsule()
+                                .fill(isVideoMode ? Color.white.opacity(0.20) : Color.clear)
+                        )
+                }
+                .buttonStyle(.plain)
             }
+            .padding(2)
             .background(Capsule().fill(Color.white.opacity(0.08)))
 
-            // Large 1:1 Glowing Square Artwork
-            ZStack {
-                // Dynamic ambient color glow
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(colorExtractor.primaryColor.opacity(0.45))
-                    .blur(radius: 36)
-                    .frame(width: 320, height: 320)
+            if !isVideoMode {
+                // Large 1:1 Glowing Square Artwork (Song Mode)
+                ZStack {
+                    // Dynamic ambient color glow
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .fill(colorExtractor.primaryColor.opacity(0.45))
+                        .blur(radius: 36)
+                        .frame(width: 320, height: 320)
 
-                Group {
-                    if let url = URL(string: appState.currentTrack.artworkUrl), !appState.currentTrack.artworkUrl.isEmpty {
-                        AsyncImage(url: url) { phase in
-                            switch phase {
-                            case .success(let image):
-                                image
-                                    .resizable()
-                                    .aspectRatio(contentMode: .fill)
-                            case .empty, .failure:
-                                defaultArtworkPlaceholder
-                            @unknown default:
-                                defaultArtworkPlaceholder
+                    Group {
+                        if let url = URL(string: appState.currentTrack.artworkUrl), !appState.currentTrack.artworkUrl.isEmpty {
+                            AsyncImage(url: url) { phase in
+                                switch phase {
+                                case .success(let image):
+                                    image
+                                        .resizable()
+                                        .aspectRatio(contentMode: .fill)
+                                case .empty, .failure:
+                                    defaultArtworkPlaceholder
+                                @unknown default:
+                                    defaultArtworkPlaceholder
+                                }
                             }
+                        } else {
+                            defaultArtworkPlaceholder
                         }
-                    } else {
-                        defaultArtworkPlaceholder
                     }
+                    .frame(width: 340, height: 340)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                    )
+                    .shadow(color: Color.black.opacity(0.55), radius: 24, x: 0, y: 12)
                 }
-                .frame(width: 340, height: 340)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else {
+                // 16:9 Video Canvas Container with PiP (Video Mode)
+                ZStack(alignment: .topTrailing) {
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color.black)
+                        .frame(width: 380, height: 214)
+
+                    // Video canvas
+                    WebViewRepresentable(webView: WebViewManager.shared.webView, isVisible: true)
+                        .frame(width: 380, height: 214)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
+                    // Picture-in-Picture Button Overlay
+                    Button(action: {
+                        HapticsManager.shared.buttonClick()
+                        WebViewManager.shared.togglePictureInPicture()
+                    }) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "pip.enter")
+                                .font(.system(size: 11, weight: .bold))
+                            Text("PiP")
+                                .font(.system(size: 11, weight: .semibold))
+                        }
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .background(
+                            Capsule()
+                                .fill(Color.black.opacity(0.70))
+                                .background(.ultraThinMaterial, in: Capsule())
+                        )
+                        .overlay(Capsule().strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(12)
+                    .help("Toggle Picture-in-Picture")
+                }
+                .frame(width: 380, height: 214)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8)
                 )
-                .shadow(color: Color.black.opacity(0.55), radius: 24, x: 0, y: 12)
+                .shadow(color: colorExtractor.primaryColor.opacity(0.35), radius: 20, x: 0, y: 8)
+                .transition(.opacity.combined(with: .scale(scale: 0.96)))
             }
 
             // Track & Artist Metadata
@@ -293,7 +365,10 @@ public struct ExtendedNowPlayingStageView: View {
             // Main Playback Controls
             HStack(spacing: 36) {
                 // Shuffle
-                Button(action: { appState.toggleShuffle() }) {
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    appState.toggleShuffle()
+                }) {
                     Image(systemName: "shuffle")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(appState.currentTrack.isShuffled ? crimson : .white.opacity(0.55))
@@ -301,7 +376,10 @@ public struct ExtendedNowPlayingStageView: View {
                 .buttonStyle(.plain)
 
                 // Previous
-                Button(action: { appState.previous() }) {
+                Button(action: {
+                    HapticsManager.shared.trackSkip()
+                    appState.previous()
+                }) {
                     Image(systemName: "backward.fill")
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundColor(.white)
@@ -309,7 +387,10 @@ public struct ExtendedNowPlayingStageView: View {
                 .buttonStyle(.plain)
 
                 // Play / Pause Circle
-                Button(action: { appState.togglePlay() }) {
+                Button(action: {
+                    HapticsManager.shared.playPause()
+                    appState.togglePlay()
+                }) {
                     ZStack {
                         Circle()
                             .fill(Color.white)
@@ -325,7 +406,10 @@ public struct ExtendedNowPlayingStageView: View {
                 .buttonStyle(.plain)
 
                 // Next
-                Button(action: { appState.next() }) {
+                Button(action: {
+                    HapticsManager.shared.trackSkip()
+                    appState.next()
+                }) {
                     Image(systemName: "forward.fill")
                         .font(.system(size: 22, weight: .semibold))
                         .foregroundColor(.white)
@@ -333,7 +417,10 @@ public struct ExtendedNowPlayingStageView: View {
                 .buttonStyle(.plain)
 
                 // Repeat
-                Button(action: { appState.toggleRepeat() }) {
+                Button(action: {
+                    HapticsManager.shared.buttonClick()
+                    appState.toggleRepeat()
+                }) {
                     Image(systemName: appState.currentTrack.repeatMode == "ONE" ? "repeat.1" : "repeat")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundColor(appState.currentTrack.repeatMode != "NONE" ? crimson : .white.opacity(0.55))

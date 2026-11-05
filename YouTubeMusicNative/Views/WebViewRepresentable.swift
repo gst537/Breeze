@@ -4,20 +4,19 @@ import AppKit
 
 public struct WebViewRepresentable: NSViewRepresentable {
     public let webView: WKWebView
+    public var isVisible: Bool
 
-    public init(webView: WKWebView = WebViewManager.shared.webView) {
+    public init(webView: WKWebView = WebViewManager.shared.webView, isVisible: Bool = false) {
         self.webView = webView
+        self.isVisible = isVisible
     }
 
     public func makeNSView(context: Context) -> WKWebView {
-        // Keep web view fully functional for audio streaming while 100% visually invisible
-        webView.alphaValue = 0.0001
+        webView.alphaValue = isVisible ? 1.0 : 0.0001
         return webView
     }
 
     public func updateNSView(_ nsView: WKWebView, context: Context) {
-        nsView.alphaValue = 0.0001
+        nsView.alphaValue = isVisible ? 1.0 : 0.0001
     }
 }
-
-
