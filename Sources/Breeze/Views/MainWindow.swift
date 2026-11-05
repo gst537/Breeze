@@ -517,11 +517,22 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                     }
                 )
             } detail: {
-                self.detailView(
-                    for: self.navigationSelection,
-                    pinnedItem: self.selectedSidebarPinnedItem,
-                    client: self.client
-                )
+                ZStack {
+                    // Deep Obsidian Black Canvas
+                    Color.black
+                        .ignoresSafeArea()
+
+                    // Ambient artwork color feathering
+                    AccentBackground(imageURL: self.playerService.currentTrack?.thumbnailURL)
+                        .ignoresSafeArea()
+                        .opacity(0.65)
+
+                    self.detailView(
+                        for: self.navigationSelection,
+                        pinnedItem: self.selectedSidebarPinnedItem,
+                        client: self.client
+                    )
+                }
             }
             .id(self.contentResetID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -60,12 +60,31 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 52)
+            .frame(height: 54)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.88))
+            )
             .compatGlass(interactive: true, in: .capsule)
+            .overlay(
+                Capsule(style: .continuous)
+                    .stroke(
+                        LinearGradient(
+                            colors: [
+                                Color.white.opacity(0.22),
+                                Color(red: 0.0, green: 0.824, blue: 1.0).opacity(0.35),
+                                Color.white.opacity(0.08),
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.5
+                    )
+            )
             .compatGlassID("playerBar", in: self.playerNamespace)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
         .background(alignment: .bottom) {
             self.playerAreaFade
         }
@@ -102,15 +121,17 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
     private var playerAreaFade: some View {
         LinearGradient(
             colors: [
-                Color.black.opacity(0),
-                Color.black.opacity(0.35),
+                Color.black.opacity(0.0),
+                Color.black.opacity(0.60),
+                Color.black.opacity(0.92),
+                Color.black,
             ],
             startPoint: .top,
             endPoint: .bottom
         )
-        .frame(height: 44)
+        .frame(height: 90)
         .frame(maxWidth: .infinity)
-        .padding(.bottom, -8)
+        .padding(.bottom, -12)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
