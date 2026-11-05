@@ -1,7 +1,7 @@
-# BRIEFING — 2026-11-02T17:11:00Z
+# BRIEFING — 2026-11-04T06:19:00Z
 
 ## Mission
-Empirical stress and regression verification for Milestone 1 (DOM selectors, throttling, buildability, and core capabilities).
+Adversarial empirical testing of Dynamic Island controller lifecycle, hover hysteresis, 350ms exit grace timer, click-to-pin, auto-show loop prevention, and ObservableObject emissions.
 
 ## 🔒 My Identity
 - Archetype: empirical_challenger
@@ -10,37 +10,53 @@ Empirical stress and regression verification for Milestone 1 (DOM selectors, thr
 - Original parent: 70207d25-373c-4bd4-a741-8bfda2ee95d5
 - Milestone: Milestone 1
 - Instance: m1_2
+- Updated parent: 1d81fb48-634d-4d33-b04d-853177432117 (Milestone 1 Dynamic Island Overhaul)
 
 ## 🔒 Key Constraints
 - Review-only — do NOT modify implementation code
 - Run verification code directly; do not rely on unverified worker claims
 - Output verdict as CONFIRM or REJECT in handoff.md
 - Send message to parent with verdict and summary
+- Never place source, tests, or data inside .agents/teamwork/
+- All test harnesses must be compiled and executed directly
 
 ## Current Parent
-- Conversation ID: 70207d25-373c-4bd4-a741-8bfda2ee95d5
-- Updated: 2026-11-02T17:11:00Z
+- Conversation ID: 1d81fb48-634d-4d33-b04d-853177432117
+- Updated: 2026-11-04T06:19:00Z
 
 ## Review Scope
-- **Files to review**: `WebViewManager.swift`, `ProtocolModels.swift`, `AppState.swift`, `LocalWebSocketServer.swift`
-- **Interface contracts**: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_1/PROJECT.md`
-- **Review criteria**: DOM selector validity, throttle logic, xcodebuild compilation, core playback/popover/WebSocket regressions
+- **Files to review**: `DynamicIslandWindowController.swift`, `NotchGeometry.swift`, `AtollDynamicIslandView.swift`, `DynamicIslandView.swift`, `AppleMusicTopBarView.swift`
+- **Interface contracts**: `PROJECT.md` / `ORIGINAL_REQUEST.md`
+- **Review criteria**: Controller lifecycle, hover hysteresis / 350ms exit grace timer, click-to-pin mode locking, auto-show loop suppression on track progress, track change re-triggering, ObservableObject `@Published` emissions.
 
 ## Key Decisions Made
-- Executed headless WKWebView harness on macOS testing WebKit script injection, DOM selectors, MutationObserver video re-hooking, timeupdate throttling, and control clicks.
-- Tested URL security suffix matching against domain hijacking.
-- Verified xcodebuild clean build (0 warnings, 0 errors) and xcodegen synchronization.
-- Confirmed Milestone 1 stability with verdict CONFIRM.
+- Authored and compiled `Tests/EmpiricalTests/Milestone1DynamicIslandAdversarialTests.swift` testing 8 distinct test groups (78 assertions).
+- Verified 10 consecutive `currentTime` ticks and 50 burst progress ticks during playback strictly do NOT re-trigger `show()` after user dismissal (`userDismissed` persists).
+- Verified new track transition (`title`/`artist` divergence) properly resets `userDismissed` and triggers `show()`.
+- Verified 350ms exit grace timer prevents instant collapse on `mouseExited` and properly handles mid-grace re-entry cancellation and 420ms expiration.
+- Verified click-to-pin locks mode in `.expanded` and confers immunity to exit grace collapse.
+- Verified Combine `@Published` reactive emissions across `$isVisible`, `$mode`, `$isPinned`, and `objectWillChange`.
+- Verified hardware notch occlusion clearance: expanded card top is positioned exactly 6.0pt below physical camera bezel.
+- Executed `./Tests/run_all_tests.sh` with all 16 suites passing cleanly (16/16 GREEN).
 
 ## Artifact Index
 - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_challenger_m1_2/handoff.md — Final handoff report (Verdict: CONFIRM)
 - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_challenger_m1_2/progress.md — Progress log
 - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_challenger_m1_2/DISPATCH.md — Dispatch log
+- /Users/tarungs/PERSONAL/Youtube_Music/Tests/EmpiricalTests/Milestone1DynamicIslandAdversarialTests.swift — Standalone adversarial test suite (78/78 assertions passed)
+- /Users/tarungs/PERSONAL/Youtube_Music/Tests/run_all_tests.sh — Consolidated test runner (16/16 suites passed)
 
 ## Attack Surface
-- **Hypotheses tested**: DOM selector resilience, safeDuration with NaN/Infinity, MutationObserver video replacement, timeupdate 500ms throttling, burst message suppression, URL spoofing, socket address reuse.
-- **Vulnerabilities found**: MutationObserver omits `{ attributes: true }` to avoid style mutation flooding, relying on 1000ms periodic interval for attribute-only button toggles. Verified as intentional trade-off.
-- **Untested angles**: Live audio streaming over AirPlay hardware (out of scope for unit automation).
+- **Hypotheses tested**:
+  1. Auto-show loop: 10 consecutive `currentTime` ticks + 50 rapid burst ticks verified to NOT re-open dismissed island -> PASS.
+  2. Track transition: Divergent `title`/`artist` clears `userDismissed` and shows island; empty title and paused tracks do not auto-show; cycling Alpha -> Beta -> Alpha auto-shows -> PASS.
+  3. Exit grace period: `mouseExited` starts 350ms timer without collapsing; re-entry cancels timer; 420ms expiration collapses to `.compact`; 50 rapid enter/exit transitions settle cleanly -> PASS.
+  4. Pinning logic: `togglePin()` locks in `.expanded`; `mouseExited` while pinned does not collapse; unpinning restores collapse -> PASS.
+  5. Combine emission: `@Published` publishers fire on main runloop for SwiftUI subscribers -> PASS.
+  6. Space/Stage suppression: Fullscreen stage, extended player stage, and fullscreen space transitions suppress and restore window -> PASS.
+  7. Hardware clearance: 6.0pt clearance below notch camera housing on notch display; floating pill on non-notch display -> PASS.
+- **Vulnerabilities found**: None. Implementation strictly adheres to specifications and withstands adversarial stress.
+- **Untested angles**: Hardware-specific notch sensor physical occlusion (simulated mathematically).
 
 ## Loaded Skills
 None

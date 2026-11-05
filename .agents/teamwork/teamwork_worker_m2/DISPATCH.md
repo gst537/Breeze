@@ -1,57 +1,58 @@
-## 2026-11-02T17:14:50Z
+# Dispatch: Worker M2 (End-to-End Application QA & Comprehensive Bug Fixes)
 
-Task: Implement Milestone 2 — System Media & Menu Integration
-You have exclusive write ownership of these files:
-- YouTubeMusicNative/Playback/NowPlayingManager.swift (create)
-- YouTubeMusicNative/Menus/MenuManager.swift (create)
-- YouTubeMusicNative/Hotkeys/GlobalHotkeyManager.swift
-- YouTubeMusicNative/App/YouTubeMusicNativeApp.swift
-- YouTubeMusicNative/App/AppState.swift
-- project.yml and YouTubeMusicNative.xcodeproj (via xcodegen generate --spec project.yml)
+## Task Assignment
+Implement all application UI and core state bug fixes across the designated files based on the M2 Explorer handoff reports:
+1. `YouTubeMusicNative/App/AppState.swift`:
+   - In `currentTrack.didSet`, centrally invoke `LyricsManager.shared.updateCurrentTime(currentTrack.currentTime)`.
+   - On track changes (`title`/`artist` change), centrally invoke `LyricsManager.shared.fetchLyrics(for: currentTrack)` and `ColorExtractor.shared.extractPalette(from: currentTrack.artworkUrl)`.
+2. `YouTubeMusicNative/Views/ExtendedNowPlayingStageView.swift`:
+   - Fix seek scrubber snap-back by holding in-flight seek timestamp until WebKit updates.
+   - Display `lyricsManager.rawPlainText` in a clean scrollable view when `lyricsManager.lines.isEmpty`.
+   - Update `.onChange` closures to macOS 14 two-parameter format.
+3. `YouTubeMusicNative/Views/AppleMusicFullscreenStageView.swift`:
+   - Add root lifecycle hooks (`.onAppear`, `.onReceive(appState.$currentTrack)`) for lyrics and palette extraction.
+   - Use stable element IDs (`\.id`) in `ForEach` for lyrics lines instead of array offsets (`\.offset`).
+   - Display `lyricsManager.rawPlainText` when `lines.isEmpty`.
+   - Update `.onChange` closures to macOS 14 format.
+4. `YouTubeMusicNative/Views/MainWindowView.swift`:
+   - Update `.keyboardShortcut(.escape)` handler to dismiss `appState.isFullscreenStagePresented` if active, or `appState.isExtendedPlayerPresented`.
+5. `YouTubeMusicNative/QuickSearch/QuickSearchModalView.swift`:
+   - Implement keyboard arrow navigation (Up: 126, Down: 125) and Enter selection (36, 76) using `NSEvent.addLocalMonitorForEvents` or deployment-compatible key handling, paired with `ScrollViewReader` auto-scrolling to `selectedIndex`.
+6. `YouTubeMusicNative/Views/NativeSidebarView.swift`:
+   - Add `.padding(.bottom, 76)` to the navigation list / footer so that the 72pt player bar never covers the "Mini Player" and "Island" buttons.
+7. `YouTubeMusicNative/Views/NativeLyricsDrawerView.swift`:
+   - Add `.padding(.bottom, 80)` inside the scrollable lyrics view to prevent occlusion by the bottom player bar.
+   - Update `.onChange` to macOS 14 format.
+8. `YouTubeMusicNative/Views/LyricsStageView.swift` & `YouTubeMusicNative/MiniPlayer/MiniPlayerView.swift`:
+   - Add `compact: Bool = false` mode to `LyricsStageView`. When `compact == true`, eliminate the 120pt/180pt spacers, scale font sizes to 15pt/13pt, and use 16pt padding.
+   - Pass `compact: true` in `MiniPlayerView.swift`.
+   - Update `.onChange` to macOS 14 format.
+9. `YouTubeMusicNative/MiniPlayer/MiniPlayerWindowController.swift`:
+   - Hide standard window close button `window.standardWindowButton(.closeButton)?.isHidden = true` to prevent the red traffic light from overlapping album artwork.
+10. `YouTubeMusicNative/Views/NativeCatalogView.swift` & `YouTubeMusicNative/Services/CatalogService.swift`:
+    - Replace hardcoded `"TARUN"` with `AuthManager.shared.userDisplayName` (fallback to `"YOUR LIBRARY"`).
+    - Wire category filter chips (`selectedFilter.didSet` calling `applyFilter(_:)`) while strictly preserving base default shelves for `"All"` to maintain test suite compatibility.
+    - Wire shelf horizontal navigation chevrons.
 
-Reference the detailed survey and blueprints at:
-- /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_survey_3/handoff.md (Sections 5.1 & 5.4)
-- /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_survey_1/handoff.md
+## Exclusive File Ownership
+You exclusively own and may edit the 12 files listed above. Do NOT modify any other files.
 
-Specific Requirements:
-1. Create `YouTubeMusicNative/Playback/NowPlayingManager.swift`:
-   - Import `MediaPlayer`, `AppKit`, `Foundation`.
-   - Singleton `NowPlayingManager.shared`.
-   - Update `MPNowPlayingInfoCenter.default().nowPlayingInfo`:
-     - Title, Artist, Album Title, Playback Duration, Elapsed Playback Time, Playback Rate (1.0 if isPlaying else 0.0), Default Playback Rate (1.0).
-     - Download album art asynchronously, cache it, and set `MPMediaItemArtwork(boundsSize: image.size) { _ in image }`.
-     - When track title is empty, set `nowPlayingInfo = nil`.
-   - Set up `MPRemoteCommandCenter.shared()` command handlers:
-     - `playCommand`, `pauseCommand`, `togglePlayPauseCommand` -> call `AppState.shared` methods.
-     - `nextTrackCommand`, `previousTrackCommand` -> call `AppState.shared` methods.
-     - `changePlaybackPositionCommand` -> scrub via `AppState.shared.seek(to:)`.
-     - `likeCommand` -> call `AppState.shared.toggleLike()`.
-     - Return `.success` on all registered commands.
-   - Wire `NowPlayingManager.shared.update(with: track)` inside `AppState.swift` whenever `currentTrack` changes.
+## Required Reading
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m2_1/handoff.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m2_2/handoff.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m2_3/handoff.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_2/PROJECT.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md`
 
-2. Create `YouTubeMusicNative/Menus/MenuManager.swift`:
-   - Construct full macOS application menu bar:
-     - App Menu: About, Preferences (`⌘,`), Hide (`⌘H`), Hide Others (`⌥⌘H`), Show All, Quit (`⌘Q`).
-     - File Menu: Close Window (`⌘W`), Reload (`⌘R`).
-     - Edit Menu: Standard responder selectors (`undo:`, `redo:`, `cut:`, `copy:`, `paste:`, `selectAll:`). This is CRITICAL so users can paste (`⌘V`) and copy (`⌘C`) in web text fields!
-     - Playback Menu: Play/Pause (`Space`), Next (`⌘→`), Previous (`⌘←`), Like (`⌘L`), Toggle Shuffle (`⌘S`), Toggle Repeat (`⌘T`).
-     - View Menu: Reload Page (`⌘R`), Actual Size (`⌘0`), Zoom In (`⌘+`), Zoom Out (`⌘-`).
-     - Window Menu: Minimize (`⌘M`), Zoom, Bring All to Front.
-   - Assign to `NSApp.mainMenu`.
-   - Ensure menu items trigger actions on `AppState.shared` or `WebViewManager.shared`.
+## Verification Commands
+1. `xcodegen generate`
+2. `xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet`
+3. `./Tests/run_all_tests.sh`
+Ensure all test suites pass with exit code 0.
 
-3. In `YouTubeMusicNative/Hotkeys/GlobalHotkeyManager.swift`:
-   - Expand the registered Carbon hotkeys:
-     - Preserve existing: `⌥⌘Space` (Play/Pause), `⌥⌘→` (Next), `⌥⌘←` (Prev), `⌥⌘↑` (Vol Up), `⌥⌘↓` (Vol Down).
-     - Add `⌥⌘L` (Like / Unlike Track).
-     - Add `⌥⌘Y` (Show / Hide Main Player Window).
+## Mandatory Integrity Warning
+> DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
-4. In `YouTubeMusicNative/App/YouTubeMusicNativeApp.swift`:
-   - Add `NSApplicationDelegate` / `@NSApplicationDelegateAdaptor(AppDelegate.self)` or initialize in `init()`:
-     - Call `MenuManager.setupMenu()`.
-     - Call `NowPlayingManager.shared.start()` / ensure listeners are active.
-     - Handle `applicationShouldHandleReopen(_:hasVisibleWindows:)`: if user clicks app icon or reopens, call `WebViewManager.shared.showPlayerWindow()` and return `true`.
-
-5. Project Sync & Build Verification:
-   - Run `xcodegen generate --spec project.yml` to ensure any newly created directories/files are included in the Xcode project cleanly.
-   - Run `xcodebuild -scheme YouTubeMusicNative -configuration Debug clean build` to verify 0 compiler errors and 0 compiler warnings.
+## Deliverable
+Write your completion handoff report to `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m2/handoff.md`.
+Send a message back to caller when complete.

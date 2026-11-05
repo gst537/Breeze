@@ -4,6 +4,7 @@ import AppKit
 public struct LyricsStageView: View {
     @ObservedObject var appState: AppState
     @ObservedObject private var lyricsManager = LyricsManager.shared
+    public var compact: Bool = false
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
     private let crimsonGradient = LinearGradient(
@@ -12,8 +13,9 @@ public struct LyricsStageView: View {
         endPoint: .bottomTrailing
     )
 
-    public init(appState: AppState = .shared) {
+    public init(appState: AppState = .shared, compact: Bool = false) {
         self.appState = appState
+        self.compact = compact
     }
 
     public var body: some View {
@@ -42,10 +44,12 @@ public struct LyricsStageView: View {
     private var syncedLyricsScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
-                    // Header padding so first lyrics can center
-                    Spacer()
-                        .frame(height: 120)
+                VStack(alignment: .leading, spacing: compact ? 12 : 22) {
+                    if !compact {
+                        // Header padding so first lyrics can center in large viewports
+                        Spacer()
+                            .frame(height: 120)
+                    }
 
                     ForEach(Array(lyricsManager.lines.enumerated()), id: \.element.id) { index, line in
                         let isActive = (lyricsManager.activeLineIndex == index)
@@ -54,20 +58,22 @@ public struct LyricsStageView: View {
                         Button(action: {
                             appState.seek(to: line.startTime)
                         }) {
-                            HStack(spacing: 12) {
+                            HStack(spacing: compact ? 8 : 12) {
                                 if isActive {
                                     Circle()
                                         .fill(crimson)
-                                        .frame(width: 6, height: 6)
-                                        .shadow(color: crimson.opacity(0.8), radius: 6)
+                                        .frame(width: compact ? 5 : 6, height: compact ? 5 : 6)
+                                        .shadow(color: crimson.opacity(0.8), radius: compact ? 3 : 6)
                                 } else {
                                     Circle()
                                         .fill(Color.clear)
-                                        .frame(width: 6, height: 6)
+                                        .frame(width: compact ? 5 : 6, height: compact ? 5 : 6)
                                 }
 
                                 Text(line.text.isEmpty ? "♪" : line.text)
-                                    .font(.system(size: isActive ? 24 : 18, weight: isActive ? .bold : .medium, design: .rounded))
+                                    .font(.system(size: compact ? (isActive ? 15 : 13) : (isActive ? 24 : 18),
+                                                  weight: isActive ? .bold : .medium,
+                                                  design: .rounded))
                                     .foregroundColor(isActive ? .white : (isPast ? .secondary.opacity(0.4) : .secondary.opacity(0.7)))
                                     .scaleEffect(isActive ? 1.02 : 1.0)
                                     .blur(radius: isActive ? 0 : (isPast ? 0.3 : 0))
@@ -81,13 +87,16 @@ public struct LyricsStageView: View {
                         .id(line.id)
                     }
 
-                    // Bottom padding so last lyrics can center
-                    Spacer()
-                        .frame(height: 180)
+                    if !compact {
+                        // Bottom padding so last lyrics can center in large viewports
+                        Spacer()
+                            .frame(height: 180)
+                    }
                 }
-                .padding(.horizontal, 48)
+                .padding(.horizontal, compact ? 16 : 48)
+                .padding(.vertical, compact ? 14 : 0)
             }
-            .onChange(of: lyricsManager.activeLineIndex) { newIndex in
+            .onChangeCompat(of: lyricsManager.activeLineIndex) { _, newIndex in
                 guard let idx = newIndex, idx >= 0, idx < lyricsManager.lines.count else { return }
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
                     proxy.scrollTo(lyricsManager.lines[idx].id, anchor: .center)
@@ -99,13 +108,13 @@ public struct LyricsStageView: View {
     // MARK: - Plain Unsynced Lyrics Stage
     private var plainLyricsScrollView: some View {
         ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: compact ? 8 : 14) {
                 Text(lyricsManager.rawPlainText)
-                    .font(.system(size: 17, weight: .regular, design: .rounded))
+                    .font(.system(size: compact ? 13 : 17, weight: .regular, design: .rounded))
                     .foregroundColor(.white.opacity(0.85))
-                    .lineSpacing(8)
-                    .padding(.horizontal, 48)
-                    .padding(.vertical, 32)
+                    .lineSpacing(compact ? 4 : 8)
+                    .padding(.horizontal, compact ? 16 : 48)
+                    .padding(.vertical, compact ? 14 : 32)
             }
             .frame(maxWidth: 640)
         }

@@ -23,6 +23,12 @@ public final class MiniPlayerWindowController: NSWindowController, NSWindowDeleg
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = true
+
+        // Hide standard window buttons so red traffic light doesn't overlap artwork
+        window.standardWindowButton(.closeButton)?.isHidden = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
+
         window.contentView = NSHostingView(rootView: MiniPlayerView(appState: AppState.shared))
 
         super.init(window: window)

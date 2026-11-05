@@ -5,17 +5,52 @@ public final class CatalogService: ObservableObject {
     public static let shared = CatalogService()
 
     @Published public var activeSection: NavigationSection = .home
-    @Published public var selectedFilter: String = "All"
+    @Published public var selectedFilter: String = "All" {
+        didSet {
+            applyFilter(selectedFilter)
+        }
+    }
     @Published public var homeShelves: [CatalogShelf] = []
     @Published public var trendingTracks: [CatalogTrack] = []
     @Published public var exploreShelves: [CatalogShelf] = []
     @Published public var likedTracks: [CatalogTrack] = []
     @Published public var isFetchingLibrary: Bool = false
 
-    public let filterOptions = ["All", "Energize", "Relax", "Focus", "Party", "Workout"]
+    public let filterOptions = ["All", "Energize", "Relax", "Workout", "Commute", "Focus", "Party"]
+
+    private var baseHomeShelves: [CatalogShelf] = []
+    private var baseTrendingTracks: [CatalogTrack] = []
+    private var authCancellable: AnyCancellable?
 
     private init() {
         loadDefaultCatalog()
+        bindAuthChanges()
+    }
+
+    private func bindAuthChanges() {
+        authCancellable = Publishers.CombineLatest(AuthManager.shared.$userDisplayName, AuthManager.shared.$isSignedIn)
+            .sink { [weak self] name, signedIn in
+                self?.updateListenAgainSubtitle(name: name, signedIn: signedIn)
+            }
+    }
+
+    private func updateListenAgainSubtitle(name: String, signedIn: Bool) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let display = !trimmed.isEmpty ? trimmed.uppercased() : (signedIn ? "YOUR PROFILE" : "YOUR LIBRARY")
+        let newSubtitle = "\(display) • Recent favorites"
+
+        if let idx = baseHomeShelves.firstIndex(where: { $0.title == "Listen again" }) {
+            let existing = baseHomeShelves[idx]
+            baseHomeShelves[idx] = CatalogShelf(
+                id: existing.id,
+                title: existing.title,
+                subtitle: newSubtitle,
+                cards: existing.cards
+            )
+            if selectedFilter == "All" {
+                homeShelves = baseHomeShelves
+            }
+        }
     }
 
     public func selectSection(_ section: NavigationSection) {
@@ -42,14 +77,21 @@ public final class CatalogService: ObservableObject {
     }
 
     public func updateLiveCatalog(shelves: [CatalogShelf], tracks: [CatalogTrack]) {
-        DispatchQueue.main.async { [weak self] in
+        let update = { [weak self] in
             guard let self = self else { return }
             if !shelves.isEmpty {
+                self.baseHomeShelves = shelves
                 self.homeShelves = shelves
             }
             if !tracks.isEmpty {
+                self.baseTrendingTracks = tracks
                 self.trendingTracks = tracks
             }
+        }
+        if Thread.isMainThread {
+            update()
+        } else {
+            DispatchQueue.main.async(execute: update)
         }
     }
 
@@ -99,10 +141,15 @@ public final class CatalogService: ObservableObject {
     }
 
     private func loadDefaultCatalog() {
+        let userDisplay: String = {
+            let name = AuthManager.shared.userDisplayName.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !name.isEmpty ? name.uppercased() : (AuthManager.shared.isSignedIn ? "YOUR PROFILE" : "YOUR LIBRARY")
+        }()
+
         // 1. Personalized "Listen again" Shelf (Matching User Profile & Image 1)
         let listenAgain = CatalogShelf(
             title: "Listen again",
-            subtitle: "TARUN • Recent favorites",
+            subtitle: "\(userDisplay) • Recent favorites",
             cards: [
                 CatalogCard(
                     title: "Tiger Muthuvel Pandian",
@@ -245,7 +292,8 @@ public final class CatalogService: ObservableObject {
             ]
         )
 
-        self.homeShelves = [listenAgain, quickPicks, heavyRotation]
+        self.baseHomeShelves = [listenAgain, quickPicks, heavyRotation]
+        self.homeShelves = self.baseHomeShelves
 
         // Top Songs Table with square cover art
         self.trendingTracks = [
@@ -313,6 +361,7 @@ public final class CatalogService: ObservableObject {
                 query: "JD Intro Master"
             )
         ]
+        self.baseTrendingTracks = self.trendingTracks
 
         // Explore Shelves
         self.exploreShelves = [
@@ -391,5 +440,88 @@ public final class CatalogService: ObservableObject {
                 query: "Powerhouse Coolie"
             )
         ]
+    }
+
+    public func applyFilter(_ filter: String) {
+        switch filter {
+        case "Energize":
+            let energizeCards = [
+                CatalogCard(title: "Powerhouse", subtitle: "Coolie • Anirudh & Arivu", artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg", videoId: "OXHTlMPbX7o", query: "Powerhouse Coolie", badge: "HIGH ENERGY"),
+                CatalogCard(title: "Hunter Vantaar", subtitle: "Vettaiyan • Anirudh", artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg", videoId: "lIwhaTfqwzc", query: "Hunter Vantaar Vettaiyan", badge: "UPBEAT"),
+                CatalogCard(title: "Dhurandhar", subtitle: "Shashwat Sachdev & Hanumankind", artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg", videoId: "1a5nyrMtRsk", query: "Dhurandhar Title Track"),
+                CatalogCard(title: "Starboy", subtitle: "The Weeknd ft. Daft Punk", artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg", videoId: "34Na4j8AVgA", query: "Starboy The Weeknd"),
+                CatalogCard(title: "One Name", subtitle: "Jailer 2 • Anirudh", artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg", videoId: "isDo6u7QQ74", query: "One Name Jailer 2")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "High Energy & Upbeat", subtitle: "Fast tempo tracks to boost your energy", cards: energizeCards),
+                CatalogShelf(title: "Workout & Fast Pace", subtitle: "Heavy beats and fast rhythms", cards: energizeCards.reversed())
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["Powerhouse", "Dhurandhar", "Tiger Muthuvel Pandian", "JD Intro"].contains($0.title) }
+
+        case "Relax":
+            let relaxCards = [
+                CatalogCard(title: "Adiye", subtitle: "Bachelor • GV Prakash", artworkUrl: "https://i.ytimg.com/vi/2NrpwkyoTrI/hqdefault.jpg", videoId: "2NrpwkyoTrI", query: "Adiye Bachelor", badge: "CHILL"),
+                CatalogCard(title: "Ordinary Person", subtitle: "Leo • Anirudh & Nikhita", artworkUrl: "https://i.ytimg.com/vi/WWr9086eWtY/hqdefault.jpg", videoId: "WWr9086eWtY", query: "Ordinary Person Leo"),
+                CatalogCard(title: "Veezha Veera", subtitle: "OM Chapter 1 • Sai & Tippu", artworkUrl: "https://i.ytimg.com/vi/-ZnYdmreOrk/hqdefault.jpg", videoId: "-ZnYdmreOrk", query: "Veezha Veera OM Chapter 1"),
+                CatalogCard(title: "Vaari Jaavan", subtitle: "Jyoti Nooran • Sufi Hits", artworkUrl: "https://i.ytimg.com/vi/GG1_DsScm6U/hqdefault.jpg", videoId: "GG1_DsScm6U", query: "Vaari Jaavan Jyoti Nooran"),
+                CatalogCard(title: "Chill & Focus", subtitle: "Ambient beats", artworkUrl: "https://lh3.googleusercontent.com/ic8j13U_6_8_lover=w544-h544-l90-rj", videoId: "ic8j13U_6_8", query: "Chill Focus beats")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "Chill & Unwind", subtitle: "Acoustic, lo-fi and soft vocal vibes", cards: relaxCards),
+                CatalogShelf(title: "Calm Evening", subtitle: "Slow melodies for relaxation", cards: relaxCards.reversed())
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["Adiye", "Ordinary Person", "Veezha Veera"].contains($0.title) }
+
+        case "Workout":
+            let workoutCards = [
+                CatalogCard(title: "High Energy Workout", subtitle: "Heavy bass and EDM rhythm", artworkUrl: "https://lh3.googleusercontent.com/e-ORhEE9VVg_powerhouse=w544-h544-l90-rj", videoId: "e-ORhEE9VVg", query: "High Energy Workout EDM", badge: "PUMP"),
+                CatalogCard(title: "Powerhouse", subtitle: "Coolie • Anirudh & Arivu", artworkUrl: "https://i.ytimg.com/vi/OXHTlMPbX7o/hqdefault.jpg", videoId: "OXHTlMPbX7o", query: "Powerhouse Coolie"),
+                CatalogCard(title: "JD Intro", subtitle: "Master • Anirudh", artworkUrl: "https://i.ytimg.com/vi/J25jHfjGa_A/hqdefault.jpg", videoId: "J25jHfjGa_A", query: "JD Intro Master"),
+                CatalogCard(title: "Dhurandhar", subtitle: "Shashwat Sachdev & Hanumankind", artworkUrl: "https://i.ytimg.com/vi/1a5nyrMtRsk/hqdefault.jpg", videoId: "1a5nyrMtRsk", query: "Dhurandhar Title Track")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "High BPM Workout", subtitle: "Pumping rhythms to power your set", cards: workoutCards)
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["JD Intro", "Tiger Muthuvel Pandian", "Powerhouse"].contains($0.title) }
+
+        case "Commute":
+            let commuteCards = [
+                CatalogCard(title: "Vazhithunaiye", subtitle: "Dragon • Leon James", artworkUrl: "https://i.ytimg.com/vi/U1JLtpJTe84/hqdefault.jpg", videoId: "U1JLtpJTe84", query: "Vazhithunaiye Dragon", badge: "DRIVE"),
+                CatalogCard(title: "Starboy", subtitle: "The Weeknd ft. Daft Punk", artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg", videoId: "34Na4j8AVgA", query: "Starboy The Weeknd"),
+                CatalogCard(title: "Phantom Liberty", subtitle: "Dawid Podsiadło • Cyberpunk", artworkUrl: "https://i.ytimg.com/vi/u15tEo0wsQI/hqdefault.jpg", videoId: "u15tEo0wsQI", query: "Phantom Liberty"),
+                CatalogCard(title: "Ordinary Person", subtitle: "Leo • Anirudh", artworkUrl: "https://i.ytimg.com/vi/WWr9086eWtY/hqdefault.jpg", videoId: "WWr9086eWtY", query: "Ordinary Person Leo")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "Road Trip & Commute", subtitle: "Smooth drive soundtrack", cards: commuteCards)
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["Phantom Liberty", "Ordinary Person", "Adiye"].contains($0.title) }
+
+        case "Focus":
+            let focusCards = [
+                CatalogCard(title: "Chill & Focus", subtitle: "Ambient beats", artworkUrl: "https://lh3.googleusercontent.com/ic8j13U_6_8_lover=w544-h544-l90-rj", videoId: "ic8j13U_6_8", query: "Chill Focus beats", badge: "FLOW"),
+                CatalogCard(title: "Roddy Theme", subtitle: "Jailer 2 • Anirudh", artworkUrl: "https://i.ytimg.com/vi/uX-iyNO1zno/hqdefault.jpg", videoId: "uX-iyNO1zno", query: "Roddy Theme Jailer 2"),
+                CatalogCard(title: "Phantom Liberty", subtitle: "Dawid Podsiadło", artworkUrl: "https://i.ytimg.com/vi/u15tEo0wsQI/hqdefault.jpg", videoId: "u15tEo0wsQI", query: "Phantom Liberty"),
+                CatalogCard(title: "Veezha Veera", subtitle: "OM Chapter 1", artworkUrl: "https://i.ytimg.com/vi/-ZnYdmreOrk/hqdefault.jpg", videoId: "-ZnYdmreOrk", query: "Veezha Veera")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "Deep Focus & Study", subtitle: "Instrumental and distraction-free audio", cards: focusCards)
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["Roddy Theme", "Phantom Liberty", "Veezha Veera"].contains($0.title) }
+
+        case "Party":
+            let partyCards = [
+                CatalogCard(title: "Starboy", subtitle: "The Weeknd ft. Daft Punk", artworkUrl: "https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg", videoId: "34Na4j8AVgA", query: "Starboy The Weeknd", badge: "CLUB"),
+                CatalogCard(title: "One Name", subtitle: "Jailer 2 • Anirudh", artworkUrl: "https://i.ytimg.com/vi/isDo6u7QQ74/hqdefault.jpg", videoId: "isDo6u7QQ74", query: "One Name Jailer 2"),
+                CatalogCard(title: "Hunter Vantaar", subtitle: "Vettaiyan • Anirudh", artworkUrl: "https://i.ytimg.com/vi/lIwhaTfqwzc/hqdefault.jpg", videoId: "lIwhaTfqwzc", query: "Hunter Vantaar Vettaiyan")
+            ]
+            homeShelves = [
+                CatalogShelf(title: "Party & Club Hits", subtitle: "Bangers for the weekend", cards: partyCards)
+            ]
+            trendingTracks = baseTrendingTracks.filter { ["Starboy", "Tiger Muthuvel Pandian", "JD Intro"].contains($0.title) }
+
+        default: // "All"
+            homeShelves = baseHomeShelves
+            trendingTracks = baseTrendingTracks
+        }
     }
 }

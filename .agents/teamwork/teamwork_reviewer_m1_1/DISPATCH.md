@@ -1,26 +1,36 @@
-## 2026-11-02T16:56:14Z
+# Dispatch: Reviewer 1 (Dynamic Island Controller & Geometry Review)
 
-[Message] timestamp=2026-11-02T16:56:14Z sender=70207d25-373c-4bd4-a741-8bfda2ee95d5 priority=MESSAGE_PRIORITY_HIGH content=Your identity: teamwork_reviewer
-Your working directory: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1
-Project root: /Users/tarungs/PERSONAL/Youtube_Music
-Original request path: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md
-Scope document: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_1/PROJECT.md
-Parent conversation ID: 70207d25-373c-4bd4-a741-8bfda2ee95d5
+## Task Assignment
+Independently review the Milestone 1 changes in `NotchGeometry.swift` and `DynamicIslandWindowController.swift`:
+1. Verify accurate hardware notch detection and camera occlusion elimination:
+   - Check formula `targetY = (screen.frame.maxY - notchGeometry.notchHeight) - targetHeight - 6.0` on notch screens.
+   - Check non-notch menu bar offset: `targetY = screen.visibleFrame.maxY - targetHeight - 4.0`.
+2. Verify `DynamicIslandWindowController`:
+   - Conforms to `ObservableObject`, publishes `isVisible`, `mode`, `isPinned`, `notchGeometry`.
+   - Single persistent `NSHostingView` allocation in `setupPanel()`.
+   - 350ms hover exit grace timer and click-to-pin (`isPinned`).
+   - Auto-show playback loop fix (deduplicating track transitions, respecting `userDismissed`).
+   - WindowServer shadow (`panel.hasShadow = true`, `panel.invalidateShadow()`).
+   - Screen parameter observer (`NSApplication.didChangeScreenParametersNotification`).
+   - Thread safety and memory leak checks (deinit, weak self).
+3. Execute `./Tests/run_all_tests.sh` to confirm all 15 suites pass cleanly.
 
-Task: Code Review for Milestone 1 — Web Bridge & Core Reliability
-Review Worker 1's implementation in:
-- YouTubeMusicNative/Networking/ProtocolModels.swift
-- YouTubeMusicNative/App/WebViewManager.swift
-- YouTubeMusicNative/App/AppState.swift
-- YouTubeMusicNative/Networking/LocalWebSocketServer.swift
-Worker handoff report:
-/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/handoff.md
+## Required Reading
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_2/PROJECT.md`
+- `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/handoff.md`
 
-Verify:
-1. Correctness, completeness, and robustness of the JSON null/NaN decoding fix, timeupdate throttling, MutationObserver re-hooking, like/shuffle/repeat DOM extraction and actions, WKUIDelegate/WKNavigationDelegate, and LocalWebSocketServer port reuse.
-2. Run build verification: `xcodebuild -scheme YouTubeMusicNative -configuration Debug clean build`.
-3. Check for any compiler warnings, potential regressions, memory leaks, or retain cycles.
-4. Issue a clear verdict: APPROVE or REQUEST_CHANGES.
-Write your report to:
-/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1/handoff.md
-Send a message to parent with your verdict and summary.
+## Deliverable
+Write your review report to `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1/handoff.md`.
+End with a clear, unambiguous verdict: `APPROVE` or `REQUEST_CHANGES`.
+Send a message back to caller when complete.
+
+
+## 2026-11-04T06:11:38Z
+You are an independent reviewer agent.
+Your working directory is: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1/
+Read /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md and /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1/DISPATCH.md before starting.
+Review `NotchGeometry.swift` and `DynamicIslandWindowController.swift`.
+Run `./Tests/run_all_tests.sh` to verify build and test results.
+Write your report to /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_reviewer_m1_1/handoff.md with a clear verdict: APPROVE or REQUEST_CHANGES.
+Send a message back to caller when complete.

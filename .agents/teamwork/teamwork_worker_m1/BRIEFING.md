@@ -1,7 +1,7 @@
-# BRIEFING — 2026-11-02T16:55:00Z
+# BRIEFING — 2026-11-04T06:10:00Z
 
 ## Mission
-Implement Milestone 1 — Web Bridge & Core Reliability across ProtocolModels.swift, WebViewManager.swift, LocalWebSocketServer.swift, and AppState.swift.
+Implement the Dynamic Island comprehensive overhaul across NotchGeometry.swift, DynamicIslandWindowController.swift, AtollDynamicIslandView.swift, DynamicIslandView.swift, and AppleMusicTopBarView.swift with zero regressions.
 
 ## 🔒 My Identity
 - Archetype: teamwork_worker
@@ -9,6 +9,8 @@ Implement Milestone 1 — Web Bridge & Core Reliability across ProtocolModels.sw
 - Working directory: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1
 - Original parent: 70207d25-373c-4bd4-a741-8bfda2ee95d5
 - Milestone: Milestone 1 — Web Bridge & Core Reliability
+- Current parent: 1d81fb48-634d-4d33-b04d-853177432117
+- Current Milestone: Dynamic Island Comprehensive Overhaul
 
 ## 🔒 Key Constraints
 - Exclusive write ownership limited to:
@@ -16,31 +18,44 @@ Implement Milestone 1 — Web Bridge & Core Reliability across ProtocolModels.sw
   - YouTubeMusicNative/App/WebViewManager.swift
   - YouTubeMusicNative/App/AppState.swift
   - YouTubeMusicNative/Networking/LocalWebSocketServer.swift
+- Milestone 1 Dynamic Island Overhaul exclusive write ownership:
+  - YouTubeMusicNative/DynamicIsland/NotchGeometry.swift
+  - YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift
+  - YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift
+  - YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift
+  - YouTubeMusicNative/Views/AppleMusicTopBarView.swift
 - DO NOT CHEAT: genuine implementation only, no dummy/facade implementations.
 - Clean compilation with 0 errors and 0 warnings.
 - Keep BRIEFING under ~100 lines. Maintain append-only 🔒 sections.
 - Record progress in progress.md and complete handoff in handoff.md.
 
 ## Current Parent
-- Conversation ID: 70207d25-373c-4bd4-a741-8bfda2ee95d5
-- Updated: 2026-11-02T16:45:15Z
+- Conversation ID: 1d81fb48-634d-4d33-b04d-853177432117
+- Updated: 2026-11-04T06:10:00Z
 
 ## Task Summary
 - **What to build**:
-  - Safe null-duration decoding and extended fields (likeStatus, repeatMode, isShuffled) in ProtocolModels.swift.
-  - Robust WebView JS bridge: NaN/null duration guard, 500ms timeupdate throttle, MutationObserver for video tag re-attachment & SPA navigation, like/repeat/shuffle state extraction, selector fixes, WKUIDelegate/WKNavigationDelegate handling, developer tools inspectable.
-  - NWParameters allowLocalEndpointReuse in LocalWebSocketServer.swift.
-  - AppState forwarding & broadcast actions for toggleLike, toggleShuffle, toggleRepeat.
+  - Accurate hardware notch detection & margin alignment (`NotchGeometry.swift`).
+  - Clean non-notch compact pill presentation (210x32pt, no void gap).
+  - 3-tier island modes (compact, medium 58pt, expanded 150pt) in `AtollDynamicIslandView.swift` & `DynamicIslandView.swift`.
+  - Persistent NSHostingView & fluid spring animations in `DynamicIslandWindowController.swift`.
+  - Hover hysteresis (350ms grace period) & click-to-pin.
+  - Auto-show playback loop deduplication and respect for userDismissed.
+  - Window shadow & ObservableObject conformance, screen parameter notification observer.
+  - Observe DynamicIslandWindowController.shared in `AppleMusicTopBarView.swift`.
+  - 100% backward compatibility for test suites (isExpanded, setExpanded, collapsedWidth formula).
 - **Success criteria**:
-  - Clean build with xcodebuild (0 errors, 0 warnings).
-  - All requirements completed with real behavior.
-- **Interface contracts**: PROJECT.md, Explorer handoffs survey 1 & 2.
+  - `xcodegen generate` succeeds.
+  - `xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet` succeeds.
+  - `./Tests/run_all_tests.sh` passes 15/15 green.
 
 ## Key Decisions Made
-- `TrackState`: Implemented custom Codable initializer safely defaulting `duration` to `0.0` if `null`, missing, or `NaN`. Added `likeStatus`, `repeatMode`, `isShuffled`.
-- `WebViewManager`: Added `WKUIDelegate` to intercept popup windows (Google SSO), `WKNavigationDelegate` to route internal domains to webView and external to system default browser via `NSWorkspace`, 500ms throttle on `timeupdate`, `MutationObserver` to re-hook `<video>` during SPA routing, and `#left-controls` selectors.
-- `LocalWebSocketServer`: Configured `parameters.allowLocalEndpointReuse = true`.
-- `AppState`: Added actions `toggleLike`, `toggleShuffle`, `toggleRepeat`.
+- Added `IslandMode` (.compact, .medium, .expanded) enum to `NotchGeometry.swift`.
+- Added `nonNotchCompactWidth`, `nonNotchCompactHeight`, `mediumWidth`, `mediumHeight`, and dimension resolution helpers to `NotchGeometry`.
+- Positioned expanded/medium mode cleanly below camera notch (`targetY = (screen.frame.maxY - notchGeometry.notchHeight) - targetHeight - 6.0`) and non-notch pill below menu bar (`screen.visibleFrame.maxY - targetHeight - 4.0`).
+- Upgraded `DynamicIslandWindowController` to `ObservableObject` with `@Published` properties, persistent `NSHostingView`, 350ms hover grace timer, click-to-pin, and `NSApplication.didChangeScreenParametersNotification` observer.
+- Converted `AtollDynamicIslandView` and `DynamicIslandView` to adaptive 3-tier layout, reusing `ArtworkImageView` and `ScrubberView`.
+- Wired `@ObservedObject private var islandController = DynamicIslandWindowController.shared` in `AppleMusicTopBarView.swift`.
 
 ## Artifact Index
 - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/DISPATCH.md
@@ -50,14 +65,15 @@ Implement Milestone 1 — Web Bridge & Core Reliability across ProtocolModels.sw
 
 ## Change Tracker
 - **Files modified**:
-  - `YouTubeMusicNative/Networking/ProtocolModels.swift`: Safe decoding, likeStatus, repeatMode, isShuffled, OutboundCommand cases.
-  - `YouTubeMusicNative/App/WebViewManager.swift`: JS bridge hardening, delegates, new actions.
-  - `YouTubeMusicNative/Networking/LocalWebSocketServer.swift`: allowLocalEndpointReuse = true.
-  - `YouTubeMusicNative/App/AppState.swift`: toggleLike, toggleShuffle, toggleRepeat actions.
-- **Build status**: PASS (0 errors, 0 warnings)
+  - `YouTubeMusicNative/DynamicIsland/NotchGeometry.swift`
+  - `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift`
+  - `YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift`
+  - `YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift`
+  - `YouTubeMusicNative/Views/AppleMusicTopBarView.swift`
+- **Build status**: PASS (xcodegen + xcodebuild quiet exit code 0)
 - **Pending issues**: None
 
 ## Quality Status
-- **Build/test result**: Pass (xcodebuild clean build succeeded)
+- **Build/test result**: Pass (`./Tests/run_all_tests.sh`: ALL TEST SUITES PASSED CLEANLY 15/15 GREEN)
 - **Lint status**: 0 violations
-- **Tests added/modified**: Edge case test suite executed successfully for TrackState & OutboundCommand
+- **Tests added/modified**: Retained 100% backward compatibility for M7, M8, M9, M12 assertions

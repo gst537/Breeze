@@ -1,61 +1,75 @@
-## 2026-11-02T16:45:15Z
-[Message] timestamp=2026-11-02T16:45:15Z sender=70207d25-373c-4bd4-a741-8bfda2ee95d5 priority=MESSAGE_PRIORITY_HIGH content=Your identity: teamwork_worker
-Your working directory: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1
-Project root: /Users/tarungs/PERSONAL/Youtube_Music
-Original request path: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md
-Scope document: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_1/PROJECT.md
-Parent conversation ID: 70207d25-373c-4bd4-a741-8bfda2ee95d5
+# Dispatch: Worker M1 (Dynamic Island Comprehensive Overhaul)
 
-MANDATORY INTEGRITY WARNING:
-DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
+## Task Assignment
+Implement the complete Dynamic Island overhaul across the 4 core Dynamic Island files and supporting top bar view:
+1. `YouTubeMusicNative/DynamicIsland/NotchGeometry.swift`
+2. `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift`
+3. `YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift`
+4. `YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift`
+5. `YouTubeMusicNative/Views/AppleMusicTopBarView.swift` (line 7 & line 312: observe DynamicIslandWindowController.shared)
 
-Task: Implement Milestone 1 — Web Bridge & Core Reliability
-You have exclusive write ownership of these files:
-- YouTubeMusicNative/Networking/ProtocolModels.swift
-- YouTubeMusicNative/App/WebViewManager.swift
-- YouTubeMusicNative/App/AppState.swift
-- YouTubeMusicNative/Networking/LocalWebSocketServer.swift
+## Exclusive File Ownership
+You exclusively own and may edit the 5 files listed above. Do NOT modify any other files.
 
-Reference the verified Explorer analysis at:
-- /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_survey_1/handoff.md
-- /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_survey_2/handoff.md
+## Detailed Implementation Blueprints
+Read the 3 Explorer handoff reports thoroughly before writing code:
+- Controller & AppKit window architecture: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m1_1/handoff.md`
+- 3-tier view hierarchy, pill layout & spring animations: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m1_2/handoff.md`
+- Notch geometry math & test compatibility formulas: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_explorer_m1_3/handoff.md`
+- Master Project plan: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_2/PROJECT.md`
+- Original user request: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md`
 
-Specific Requirements:
-1. In `ProtocolModels.swift`:
-   - Harden `TrackState`: ensure that when `duration` is `null` (or missing) in JSON during track transitions (because HTML5 `video.duration` was `NaN` in JS), decoding does NOT throw or fail. Implement safe decoding where `duration` defaults to `0.0` if null.
-   - Add fields to `TrackState`:
-     - `public var likeStatus: String` (default `"INDIFFERENT"`, possible values `"LIKE"`, `"DISLIKE"`, `"INDIFFERENT"`)
-     - `public var repeatMode: String` (default `"NONE"`, possible values `"NONE"`, `"ONE"`, `"ALL"`)
-     - `public var isShuffled: Bool` (default `false`)
-   - Update `TrackState.empty` static property and custom Codable logic accordingly.
-   - Extend `OutboundCommand` enum with cases for `toggleLike`, `toggleShuffle`, `toggleRepeat` if appropriate.
+## Key Implementation Requirements
+1. **Accurate Hardware Notch Detection & Margin Alignment**:
+   - `notchWidth` and `notchHeight` accurately derived from `auxiliaryTopLeftArea` and `auxiliaryTopRightArea`.
+   - Prevent expanded/medium mode camera occlusion by positioning:
+     `targetY = (screen.frame.maxY - notchGeometry.notchHeight) - targetHeight - 6.0`.
+2. **Clean Non-Notch Compact Pill Presentation**:
+   - When `hasPhysicalNotch == false`, render a sleek, unified, centered capsule pill (210x32pt, cornerRadius 16) with 22pt artwork thumbnail, scrolling title/artist, live neon waveform, and elapsed time. Zero center spacer void.
+   - Positioned cleanly below menu bar: `targetY = screen.visibleFrame.maxY - targetHeight - 4.0`.
+3. **3-Tier Island Modes (`IslandMode`)**:
+   - `.compact`: 32pt height (notch dual-ear wings or 210x32pt pill).
+   - `.medium`: 58pt height, 320pt width with 38pt glowing artwork, title, artist, and compact play/pause + skip next buttons.
+   - `.expanded`: 150pt height, 380pt width with 52pt artwork, scrubber, like button, prev, play/pause, next, repeat, shuffle.
+4. **Persistent NSHostingView & Fluid Spring Animations**:
+   - Retain a single persistent `NSHostingView` allocated once in `setupPanel()`. Update reactive state so SwiftUI smoothly interpolates `.spring(response: 0.35, dampingFraction: 0.82)`.
+5. **Hover Hysteresis & Click-to-Pin**:
+   - 350ms exit grace timer on `mouseExited` to prevent cursor jitter/thrashing.
+   - `isPinned: Bool` locks island in expanded mode on click until clicked again or dismissed.
+6. **Auto-Show Playback Loop Fix**:
+   - Deduplicate track updates to `(isPlaying, videoId, title)` transitions (ignoring 1s `currentTime` ticks).
+   - Respect `userDismissed: Bool` so hiding the island during playback stays hidden.
+7. **Window Shadow & Observability**:
+   - Enable `panel.hasShadow = true` and call `panel.invalidateShadow()`.
+   - Conform controller to `ObservableObject` and publish `isVisible`, `mode`, `isPinned`, `notchGeometry`.
+   - Observe `NSApplication.didChangeScreenParametersNotification`.
+8. **100% Backward Compatibility**:
+   - Preserve `isExpanded` computed property, `setExpanded(_: Bool)` bridge, and `collapsedWidth = notchWidth + 180.0` (evaluating to 360.0 on fallback) so that all 15 test suites in `./Tests/run_all_tests.sh` pass cleanly with exit code 0.
 
-2. In `WebViewManager.swift`:
-   - In the injected JavaScript (`jsSource`):
-     - Guard `duration`: ensure `duration` is never `NaN` or `null` before sending: `const duration = (v && v.duration && !isNaN(v.duration)) ? v.duration : 0;`
-     - Throttle `timeupdate`: do not spam IPC 4 times a second. Throttle to 500ms or check elapsed time difference before posting state.
-     - Add `MutationObserver` on player / document to detect when `<video>` is replaced or DOM reloaded during SPA navigation, and re-attach all event listeners (`play`, `pause`, `timeupdate`, `volumechange`) reliably.
-     - Extract `likeStatus` from `ytmusic-like-button-renderer` or `#button-shape-like` / `like-button-view-model`.
-     - Extract `repeatMode` and `isShuffled` from player bar buttons.
-   - In native Swift methods:
-     - Fix next/previous button DOM selectors: change `#right-controls` fallback to `#left-controls` and `ytmusic-player-bar .next-button, ytmusic-player-bar .previous-button`.
-     - Implement `toggleLike()`, `toggleShuffle()`, `toggleRepeat()` methods to execute JavaScript on `webView`.
-   - Delegates & WebKit Configuration:
-     - Set `webView.uiDelegate = self`.
-     - Implement `WKUIDelegate`: `webView(_:createWebViewWith:for:windowFeatures:)` so popup windows (like Google SSO) are handled or opened without silent failure.
-     - Implement `WKNavigationDelegate`: `webView(_:decidePolicyFor:decisionHandler:)` to allow navigation to `music.youtube.com`, `accounts.google.com`, `google.com`, while opening external links in default browser via `NSWorkspace.shared.open(url)`.
-     - Enable WebKit developer tools: `if #available(macOS 13.3, *) { webView.isInspectable = true }`.
+## Mandatory Verification Steps
+After editing the code:
+1. Run `xcodegen generate`.
+2. Run `xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet`.
+3. Run `./Tests/run_all_tests.sh`.
+Ensure all 15 empirical test suites pass cleanly with exit code 0.
 
-3. In `LocalWebSocketServer.swift`:
-   - Set `parameters.allowLocalEndpointReuse = true` on `NWParameters` so port 49152 does not fail with POSIX 48 (`Address already in use`) if previously bound or in TIME_WAIT.
+## Mandatory Integrity Warning
+> DO NOT CHEAT. All implementations must be genuine. DO NOT hardcode test results, create dummy/facade implementations, or circumvent the intended task. A teamwork_auditor will independently verify your work. Integrity violations WILL be detected and your work WILL be rejected.
 
-4. In `AppState.swift`:
-   - Add `toggleLike()`, `toggleShuffle()`, `toggleRepeat()` actions that forward to `webViewManager` and broadcast via `server.send(command:)`.
+## Deliverable
+Write your completion handoff report to `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/handoff.md` with:
+- Summary of files modified
+- Build & test verification output
+- Implementation details
+Send a message back to caller when complete.
 
-5. Verification:
-   - Run `xcodebuild -scheme YouTubeMusicNative -configuration Debug clean build` to verify clean compilation with 0 errors and 0 warnings.
-   - Run `xcodegen dump` or `xcodegen generate --spec project.yml` to verify project.yml synchronization if files/targets change.
+## 2026-11-04T05:57:14Z
+From: 1d81fb48-634d-4d33-b04d-853177432117
+Content: You are an implementation worker.
+Your working directory is: /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/
+Read /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/ORIGINAL_REQUEST.md and /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/DISPATCH.md before starting.
+Also review the Explorer handoff reports referenced in DISPATCH.md.
+Implement the Dynamic Island overhaul across the 5 designated files.
+Run `xcodegen generate`, `xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet`, and `./Tests/run_all_tests.sh` to verify zero regressions (15/15 green).
+Write your completion handoff report to /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/handoff.md.
 
-Write your complete handoff report to:
-/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1/handoff.md
-Send a message to parent when completed.

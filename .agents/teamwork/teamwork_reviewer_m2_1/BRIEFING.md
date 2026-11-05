@@ -1,7 +1,7 @@
-# BRIEFING — 2026-11-02T17:26:00Z
+# BRIEFING — 2026-11-04T07:25:00Z
 
 ## Mission
-Perform objective code review and adversarial stress-testing of Milestone 2 (System Media & Menu Integration) implementation.
+Perform objective code review and adversarial stress-testing of Milestone 2 changes in `AppState.swift`, `ExtendedNowPlayingStageView.swift`, `AppleMusicFullscreenStageView.swift`, and `MainWindowView.swift`.
 
 ## 🔒 My Identity
 - Archetype: reviewer
@@ -19,51 +19,53 @@ Perform objective code review and adversarial stress-testing of Milestone 2 (Sys
 - Clear verdict: APPROVE or REQUEST_CHANGES
 
 ## Current Parent
-- Conversation ID: 70207d25-373c-4bd4-a741-8bfda2ee95d5
-- Updated: not yet
+- Conversation ID: 1d81fb48-634d-4d33-b04d-853177432117
+- Updated: 2026-11-04T07:18:42Z
 
 ## Review Scope
 - **Files to review**:
-  - YouTubeMusicNative/Playback/NowPlayingManager.swift
-  - YouTubeMusicNative/Menus/MenuManager.swift
-  - YouTubeMusicNative/Hotkeys/GlobalHotkeyManager.swift
-  - YouTubeMusicNative/App/YouTubeMusicNativeApp.swift
-  - YouTubeMusicNative/App/AppState.swift
+  - `YouTubeMusicNative/App/AppState.swift`
+  - `YouTubeMusicNative/Views/ExtendedNowPlayingStageView.swift`
+  - `YouTubeMusicNative/Views/AppleMusicFullscreenStageView.swift`
+  - `YouTubeMusicNative/Views/MainWindowView.swift`
 - **Interface contracts**:
-  - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_1/PROJECT.md
-  - /Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m2/handoff.md
-- **Review criteria**: correctness, logical completeness, quality, adversarial failure modes, build verification
+  - `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_orchestrator_2/PROJECT.md`
+  - `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m2/handoff.md`
+- **Review criteria**:
+  - State centralization (lyrics time progression, track change triggers)
+  - Scrubber seek latch and display time stability
+  - Synced lyrics UUID identity and plain lyrics fallback
+  - Hierarchical ESC key handling
+  - Build & test verification (`./Tests/run_all_tests.sh`)
+  - Integrity violation checks
 
 ## Review Checklist
 - **Items reviewed**:
-  - YouTubeMusicNative/Playback/NowPlayingManager.swift
-  - YouTubeMusicNative/Menus/MenuManager.swift
-  - YouTubeMusicNative/Hotkeys/GlobalHotkeyManager.swift
-  - YouTubeMusicNative/App/YouTubeMusicNativeApp.swift
-  - YouTubeMusicNative/App/AppState.swift
-- **Verdict**: REQUEST_CHANGES
-- **Unverified claims**: None; all claims investigated and independently verified.
+  - `YouTubeMusicNative/App/AppState.swift` (centralized lyrics/palette in currentTrack.didSet, onChangeCompat)
+  - `YouTubeMusicNative/Views/ExtendedNowPlayingStageView.swift` (pendingSeekTime latch, plain lyrics, UUID identity)
+  - `YouTubeMusicNative/Views/AppleMusicFullscreenStageView.swift` (lifecycle triggers, seek latch, plain lyrics)
+  - `YouTubeMusicNative/Views/MainWindowView.swift` (hierarchical ESC dismissal: extended -> fullscreen -> drawer)
+- **Verdict**: APPROVE
+- **Unverified claims**: None. All claims independently verified against code and test runner.
 
 ## Attack Surface
 - **Hypotheses tested**:
-  - MPRemoteCommandCenter execution thread safety: FAILED. Handlers run off main thread, calling `WKWebView.evaluateJavaScript` and `@Published` property mutation, triggering crash (code 137).
-  - Artwork download under 500ms `timeupdate` intervals: FAILED. Fallthrough cancels and restarts data task every 500ms when latency > 500ms.
-  - Menu shortcut conflict: Spotlight collision on `⌘Space`, duplicate `⌘R` in File and View.
-  - Clean build: PASSED (`** BUILD SUCCEEDED **`).
-  - Responder chain for edit actions: PASSED (`target = nil` enables WKWebView text editing).
-  - Global hotkeys: PASSED (Carbon hotkeys register and unregister cleanly).
+  - Seek latch snap-back: PASSED. `pendingSeekTime` holds `target` until WebKit reports within 1.0s or 0.5s safety timeout clears. Overwriting pending seek preserves new target and ignores old timers.
+  - Lyrics line identity jitter: PASSED. Element identity uses stable `line.id` UUIDs (`id: \.element.id` / `.id(line.id)`), eliminating view mutation glitches.
+  - Plain lyrics fallback: PASSED. Unsynced LRC/plain text from lrclib renders cleanly via `plainLyricsScrollView` instead of empty text.
+  - Hierarchical ESC dismissal: PASSED. `MainWindowView` evaluates modal hierarchy `extended -> fullscreen -> drawer`, avoiding lower layer dismissal when topmost modal is open.
+  - Automated test execution: PASSED. `./Tests/run_all_tests.sh` passes 16/16 suites cleanly with exit code 0.
+  - Xcode debug build: PASSED (`xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet` exit code 0).
+  - Integrity violations: PASSED (None detected).
 - **Vulnerabilities found**:
-  - Critical: Thread safety crash in MPRemoteCommandCenter handlers calling WebKit evaluateJavaScript off-main-thread.
-  - Major: In-flight artwork download canceled every 500ms by timeupdate ticks when latency exceeds 500ms.
-  - Minor: `⌘Space` shortcut collision with macOS Spotlight Search; duplicate `⌘R` in File and View menus.
-  - Minor: Redundant initialization across App init and AppDelegate, and missing `MPNowPlayingInfoCenter.playbackState`.
-- **Untested angles**: Full runtime interactive test with active YouTube Music audio stream (requires manual login and audio session).
+  - Minor Observation: Defense-in-depth redundancy in `ExtendedNowPlayingStageView` and `AppleMusicFullscreenStageView` invoking `fetchLyrics` / `updateCurrentTime` on `.onReceive` and `.onChangeCompat` alongside `AppState.currentTrack.didSet`. Benign due to idempotent caching and active line comparison.
+- **Untested angles**: Full interactive end-to-end playback with live Google account login (simulated via mock track states and empirical test harness).
 
 ## Key Decisions Made
-- Issued REQUEST_CHANGES due to critical crash on media key events and artwork cancellation loop.
+- Issued APPROVE verdict: All assigned requirements correctly implemented with zero regressions, verified 16/16 green tests, clean compilation, and zero integrity violations.
 
 ## Artifact Index
-- DISPATCH.md — Initial dispatch message
-- BRIEFING.md — Working memory index
+- DISPATCH.md — Dispatch instructions
+- BRIEFING.md — Persistent working memory index
 - progress.md — Liveness heartbeat
-- handoff.md — Review & challenge findings report
+- handoff.md — Comprehensive Review & Challenge Report

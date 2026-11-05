@@ -154,7 +154,7 @@ public struct NativeSidebarView: View {
                     .help("Toggle Dynamic Island (⌥⌘I)")
                 }
                 .padding(.horizontal, 14)
-                .padding(.bottom, 14)
+                .padding(.bottom, 76) // Clearance inset for floating AppleMusicPlayerBarView (height 72pt)
             }
         }
         .frame(width: 210)

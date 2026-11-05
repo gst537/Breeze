@@ -1,14 +1,14 @@
 # Progress Log
 
-Last visited: 2026-11-02T17:37:30Z
-Status: Completed - Empirical tests executed, handoff.md written, ready to send message to parent
+Last visited: 2026-11-04T07:29:45Z
+Status: Completed - Message sent to parent caller. All tasks verified.
 
 ## Tasks
 - [x] Initial setup (DISPATCH.md, BRIEFING.md, progress.md)
-- [x] Inspect project structure, existing tests, and Milestone 2 changes
-- [x] Write empirical tests for NSApp.mainMenu structure, Edit nil targets, Playback actions
-- [x] Run xcodebuild clean build and test suite
-- [x] Perform regression checks (WKWebView, menu bar status item)
-- [x] Stress-test edge cases (rapid dispatch, uninitialized state, key equivalents collisions, etc.)
-- [x] Compile handoff.md with verdict (CONFIRM or REJECT)
+- [x] Inspect source code: CatalogService, NativeCatalogView, LyricsStageView, MiniPlayerView, NativeSidebarView, NativeLyricsDrawerView, AuthManager
+- [x] Write standalone Swift empirical adversarial test harness (`Tests/EmpiricalTests/Milestone2CatalogAndSizingChallengerTests.swift`)
+- [x] Compile and execute test binary (117/117 passed)
+- [x] Stress-test edge cases (filter toggling, All fallback, Auth state changes, lyrics compact/non-compact height layout, clearance geometry, multi-threading)
+- [x] Execute `./Tests/run_all_tests.sh` to verify zero regressions (16/16 passed)
+- [x] Compile handoff.md with verdict (CONFIRM)
 - [x] Send message to parent

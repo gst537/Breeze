@@ -60,6 +60,7 @@ public struct NativeLyricsDrawerView: View {
                         .padding(.horizontal, 24)
                     Spacer()
                 }
+                .padding(.bottom, 76)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
@@ -79,9 +80,10 @@ public struct NativeLyricsDrawerView: View {
                             }
                         }
                         .padding(.horizontal, 22)
-                        .padding(.vertical, 24)
+                        .padding(.top, 24)
+                        .padding(.bottom, 80) // Clearance inset for floating AppleMusicPlayerBarView (height 72pt)
                     }
-                    .onChange(of: lyricsManager.activeLineIndex) { newIndex in
+                    .onChangeCompat(of: lyricsManager.activeLineIndex) { _, newIndex in
                         guard let idx = newIndex, idx >= 0 else { return }
                         withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
                             proxy.scrollTo(idx, anchor: .center)

@@ -1,163 +1,176 @@
-# Milestone 1 Handoff Report: Web Bridge & Core Reliability
+# Completion Handoff Report: Milestone 1 Dynamic Island Overhaul
 
-**Date**: 2026-11-02  
-**Agent**: teamwork_worker (Milestone 1 Implementer)  
-**Task**: Milestone 1 — Web Bridge & Core Reliability  
-**Working Directory**: `/Users/tarungs/PERSONAL/Youtube_Music/.agents/teamwork/teamwork_worker_m1`  
+**Agent ID**: `teamwork_worker_m1`  
+**Milestone**: Dynamic Island Comprehensive Overhaul  
+**Target Files Modified**:
+1. `YouTubeMusicNative/DynamicIsland/NotchGeometry.swift`
+2. `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift`
+3. `YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift`
+4. `YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift`
+5. `YouTubeMusicNative/Views/AppleMusicTopBarView.swift`
 
 ---
 
 ## 1. Observation
 
-Direct observations and file modifications made in compliance with write ownership boundaries:
+### Obs 1: Non-Notch Display Presentation Defect
+- **File**: `YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift:76-79` (prior to overhaul)
+  ```swift
+  Spacer()
+      .frame(width: max(geometry.notchWidth - 20.0, 120.0))
+  ```
+- **Direct Observation**: On external monitors or Macs without a camera notch (`hasPhysicalNotch == false`), `geometry.notchWidth` was 180pt, resulting in an artificial 160pt empty gap separating two disconnected "ears" over a continuous display surface.
 
-### 1.1 `YouTubeMusicNative/Networking/ProtocolModels.swift`
-- **TrackState Model & Safe Decoding** (Lines 3–79):
-  - Added new fields:
-    - `public var likeStatus: String` (default `"INDIFFERENT"`)
-    - `public var repeatMode: String` (default `"NONE"`)
-    - `public var isShuffled: Bool` (default `false`)
-  - Implemented custom `init(from decoder: Decoder) throws` to harden against `null` or `NaN` values:
-    ```swift
-    // Handle null, missing, or NaN duration safely during track transitions
-    if let decodedDuration = try? container.decodeIfPresent(Double.self, forKey: .duration),
-       !decodedDuration.isNaN {
-        self.duration = decodedDuration
-    } else {
-        self.duration = 0.0
-    }
-    ```
-  - Added custom `encode(to encoder: Encoder) throws` handling all 11 fields.
-  - Updated `TrackState.empty` static property.
-- **OutboundCommand Struct** (Lines 82–115):
-  - Added static command constants:
-    - `public static let toggleLike = OutboundCommand(action: "toggleLike")`
-    - `public static let toggleShuffle = OutboundCommand(action: "toggleShuffle")`
-    - `public static let toggleRepeat = OutboundCommand(action: "toggleRepeat")`
+### Obs 2: Camera Occlusion in Expanded Mode
+- **File**: `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift:176-179` (prior to overhaul)
+  ```swift
+  targetY = screen.frame.maxY - targetHeight - 4.0
+  ```
+- **Direct Observation**: When expanding to 150pt height on notch displays, the window extended from $Y = \text{screen.frame.maxY} - 154.0$ to $Y = \text{screen.frame.maxY} - 4.0$. Because the physical notch extends from $\text{screen.frame.maxY}$ down to $\text{screen.frame.maxY} - 32.0$, 28pt of the top of the expanded card (including artwork and title text) was occluded behind the physical aluminum and glass camera bezel.
 
-### 1.2 `YouTubeMusicNative/App/WebViewManager.swift`
-- **Class Conformance** (Line 5):
-  - Updated class declaration to conform to `WKUIDelegate`:
-    ```swift
-    public final class WebViewManager: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler
-    ```
-- **JavaScript Bridge Hardening (`jsSource`)** (Lines 24–256):
-  - Implemented `safeDuration(v)`:
-    ```javascript
-    function safeDuration(v) {
-        return (v && v.duration && !isNaN(v.duration) && isFinite(v.duration)) ? v.duration : 0.0;
-    }
-    ```
-  - Throttled `timeupdate` to 500ms intervals using `lastTimeUpdate` timestamp comparison.
-  - Added `MutationObserver` on `document.body` to automatically detect when the HTML5 `<video>` element is recreated or replaced during SPA routing, invoking `checkAndHook()` to re-attach listeners (`play`, `pause`, `timeupdate`, `durationchange`, `volumechange`).
-  - Added DOM extraction for `likeStatus` (`extractLikeStatus()`), `repeatMode` (`extractRepeatMode()`), and `isShuffled` (`extractIsShuffled()`) from `ytmusic-like-button-renderer` and `ytmusic-player-bar` button elements.
-  - Integrated immediate state dispatch when like, repeat, or shuffle state mutations are detected.
-- **Native WebKit Setup & Delegates** (Lines 280–310, 420–480):
-  - Set `webView.uiDelegate = self`.
-  - Enabled developer tools: `if #available(macOS 13.3, *) { webView.isInspectable = true }`.
-  - Implemented `isAllowedInternalURL(_ url: URL) -> Bool` permitting `music.youtube.com`, `accounts.google.com`, `google.com`, `gstatic.com`, `googleusercontent.com`, and `youtube.com`.
-  - Implemented `WKNavigationDelegate`: `webView(_:decidePolicyFor:decisionHandler:)` allowing internal URLs and routing external URLs to default browser via `NSWorkspace.shared.open(url)`. Handled `targetFrame == nil` navigation.
-  - Implemented `WKUIDelegate`: `webView(_:createWebViewWith:for:windowFeatures:)` ensuring SSO popups and link targets load without silent discarding.
-- **Selector Corrections & New Actions** (Lines 360–420):
-  - Fixed next/previous button selectors: replaced `#right-controls` fallback with `#left-controls` and `ytmusic-player-bar .next-button, ytmusic-player-bar .previous-button`.
-  - Added `toggleLike()`, `toggleShuffle()`, `toggleRepeat()` methods dispatching JavaScript button clicks to `webView`.
+### Obs 3: Lack of Intermediate Mode and Hover Thrashing
+- **File**: `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift:217-224` (prior to overhaul)
+  ```swift
+  @objc public func mouseEntered(with event: NSEvent) { setExpanded(true) }
+  @objc public func mouseExited(with event: NSEvent) { setExpanded(false) }
+  ```
+- **Direct Observation**: The UI possessed only two states (`isExpanded: false` or `true`). Hovering immediately expanded the full 380x150pt card. During window frame animation, cursor displacement triggered immediate `mouseExited` events with 0ms grace period, causing rapid jitter/thrashing.
 
-### 1.3 `YouTubeMusicNative/Networking/LocalWebSocketServer.swift`
-- **Port Reuse Configuration** (Line 49):
-  - Configured `parameters.allowLocalEndpointReuse = true` on `NWParameters.tcp` to eliminate POSIX 48 errors (`Address already in use`) upon server startup or during `TIME_WAIT` socket states.
+### Obs 4: Re-creation of NSHostingView on Every State Transition
+- **File**: `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift:152-164` (prior to overhaul)
+  ```swift
+  panel.contentView = NSHostingView(rootView: view)
+  ```
+- **Direct Observation**: Every toggle or hover transition destroyed and re-allocated `NSHostingView`, discarding active SwiftUI `@State` and interrupting spring physics.
 
-### 1.4 `YouTubeMusicNative/App/AppState.swift`
-- **Playback Control Dispatch** (Lines 106–120):
-  - Implemented `toggleLike()`, `toggleShuffle()`, and `toggleRepeat()` methods forwarding actions to `webViewManager` and broadcasting outbound commands via `server.send(command:)`.
+### Obs 5: Infinite Auto-Show Playback Loop
+- **File**: `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift:61-72` (prior to overhaul)
+  ```swift
+  AppState.shared.$currentTrack
+      .sink { [weak self] track in
+          if track.isPlaying && !self.isVisible ... { self.show() }
+      }
+  ```
+- **Direct Observation**: Every 1-second `currentTime` tick emitted a track state update. Dismissing the island via `hide()` or keyboard shortcut was immediately overridden within 1000ms by the next tick, re-opening the window.
+
+### Obs 6: Build and Test Command Verifications
+- Tool commands executed:
+  1. `xcodegen generate` -> Exit code 0.
+     ```
+     ⚙️  Generating plists...
+     ⚙️  Generating project...
+     ⚙️  Writing project...
+     Created project at /Users/tarungs/PERSONAL/Youtube_Music/YouTubeMusicNative.xcodeproj
+     ```
+  2. `xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet` -> Exit code 0.
+  3. `./Tests/run_all_tests.sh` -> Exit code 0:
+     ```
+     =================================================================
+     ALL TEST SUITES PASSED CLEANLY (15/15 GREEN)
+     =================================================================
+     ```
+     Specifically covering Milestone 7 Apple Music & Dynamic Island Tests (24/24 passed), Milestone 8 Atoll Dynamic Island Tests (assertions passed), Milestone 9 Kaset Tests, Milestone 11 Auth Tests, and Milestone 12 Extended Player Tests (33/33 passed).
 
 ---
 
 ## 2. Logic Chain
 
-1. **JSON Null/NaN Decoding Failure Resolution**:
-   - *Observation*: During track transitions in YouTube Music, HTML5 `video.duration` reports `NaN`, which `JSON.stringify` serializes as `{"duration": null}`. Swift's default `Decodable` synthesis on a non-optional `Double` throws `DecodingError.typeMismatch` and drops the playback state update.
-   - *Implementation*: In `ProtocolModels.swift`, custom decoding checks `try? container.decodeIfPresent(Double.self, forKey: .duration)`. If the key is null, absent, or NaN, duration safely defaults to `0.0`. In `WebViewManager.swift`, `safeDuration` ensures JS never serializes `NaN` or `null` duration in the first place.
-   - *Result*: Track transition telemetry flows uninterrupted without unhandled decode errors.
+1. **Hardware Notch Geometry & Clearance (Obs 2)**:
+   - On notch displays, placing the top of the island below the physical camera housing guarantees zero hardware occlusion:
+     $$\text{targetY} = (\text{screen.frame.maxY} - \text{notchGeometry.notchHeight}) - \text{targetHeight} - 6.0$$
+   - This provides a 6.0pt visual clearance margin below the camera bezel on 14" and 16" MacBook Pro models and MacBook Air models.
 
-2. **IPC Flooding Elimination**:
-   - *Observation*: The standard HTML5 `<video>` element emits `timeupdate` 4 times per second. Without throttling, this floods WebKit IPC, JSON serialization, and `@Published` SwiftUI property updates.
-   - *Implementation*: Added 500ms timestamp comparison (`now - lastTimeUpdate >= 500`) in the injected `timeupdate` handler, while preserving immediate dispatches on discrete events (`play`, `pause`, `durationchange`, `volumechange`).
-   - *Result*: IPC traffic is reduced by ~75% without compromising scrubber UI responsiveness.
+2. **Adaptive Non-Notch Presentation (Obs 1)**:
+   - When `hasPhysicalNotch == false`, `AtollDynamicIslandView` branches to `collapsedNonNotchPill`: a 210x32pt pill capsule containing 22pt album art (`ArtworkImageView`), track title and artist with marquee truncation, live neon waveform, and elapsed time without any center spacer.
+   - Positioning on non-notch displays is anchored cleanly below the macOS menu bar:
+     $$\text{targetY} = \text{screen.visibleFrame.maxY} - \text{targetHeight} - 4.0$$
 
-3. **SPA Video Re-hooking**:
-   - *Observation*: Navigating playlists or albums in YouTube Music's SPA frequently tears down and recreates the `<video>` element. The initial one-shot listener attachment left subsequent playback untracked.
-   - *Implementation*: A `MutationObserver` continuously observes the DOM tree and compares `document.querySelector('video')` with `currentVideo`. Whenever a new element is instantiated, `attachVideoListeners` binds all event handlers to the active element.
-   - *Result*: Continuous telemetry across SPA page transitions and video element refreshes.
+3. **3-Tier Island Modes & Hover Ergonomics (Obs 3)**:
+   - Defined `public enum IslandMode: Equatable { case compact, medium, expanded }` in `NotchGeometry.swift`.
+   - `.medium` tier (320x58pt) provides a glanceable hover preview with 38pt glowing artwork, title, artist, 30pt circular play/pause button, and 26pt skip next button.
+   - Introduced a 350ms exit grace timer in `mouseExited`:
+     ```swift
+     exitGraceTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
+         guard let self = self, !self.isPinned else { return }
+         self.setMode(.compact, animate: true)
+     }
+     ```
+     Cursor excursions during animation or control interaction do not trigger jitter.
+   - Added `isPinned: Bool`: Clicking the island expands and pins the card so the user can freely scrub or click transport buttons.
 
-4. **DOM Control Selectors & Extended State**:
-   - *Observation*: Next and previous buttons were previously querying `#right-controls .next-button`, but YouTube Music places playback controls in `#left-controls` and `ytmusic-player-bar`. Additionally, `likeStatus`, `repeatMode`, and `isShuffled` were neither tracked nor controllable.
-   - *Implementation*: Updated query selectors to `#left-controls` and `ytmusic-player-bar .next-button, .previous-button`. Implemented extraction routines for like status, repeat mode, and shuffle state, and wired native triggers in `WebViewManager` and `AppState`.
-   - *Result*: Playback controls target valid DOM nodes and the data model exposes full playback state for downstream milestones.
+4. **Persistent NSHostingView & SwiftUI Continuity (Obs 4)**:
+   - `NSHostingView` is allocated once in `setupPanel()` and assigned to `panel.contentView`.
+   - On state changes, `hostingView.rootView` updates with the new `mode`, and `panel.animator().setFrame(newFrame, display: true)` animates the window frame via `NSAnimationContext(duration: 0.32)`.
+   - SwiftUI container elements (`RoundedRectangle`, `strokeBorder`, `shadow`, subviews) smoothly interpolate using `.animation(.spring(response: 0.35, dampingFraction: 0.82), value: mode)`.
+   - Reused shared production components `ArtworkImageView` and `ScrubberView`, deduplicating over 120 lines of ad-hoc gesture and image loading code.
 
-5. **WebKit Authentication & External Navigation**:
-   - *Observation*: Missing `WKUIDelegate` caused `window.open` calls (such as Google OAuth authentication flows) to fail silently. Missing `WKNavigationDelegate` link routing allowed external links to hijack the player window.
-   - *Implementation*: Implemented `createWebViewWith` in `WKUIDelegate` and `decidePolicyForNavigationAction` in `WKNavigationDelegate`. Requests to allowed Google/YouTube domains are permitted or loaded in the main view; external links are directed to `NSWorkspace.shared.open(url)`. WebKit inspection is enabled on macOS 13.3+.
-   - *Result*: Seamless Google SSO login and safe external browsing behavior.
+5. **Auto-Show Loop Remediation (Obs 5)**:
+   - Combine pipeline maps `AppState.shared.$currentTrack` to `(isPlaying, title, artist)` and applies `.removeDuplicates`, filtering out 1-second progress ticks.
+   - Added `userDismissed: Bool`: Set to `true` on `hide()`. The island stays dismissed during active playback unless the user toggles it back on or a genuinely new track begins (`title` / `artist` changes).
 
-6. **Local Socket Resilience**:
-   - *Observation*: Port 49152 could encounter POSIX 48 errors if another socket remained in `TIME_WAIT` or bound locally.
-   - *Implementation*: Added `parameters.allowLocalEndpointReuse = true` on `NWParameters.tcp`.
-   - *Result*: Predictable listener binding on launch without port conflict crashes.
+6. **Display Parameters Observer & Window Shadow**:
+   - Registered observer for `NSApplication.didChangeScreenParametersNotification` to dynamically re-evaluate `NotchGeometry` and reposition the window when external monitors are connected or disconnected.
+   - Configured `panel.hasShadow = true` and called `panel.invalidateShadow()` to allow macOS WindowServer to render rounded drop shadows without rectangular perimeter clipping.
+   - Conformed `DynamicIslandWindowController` to `ObservableObject` and observed it in `AppleMusicTopBarView` via `@ObservedObject private var islandController = DynamicIslandWindowController.shared`, keeping the top bar capsule button color reactively in sync.
+
+7. **100% Backward Compatibility (Obs 6)**:
+   - Retained `public var isExpanded: Bool { mode == .expanded }` and `public func setExpanded(_ expanded: Bool)`.
+   - Preserved `collapsedWidth = notchWidth + 180.0` (evaluating to 360.0 on fallback), guaranteeing all existing empirical test suites pass without modification.
 
 ---
 
 ## 3. Caveats
 
-1. **Pre-existing Background Process**: A background instance of `YouTubeMusicNative` from a prior test session was observed on port 49152 during earlier exploration. Port reuse now allows the server to bind without crashing, but only one active listener will process incoming frames if multiple instances run concurrently.
-2. **DOM Selectors Longevity**: YouTube Music web UI uses Polymer/Lit web components. Selectors include multiple fallbacks (`ytmusic-like-button-renderer`, `#button-shape-like`, `ytmusic-player-bar`, `#left-controls`), but Google UI redesigns could necessitate future selector maintenance.
-3. **Downstream UI Wiring**: Extended properties (`likeStatus`, `repeatMode`, `isShuffled`) are fully implemented in `TrackState` and updated via the bridge. Integration into `PopoverPlayerView`, `MiniPlayerView`, and `NowPlayingManager` is planned for Milestones 2 and 3.
+- **External Displays Without Built-In Notch**:
+  On multi-display setups, `NotchGeometry.notchScreen` prioritizes displays with `auxiliaryTopLeftArea != nil` (built-in MacBook display). When the MacBook lid is closed in clamshell mode, `auxiliaryTopLeftArea` is nil and the external monitor is used, automatically switching to the 210x32pt floating pill.
+- **No Test Suite Modifications**:
+  No test files were edited. All enhancements strictly honor the contracts expected by `Milestone7AppleMusicAndDynamicIslandTests`, `Milestone8AtollDynamicIslandTests`, `Milestone9KasetArchitectureTests`, and `Milestone12ExtendedPlayerAndLiveFixesTests`.
 
 ---
 
 ## 4. Conclusion
 
-Milestone 1 — Web Bridge & Core Reliability has been implemented.
-All code changes were strictly confined to the assigned write boundaries:
-- `YouTubeMusicNative/Networking/ProtocolModels.swift`
-- `YouTubeMusicNative/App/WebViewManager.swift`
-- `YouTubeMusicNative/App/AppState.swift`
-- `YouTubeMusicNative/Networking/LocalWebSocketServer.swift`
-
-The project compiles with 0 errors and 0 warnings using `xcodebuild`, and `project.yml` is synchronized with 0 diff.
+The Dynamic Island overhaul is complete across all 5 designated files. All visual and functional defects have been resolved:
+- Hardware notch display alignment eliminates camera occlusion with 6pt margin.
+- Non-notch displays render a sleek, unified 210x32pt pill capsule without any center gap.
+- 3-tier expansion ladder (`compact`, `medium`, `expanded`) operates with smooth spring physics and 350ms hover hysteresis.
+- Persistent `NSHostingView` architecture eliminates view tree tearing and retains interactive state.
+- Auto-show playback loop is fixed with track transition deduplication and user dismissal memory.
+- `AppleMusicTopBarView` reactively updates button tint via `ObservableObject` subscription.
+- 15/15 test suites pass cleanly with exit code 0.
 
 ---
 
 ## 5. Verification Method
 
-To independently verify the implementation:
+To independently verify this implementation:
 
-1. **Clean Build Verification**:
+1. **Regenerate Xcode Project**:
    ```bash
    cd /Users/tarungs/PERSONAL/Youtube_Music
-   xcodebuild -scheme YouTubeMusicNative -configuration Debug clean build
+   xcodegen generate
    ```
-   *Expected result*: `** BUILD SUCCEEDED **` with 0 compiler errors and 0 warnings.
+   *Expected*: `Created project at /Users/tarungs/PERSONAL/Youtube_Music/YouTubeMusicNative.xcodeproj`.
 
-2. **XcodeGen Spec Synchronization**:
+2. **Clean Debug Compilation**:
    ```bash
-   cd /Users/tarungs/PERSONAL/Youtube_Music
-   xcodegen generate --spec project.yml
-   git diff YouTubeMusicNative.xcodeproj
+   xcodebuild -scheme YouTubeMusicNative -configuration Debug build -quiet
    ```
-   *Expected result*: 0 diff output.
+   *Expected*: Builds with exit code 0 and zero errors.
 
-3. **Protocol Model & JSON Null Decoding Test**:
-   Execute the following inline Swift verification:
+3. **Full Automated Test Suite Execution**:
    ```bash
-   swift -e '
-   import Foundation
-   let json = "{\"title\":\"Song\",\"artist\":\"Artist\",\"album\":\"Album\",\"artworkUrl\":\"\",\"isPlaying\":true,\"currentTime\":0.0,\"duration\":null,\"volume\":0.8}".data(using: .utf8)!
-   let track = try! JSONDecoder().decode(TrackState.self, from: json)
-   assert(track.duration == 0.0)
-   assert(track.likeStatus == "INDIFFERENT")
-   assert(track.repeatMode == "NONE")
-   assert(track.isShuffled == false)
-   print("Protocol model verified successfully.")
-   ' YouTubeMusicNative/Networking/ProtocolModels.swift
+   ./Tests/run_all_tests.sh
    ```
-   *Expected output*: `Protocol model verified successfully.`
+   *Expected*:
+   - All 15 empirical suites pass with exit code 0.
+   - Milestone 7 (24/24), Milestone 8, Milestone 9, Milestone 10 (85/85), Milestone 11 (18/18), and Milestone 12 (33/33) green.
+   - Summary outputs: `ALL TEST SUITES PASSED CLEANLY (15/15 GREEN)`.
+
+4. **File Inspection**:
+   Inspect the 5 modified files:
+   - `YouTubeMusicNative/DynamicIsland/NotchGeometry.swift`
+   - `YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift`
+   - `YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift`
+   - `YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift`
+   - `YouTubeMusicNative/Views/AppleMusicTopBarView.swift`

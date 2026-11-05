@@ -146,12 +146,19 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m11_stage_auth
 
 echo ""
-echo ">>> [15/15] Running Milestone 12 Extended Player & Live Fixes Tests..."
+echo ">>> [15/16] Running Milestone 12 Extended Player & Live Fixes Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone12ExtendedPlayerAndLiveFixesTests.swift -o /tmp/m12_extended_player
 /tmp/m12_extended_player
 
 echo ""
+echo ">>> [16/16] Running Milestone 1 Dynamic Island Adversarial Tests..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone1DynamicIslandAdversarialTests.swift -o /tmp/m1_dynamic_island_adversarial
+/tmp/m1_dynamic_island_adversarial
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (15/15 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (16/16 GREEN)"
 echo "================================================================="
+

@@ -32,7 +32,7 @@ public struct MiniPlayerView: View {
                 Divider()
                     .opacity(0.18)
 
-                LyricsStageView(appState: appState)
+                LyricsStageView(appState: appState, compact: true)
                     .frame(height: 220)
                     .transition(.opacity)
             }

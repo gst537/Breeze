@@ -10,6 +10,7 @@ public struct AppleMusicFullscreenStageView: View {
 
     @State private var isScrubbing: Bool = false
     @State private var scrubTime: TimeInterval = 0.0
+    @State private var pendingSeekTime: TimeInterval? = nil
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
 
@@ -69,6 +70,23 @@ public struct AppleMusicFullscreenStageView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            lyricsManager.fetchLyrics(for: appState.currentTrack)
+            lyricsManager.updateCurrentTime(appState.currentTrack.currentTime)
+            if !appState.currentTrack.artworkUrl.isEmpty {
+                colorExtractor.extractPalette(from: appState.currentTrack.artworkUrl)
+            }
+        }
+        .onReceive(appState.$currentTrack) { track in
+            lyricsManager.updateCurrentTime(track.currentTime)
+        }
+        .onChangeCompat(of: appState.currentTrack.title) { _, _ in
+            pendingSeekTime = nil
+            lyricsManager.fetchLyrics(for: appState.currentTrack)
+            if !appState.currentTrack.artworkUrl.isEmpty {
+                colorExtractor.extractPalette(from: appState.currentTrack.artworkUrl)
+            }
+        }
     }
 
     // MARK: - Left: Artwork, Track Info & Playback Controls
@@ -208,7 +226,21 @@ public struct AppleMusicFullscreenStageView: View {
 
     private var scrubberBarSection: some View {
         let total = max(appState.currentTrack.duration, 1.0)
-        let current = isScrubbing ? scrubTime : appState.currentTrack.currentTime
+        let current: TimeInterval = {
+            if isScrubbing {
+                return scrubTime
+            }
+            if let pending = pendingSeekTime {
+                if abs(appState.currentTrack.currentTime - pending) <= 1.0 {
+                    DispatchQueue.main.async {
+                        pendingSeekTime = nil
+                    }
+                    return appState.currentTrack.currentTime
+                }
+                return pending
+            }
+            return appState.currentTrack.currentTime
+        }()
 
         return VStack(spacing: 6) {
             GeometryReader { geo in
@@ -241,8 +273,17 @@ public struct AppleMusicFullscreenStageView: View {
                         }
                         .onEnded { val in
                             let clamped = min(max(val.location.x, 0), width)
-                            appState.seek(to: (clamped / width) * total)
+                            let target = (clamped / width) * total
+                            scrubTime = target
+                            pendingSeekTime = target
+                            appState.seek(to: target)
                             isScrubbing = false
+
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                if pendingSeekTime == target {
+                                    pendingSeekTime = nil
+                                }
+                            }
                         }
                 )
             }
@@ -260,10 +301,68 @@ public struct AppleMusicFullscreenStageView: View {
         }
     }
 
-    // MARK: - Right: Karaoke Synced Lyrics
+    // MARK: - Right: Karaoke Synced Lyrics & Fallback
     private var rightSynchronizedLyricsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if lyricsManager.lines.isEmpty {
+            if lyricsManager.isLoading && lyricsManager.lines.isEmpty && lyricsManager.rawPlainText.isEmpty {
+                VStack(spacing: 16) {
+                    Spacer()
+                    ProgressView()
+                        .scaleEffect(1.3)
+                    Text("Syncing live lyrics…")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundColor(.white.opacity(0.6))
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !lyricsManager.lines.isEmpty {
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 28) {
+                            ForEach(Array(lyricsManager.lines.enumerated()), id: \.element.id) { index, line in
+                                let isActive = index == lyricsManager.activeLineIndex
+                                Text(line.text.isEmpty ? "♪" : line.text)
+                                    .font(.system(size: isActive ? 28 : 20, weight: isActive ? .bold : .medium, design: .rounded))
+                                    .foregroundColor(isActive ? .white : .white.opacity(0.35))
+                                    .scaleEffect(isActive ? 1.05 : 1.0, anchor: .leading)
+                                    .blur(radius: isActive ? 0 : 0.3)
+                                    .animation(.spring(response: 0.35, dampingFraction: 0.78), value: isActive)
+                                    .id(line.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        appState.seek(to: line.startTime)
+                                    }
+                            }
+                        }
+                        .padding(.vertical, 80)
+                        .padding(.horizontal, 20)
+                    }
+                    .onChangeCompat(of: lyricsManager.activeLineIndex) { _, newIndex in
+                        guard let idx = newIndex, idx >= 0, idx < lyricsManager.lines.count else { return }
+                        let lineId = lyricsManager.lines[idx].id
+                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
+                            proxy.scrollTo(lineId, anchor: .center)
+                        }
+                    }
+                }
+            } else if !lyricsManager.rawPlainText.isEmpty {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Text("PLAIN LYRICS")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .foregroundColor(.white.opacity(0.45))
+                            .tracking(1.5)
+
+                        Text(lyricsManager.rawPlainText)
+                            .font(.system(size: 20, weight: .regular, design: .rounded))
+                            .foregroundColor(.white.opacity(0.85))
+                            .lineSpacing(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.vertical, 80)
+                    .padding(.horizontal, 24)
+                }
+            } else {
                 VStack(spacing: 16) {
                     Spacer()
                     Image(systemName: "quote.bubble")
@@ -278,34 +377,6 @@ public struct AppleMusicFullscreenStageView: View {
                     Spacer()
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 28) {
-                            ForEach(Array(lyricsManager.lines.enumerated()), id: \.offset) { index, line in
-                                let isActive = index == lyricsManager.activeLineIndex
-                                Text(line.text)
-                                    .font(.system(size: isActive ? 28 : 20, weight: isActive ? .bold : .medium, design: .rounded))
-                                    .foregroundColor(isActive ? .white : .white.opacity(0.35))
-                                    .scaleEffect(isActive ? 1.05 : 1.0, anchor: .leading)
-                                    .animation(.spring(response: 0.35, dampingFraction: 0.78), value: isActive)
-                                    .id(index)
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        appState.seek(to: line.startTime)
-                                    }
-                            }
-                        }
-                        .padding(.vertical, 80)
-                        .padding(.horizontal, 20)
-                    }
-                    .onChange(of: lyricsManager.activeLineIndex) { newIndex in
-                        guard let idx = newIndex, idx >= 0 else { return }
-                        withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
-                            proxy.scrollTo(idx, anchor: .center)
-                        }
-                    }
-                }
             }
         }
     }

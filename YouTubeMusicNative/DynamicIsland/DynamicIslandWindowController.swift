@@ -2,23 +2,44 @@ import AppKit
 import SwiftUI
 import Combine
 
-public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
+public final class DynamicIslandWindowController: NSObject, ObservableObject, NSWindowDelegate {
     public static let shared = DynamicIslandWindowController()
 
-    private var panel: NSPanel?
-    private var trackingArea: NSTrackingArea?
-    public private(set) var isVisible: Bool = false
-    public private(set) var isExpanded: Bool = false
-    public private(set) var notchGeometry: NotchGeometry = NotchGeometry()
-    private var isSuppressedByFullScreen: Bool = false
-    private var cancellables = Set<AnyCancellable>()
+    // MARK: - Published State
+    @Published public private(set) var isVisible: Bool = false
+    @Published public private(set) var mode: IslandMode = .compact
+    @Published public private(set) var isPinned: Bool = false
+    @Published public private(set) var notchGeometry: NotchGeometry = NotchGeometry()
 
-    private override init() {
-        super.init()
-        registerFullscreenObservers()
+    // Backward compatibility for existing empirical tests and external callers
+    public var isExpanded: Bool {
+        mode == .expanded
     }
 
-    private func registerFullscreenObservers() {
+    // MARK: - Private Properties
+    private var panel: NSPanel?
+    private var hostingView: NSHostingView<AtollDynamicIslandView>?
+    private var trackingArea: NSTrackingArea?
+    private var exitGraceTimer: Timer?
+    private var userDismissed: Bool = false
+    private var isSuppressedByFullScreen: Bool = false
+    private var cancellables = Set<AnyCancellable>()
+    private var lastTrackId: String = ""
+
+    // MARK: - Lifecycle
+    private override init() {
+        super.init()
+        registerObservers()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+        exitGraceTimer?.invalidate()
+    }
+
+    // MARK: - Notification Observers
+    private func registerObservers() {
+        // Fullscreen space transitions
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(handleWindowDidEnterFullScreen),
@@ -32,6 +53,15 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             object: nil
         )
 
+        // Screen configuration / hotplug / resolution changes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleScreenParametersChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+
+        // Fullscreen Stage presentation
         AppState.shared.$isFullscreenStagePresented
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isFullscreen in
@@ -45,6 +75,7 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             }
             .store(in: &cancellables)
 
+        // Extended Player Stage presentation
         AppState.shared.$isExtendedPlayerPresented
             .receive(on: DispatchQueue.main)
             .sink { [weak self] isExtended in
@@ -58,18 +89,45 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             }
             .store(in: &cancellables)
 
-        // Auto-show Dynamic Island at hardware notch whenever music starts playing
+        // Auto-show Dynamic Island at hardware notch on track transition or initial play start.
+        // Filters out continuous 1-second progress ticks to avoid infinite auto-show loops.
         AppState.shared.$currentTrack
+            .map { (isPlaying: $0.isPlaying, title: $0.title, artist: $0.artist) }
+            .removeDuplicates { (lhs: (isPlaying: Bool, title: String, artist: String), rhs: (isPlaying: Bool, title: String, artist: String)) -> Bool in
+                lhs.isPlaying == rhs.isPlaying && lhs.title == rhs.title && lhs.artist == rhs.artist
+            }
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] track in
+            .sink { [weak self] (track: (isPlaying: Bool, title: String, artist: String)) in
                 guard let self = self else { return }
-                if track.isPlaying {
-                    if !self.isVisible && !self.isSuppressedByFullScreen && !AppState.shared.isFullscreenStagePresented && !AppState.shared.isExtendedPlayerPresented {
-                        self.show()
-                    }
+                guard track.isPlaying else { return }
+
+                let currentId = "\(track.title)-\(track.artist)"
+                if !track.title.isEmpty && currentId != self.lastTrackId {
+                    // Reset user dismissal flag when a new track starts playing
+                    self.userDismissed = false
+                    self.lastTrackId = currentId
+                }
+
+                if !self.userDismissed && !self.isVisible && !self.isSuppressedByFullScreen
+                    && !AppState.shared.isFullscreenStagePresented
+                    && !AppState.shared.isExtendedPlayerPresented {
+                    self.show()
                 }
             }
             .store(in: &cancellables)
+    }
+
+    // MARK: - Notification Handlers
+    @objc private func handleScreenParametersChanged(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            guard let screen = NotchGeometry.notchScreen else { return }
+            self.notchGeometry = NotchGeometry(screen: screen)
+            if self.isVisible {
+                self.updatePosition(animate: false)
+                self.panel?.invalidateShadow()
+            }
+        }
     }
 
     @objc private func handleWindowDidEnterFullScreen(_ notification: Notification) {
@@ -91,7 +149,9 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    // MARK: - Public Window Controls
     public func show() {
+        userDismissed = false
         notchGeometry = NotchGeometry(screen: NotchGeometry.notchScreen)
         if panel == nil {
             setupPanel()
@@ -99,13 +159,18 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
 
         updatePosition(animate: false)
         panel?.orderFront(nil)
+        panel?.invalidateShadow()
         isVisible = true
     }
 
     public func hide() {
+        exitGraceTimer?.invalidate()
+        exitGraceTimer = nil
+        userDismissed = true
         panel?.orderOut(nil)
         isVisible = false
-        isExpanded = false
+        mode = .compact
+        isPinned = false
     }
 
     public func toggle() {
@@ -116,20 +181,62 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    public func setExpanded(_ expanded: Bool) {
-        guard isExpanded != expanded else { return }
-        isExpanded = expanded
-        updatePosition(animate: true)
-        updateContent()
+    // MARK: - Mode & Expansion Controls
+    public func setMode(_ newMode: IslandMode, animate: Bool = true) {
+        guard mode != newMode else { return }
+        mode = newMode
+        updatePosition(animate: animate)
+        updateHostingView()
+
+        if animate {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) { [weak self] in
+                self?.panel?.invalidateShadow()
+            }
+        } else {
+            panel?.invalidateShadow()
+        }
     }
 
+    public func setExpanded(_ expanded: Bool) {
+        setMode(expanded ? .expanded : .compact, animate: true)
+    }
+
+    public func setExpanded(_ expanded: Bool, animate: Bool) {
+        setMode(expanded ? .expanded : .compact, animate: animate)
+    }
+
+    public func toggleExpand() {
+        setExpanded(!isExpanded)
+    }
+
+    public func togglePin() {
+        isPinned.toggle()
+        if isPinned {
+            exitGraceTimer?.invalidate()
+            exitGraceTimer = nil
+            if mode == .compact {
+                setMode(.expanded, animate: true)
+            }
+        }
+    }
+
+    public func setPinned(_ pinned: Bool) {
+        isPinned = pinned
+        if isPinned {
+            exitGraceTimer?.invalidate()
+            exitGraceTimer = nil
+        }
+    }
+
+    // MARK: - AppKit Panel Setup
     private func setupPanel() {
-        let size = isExpanded
-            ? NSSize(width: notchGeometry.expandedWidth, height: notchGeometry.expandedHeight)
-            : NSSize(width: notchGeometry.collapsedWidth, height: notchGeometry.collapsedHeight)
+        guard let screen = NotchGeometry.notchScreen else { return }
+        notchGeometry = NotchGeometry(screen: screen)
+
+        let initialFrame = targetFrame(for: mode, on: screen)
 
         let p = NSPanel(
-            contentRect: NSRect(origin: .zero, size: size),
+            contentRect: initialFrame,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -137,57 +244,113 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
 
         p.isOpaque = false
         p.backgroundColor = .clear
-        p.hasShadow = false
+        p.hasShadow = true
         p.level = .statusBar
-        // Do NOT use fullScreenAuxiliary to avoid floating over fullscreen video spaces
         p.collectionBehavior = [.canJoinAllSpaces, .stationary]
         p.isMovableByWindowBackground = false
         p.delegate = self
 
+        // Instantiate AtollDynamicIslandView once and maintain in persistent NSHostingView
+        let rootView = AtollDynamicIslandView(
+            appState: AppState.shared,
+            geometry: notchGeometry,
+            mode: mode,
+            onToggleExpand: { [weak self] in
+                self?.toggleExpandFromClick()
+            }
+        )
+        let hosting = NSHostingView(rootView: rootView)
+        hosting.frame = NSRect(origin: .zero, size: initialFrame.size)
+        hosting.autoresizingMask = [.width, .height]
+        p.contentView = hosting
+
         self.panel = p
-        updateContent()
+        self.hostingView = hosting
+
         setupTrackingArea()
     }
 
-    private func updateContent() {
-        guard let panel = panel else { return }
-        let view = AtollDynamicIslandView(
+    private func updateHostingView() {
+        guard let hosting = hostingView else { return }
+        hosting.rootView = AtollDynamicIslandView(
             appState: AppState.shared,
             geometry: notchGeometry,
-            isExpanded: isExpanded,
+            mode: mode,
             onToggleExpand: { [weak self] in
-                guard let self = self else { return }
-                self.setExpanded(!self.isExpanded)
+                self?.toggleExpandFromClick()
             }
         )
-        panel.contentView = NSHostingView(rootView: view)
+    }
+
+    private func toggleExpandFromClick() {
+        switch mode {
+        case .compact:
+            setMode(.expanded, animate: true)
+            isPinned = true
+        case .medium:
+            setMode(.expanded, animate: true)
+            isPinned = true
+        case .expanded:
+            setMode(.compact, animate: true)
+            isPinned = false
+        }
+    }
+
+    // MARK: - Target Frame Calculation
+    public func targetFrame(for targetMode: IslandMode, on screen: NSScreen) -> NSRect {
+        let targetWidth: CGFloat
+        let targetHeight: CGFloat
+
+        switch targetMode {
+        case .compact:
+            targetWidth = notchGeometry.effectiveCompactWidth
+            targetHeight = notchGeometry.effectiveCompactHeight
+        case .medium:
+            targetWidth = notchGeometry.mediumWidth
+            targetHeight = notchGeometry.mediumHeight
+        case .expanded:
+            targetWidth = notchGeometry.expandedWidth
+            targetHeight = notchGeometry.expandedHeight
+        }
+
+        let targetX: CGFloat
+        let targetY: CGFloat
+
+        if targetMode == .compact {
+            if notchGeometry.hasPhysicalNotch {
+                // Anchored flush with top edge flanking the camera housing
+                targetX = notchGeometry.notchX - ((targetWidth - notchGeometry.notchWidth) / 2.0)
+                targetY = screen.frame.maxY - targetHeight
+            } else {
+                // Centered compact pill floating below menu bar
+                targetX = screen.frame.midX - (targetWidth / 2.0)
+                targetY = screen.visibleFrame.maxY - targetHeight - 4.0
+            }
+        } else {
+            // Medium or Expanded
+            if notchGeometry.hasPhysicalNotch {
+                // Centered on notch, completely below physical camera bezel with 6pt safety margin
+                targetX = notchGeometry.notchX + (notchGeometry.notchWidth / 2.0) - (targetWidth / 2.0)
+                targetY = (screen.frame.maxY - notchGeometry.notchHeight) - targetHeight - 6.0
+            } else {
+                // Centered floating below menu bar with 8pt margin
+                targetX = screen.frame.midX - (targetWidth / 2.0)
+                targetY = screen.visibleFrame.maxY - targetHeight - 8.0
+            }
+        }
+
+        return NSRect(x: targetX, y: targetY, width: targetWidth, height: targetHeight)
     }
 
     private func updatePosition(animate: Bool) {
         guard let screen = NotchGeometry.notchScreen, let panel = panel else { return }
         notchGeometry = NotchGeometry(screen: screen)
 
-        let targetWidth = isExpanded ? notchGeometry.expandedWidth : notchGeometry.collapsedWidth
-        let targetHeight = isExpanded ? notchGeometry.expandedHeight : notchGeometry.collapsedHeight
-
-        let targetX: CGFloat
-        let targetY: CGFloat
-
-        if isExpanded {
-            // Center expanded card below the notch
-            targetX = notchGeometry.notchX + (notchGeometry.notchWidth / 2.0) - (targetWidth / 2.0)
-            targetY = screen.frame.maxY - targetHeight - 4.0
-        } else {
-            // Anchor wings directly flanking the physical camera notch at the top edge of the display
-            targetX = notchGeometry.notchX - ((targetWidth - notchGeometry.notchWidth) / 2.0)
-            targetY = screen.frame.maxY - targetHeight
-        }
-
-        let newFrame = NSRect(x: targetX, y: targetY, width: targetWidth, height: targetHeight)
+        let newFrame = targetFrame(for: mode, on: screen)
 
         if animate {
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.28
+                context.duration = 0.32
                 context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
                 panel.animator().setFrame(newFrame, display: true)
             }
@@ -195,9 +358,11 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
             panel.setFrame(newFrame, display: true)
         }
 
+        panel.invalidateShadow()
         setupTrackingArea()
     }
 
+    // MARK: - Tracking Area & Hover Interaction
     private func setupTrackingArea() {
         guard let contentView = panel?.contentView else { return }
         if let existing = trackingArea {
@@ -214,12 +379,23 @@ public final class DynamicIslandWindowController: NSObject, NSWindowDelegate {
         self.trackingArea = area
     }
 
-    // MARK: - Mouse Hover Interaction (Atoll Expand / Retract)
     @objc public func mouseEntered(with event: NSEvent) {
-        setExpanded(true)
+        exitGraceTimer?.invalidate()
+        exitGraceTimer = nil
+
+        guard !isPinned else { return }
+        if mode == .compact {
+            setMode(.medium, animate: true)
+        }
     }
 
     @objc public func mouseExited(with event: NSEvent) {
-        setExpanded(false)
+        guard !isPinned else { return }
+
+        exitGraceTimer?.invalidate()
+        exitGraceTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
+            guard let self = self, !self.isPinned else { return }
+            self.setMode(.compact, animate: true)
+        }
     }
 }

@@ -12,6 +12,7 @@ public struct ExtendedNowPlayingStageView: View {
     @State private var selectedTab: ExtendedTab = .upNext
     @State private var isScrubbing: Bool = false
     @State private var scrubTime: TimeInterval = 0.0
+    @State private var pendingSeekTime: TimeInterval? = nil
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
 
@@ -66,11 +67,16 @@ public struct ExtendedNowPlayingStageView: View {
         .background(Color(red: 0.05, green: 0.05, blue: 0.07))
         .onAppear {
             lyricsManager.fetchLyrics(for: appState.currentTrack)
+            lyricsManager.updateCurrentTime(appState.currentTrack.currentTime)
             if !appState.currentTrack.artworkUrl.isEmpty {
                 colorExtractor.extractPalette(from: appState.currentTrack.artworkUrl)
             }
         }
-        .onChange(of: appState.currentTrack.title) { _ in
+        .onReceive(appState.$currentTrack) { track in
+            lyricsManager.updateCurrentTime(track.currentTime)
+        }
+        .onChangeCompat(of: appState.currentTrack.title) { _, _ in
+            pendingSeekTime = nil
             lyricsManager.fetchLyrics(for: appState.currentTrack)
             if !appState.currentTrack.artworkUrl.isEmpty {
                 colorExtractor.extractPalette(from: appState.currentTrack.artworkUrl)
@@ -208,7 +214,21 @@ public struct ExtendedNowPlayingStageView: View {
 
             // Timeline Scrubber
             VStack(spacing: 6) {
-                let displayTime = isScrubbing ? scrubTime : appState.currentTrack.currentTime
+                let displayTime: TimeInterval = {
+                    if isScrubbing {
+                        return scrubTime
+                    }
+                    if let pending = pendingSeekTime {
+                        if abs(appState.currentTrack.currentTime - pending) <= 1.0 {
+                            DispatchQueue.main.async {
+                                pendingSeekTime = nil
+                            }
+                            return appState.currentTrack.currentTime
+                        }
+                        return pending
+                    }
+                    return appState.currentTrack.currentTime
+                }()
                 let duration = max(appState.currentTrack.duration, 1.0)
                 let progress = min(max(displayTime / duration, 0.0), 1.0)
 
@@ -240,8 +260,16 @@ public struct ExtendedNowPlayingStageView: View {
                             .onEnded { val in
                                 let ratio = max(0, min(val.location.x / geo.size.width, 1.0))
                                 let target = Double(ratio) * duration
+                                scrubTime = target
+                                pendingSeekTime = target
                                 appState.seek(to: target)
                                 isScrubbing = false
+
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                                    if pendingSeekTime == target {
+                                        pendingSeekTime = nil
+                                    }
+                                }
                             }
                     )
                 }
@@ -546,43 +574,86 @@ public struct ExtendedNowPlayingStageView: View {
         }
     }
 
-    // MARK: - 5. Synced Lyrics ScrollView
+    // MARK: - 5. Lyrics View (Synced + Plain Fallback)
     private var lyricsScrollView: some View {
+        Group {
+            if lyricsManager.isLoading && lyricsManager.lines.isEmpty && lyricsManager.rawPlainText.isEmpty {
+                VStack(spacing: 12) {
+                    Spacer()
+                    ProgressView()
+                        .scaleEffect(1.2)
+                    Text("Fetching lyrics…")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundColor(.white.opacity(0.5))
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !lyricsManager.lines.isEmpty {
+                syncedLyricsScrollView
+            } else if !lyricsManager.rawPlainText.isEmpty {
+                plainLyricsScrollView
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("No lyrics available for this song.")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(.white.opacity(0.45))
+                }
+                .padding(.top, 40)
+            }
+        }
+    }
+
+    private var syncedLyricsScrollView: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
-                    if lyricsManager.lines.isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text("No synchronized lyrics available for this song.")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundColor(.white.opacity(0.45))
-                        }
-                        .padding(.top, 40)
-                    } else {
-                        ForEach(Array(lyricsManager.lines.enumerated()), id: \.element.id) { index, line in
-                            let isActive = (lyricsManager.activeLineIndex == index)
-                            Text(line.text)
-                                .font(.system(size: isActive ? 24 : 19, weight: isActive ? .bold : .medium, design: .rounded))
-                                .foregroundColor(isActive ? .white : .white.opacity(0.35))
-                                .blur(radius: isActive ? 0 : 0.4)
-                                .scaleEffect(isActive ? 1.02 : 0.98, anchor: .leading)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    appState.seek(to: line.startTime)
-                                }
-                                .id(index)
-                                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isActive)
-                        }
+                    ForEach(Array(lyricsManager.lines.enumerated()), id: \.element.id) { index, line in
+                        let isActive = (lyricsManager.activeLineIndex == index)
+                        Text(line.text.isEmpty ? "♪" : line.text)
+                            .font(.system(size: isActive ? 24 : 19, weight: isActive ? .bold : .medium, design: .rounded))
+                            .foregroundColor(isActive ? .white : .white.opacity(0.35))
+                            .blur(radius: isActive ? 0 : 0.4)
+                            .scaleEffect(isActive ? 1.02 : 0.98, anchor: .leading)
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                appState.seek(to: line.startTime)
+                            }
+                            .id(line.id)
+                            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isActive)
                     }
                 }
                 .padding(.vertical, 24)
             }
-            .onChange(of: lyricsManager.activeLineIndex) { newIndex in
-                guard let idx = newIndex, idx >= 0 else { return }
+            .onChangeCompat(of: lyricsManager.activeLineIndex) { _, newIndex in
+                guard let idx = newIndex, idx >= 0, idx < lyricsManager.lines.count else { return }
+                let lineId = lyricsManager.lines[idx].id
                 withAnimation(.spring(response: 0.45, dampingFraction: 0.82)) {
-                    proxy.scrollTo(idx, anchor: .center)
+                    proxy.scrollTo(lineId, anchor: .center)
                 }
             }
+        }
+    }
+
+    private var plainLyricsScrollView: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Text("PLAIN LYRICS")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.45))
+                        .tracking(1.5)
+                    Spacer()
+                }
+                .padding(.bottom, 4)
+
+                Text(lyricsManager.rawPlainText)
+                    .font(.system(size: 17, weight: .regular, design: .rounded))
+                    .foregroundColor(.white.opacity(0.85))
+                    .lineSpacing(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 24)
+            .padding(.trailing, 16)
         }
     }
 

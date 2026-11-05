@@ -24,6 +24,7 @@ public struct QuickSearchModalView: View {
     @State private var suggestions: [String] = []
     @State private var selectedIndex: Int = 0
     @FocusState private var isFieldFocused: Bool
+    @State private var keyMonitor: Any? = nil
 
     private let crimson = Color(red: 1.0, green: 0.16, blue: 0.28)
     private let crimsonGradient = LinearGradient(
@@ -100,6 +101,10 @@ public struct QuickSearchModalView: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 isFieldFocused = true
             }
+            installKeyMonitor()
+        }
+        .onDisappear {
+            removeKeyMonitor()
         }
     }
 
@@ -115,7 +120,7 @@ public struct QuickSearchModalView: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundColor(.primary)
                 .focused($isFieldFocused)
-                .onChange(of: queryText) { newQuery in
+                .onChangeCompat(of: queryText) { _, newQuery in
                     handleQueryChange(newQuery)
                 }
                 .onSubmit {
@@ -360,34 +365,43 @@ public struct QuickSearchModalView: View {
 
     // MARK: - Suggestions List
     private var suggestionsListView: some View {
-        ScrollView {
-            LazyVStack(spacing: 4) {
-                // Top result play row
-                resultRow(
-                    title: queryText,
-                    subtitle: "Play top match on YouTube Music",
-                    icon: "play.circle.fill",
-                    query: queryText,
-                    isSelected: selectedIndex == 0,
-                    index: 0
-                )
-
-                ForEach(Array(suggestions.enumerated()), id: \.offset) { index, item in
-                    let rowIdx = index + 1
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(spacing: 4) {
+                    // Top result play row
                     resultRow(
-                        title: item,
-                        subtitle: "Search & Play",
-                        icon: "music.note",
-                        query: item,
-                        isSelected: selectedIndex == rowIdx,
-                        index: rowIdx
+                        title: queryText,
+                        subtitle: "Play top match on YouTube Music",
+                        icon: "play.circle.fill",
+                        query: queryText,
+                        isSelected: selectedIndex == 0,
+                        index: 0
                     )
+                    .id(0)
+
+                    ForEach(Array(suggestions.enumerated()), id: \.offset) { index, item in
+                        let rowIdx = index + 1
+                        resultRow(
+                            title: item,
+                            subtitle: "Search & Play",
+                            icon: "music.note",
+                            query: item,
+                            isSelected: selectedIndex == rowIdx,
+                            index: rowIdx
+                        )
+                        .id(rowIdx)
+                    }
+                }
+                .padding(.vertical, 10)
+                .padding(.horizontal, 10)
+            }
+            .frame(maxHeight: 280)
+            .onChangeCompat(of: selectedIndex) { _, newIndex in
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    proxy.scrollTo(newIndex, anchor: .center)
                 }
             }
-            .padding(.vertical, 10)
-            .padding(.horizontal, 10)
         }
-        .frame(maxHeight: 280)
     }
 
     private func resultRow(title: String, subtitle: String, icon: String, query: String, isSelected: Bool, index: Int) -> some View {
@@ -530,5 +544,40 @@ public struct QuickSearchModalView: View {
         searchManager.addRecentSearch(targetQuery)
         appState.searchAndPlay(query: targetQuery)
         appState.hideQuickSearch()
+    }
+
+    // MARK: - Keyboard Navigation
+    private func installKeyMonitor() {
+        removeKeyMonitor()
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard appState.isQuickSearchPresented else { return event }
+
+            let trimmed = queryText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return event }
+
+            let totalItems = 1 + suggestions.count
+            guard totalItems > 0 else { return event }
+
+            switch event.keyCode {
+            case 125: // Down Arrow
+                selectedIndex = min(selectedIndex + 1, totalItems - 1)
+                return nil // Handled: suppress TextField cursor repositioning
+            case 126: // Up Arrow
+                selectedIndex = max(selectedIndex - 1, 0)
+                return nil // Handled: suppress TextField cursor repositioning
+            case 36, 76: // Return / Keypad Enter
+                commitSearch()
+                return nil // Handled: play selected suggestion
+            default:
+                return event
+            }
+        }
+    }
+
+    private func removeKeyMonitor() {
+        if let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyMonitor = nil
+        }
     }
 }

@@ -4,6 +4,7 @@ import AppKit
 public struct AppleMusicTopBarView: View {
     @ObservedObject var appState: AppState
     @ObservedObject private var colorExtractor = ColorExtractor.shared
+    @ObservedObject private var islandController = DynamicIslandWindowController.shared
 
     @State private var volume: Double = 1.0
     @State private var isScrubbing: Bool = false
@@ -309,10 +310,10 @@ public struct AppleMusicTopBarView: View {
             .help("Apple Music MiniPlayer (⌥⌘M / ⇧⌘M)")
 
             // Dynamic Island Toggle Button
-            Button(action: { DynamicIslandWindowController.shared.toggle() }) {
+            Button(action: { islandController.toggle() }) {
                 Image(systemName: "capsule.portrait.fill")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(DynamicIslandWindowController.shared.isVisible ? crimson : .secondary)
+                    .foregroundColor(islandController.isVisible ? crimson : .secondary)
                     .padding(5)
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.07)))
             }

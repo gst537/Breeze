@@ -115,6 +115,10 @@ public struct MainWindowView: View {
                 Button("") {
                     if appState.isExtendedPlayerPresented {
                         appState.toggleExtendedPlayer()
+                    } else if appState.isFullscreenStagePresented {
+                        appState.toggleFullscreenStage()
+                    } else if appState.isLyricsDrawerPresented {
+                        appState.toggleLyricsDrawer()
                     }
                 }
                 .keyboardShortcut(.escape, modifiers: [])

@@ -7,8 +7,24 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
 
     @Published public var currentTrack: TrackState = .empty {
         didSet {
+            // System Now Playing & Notifications
             NowPlayingManager.shared.update(with: currentTrack)
             NotificationManager.shared.notifyTrackChange(track: currentTrack)
+
+            // Centrally advance synchronized lyrics progression
+            LyricsManager.shared.updateCurrentTime(currentTrack.currentTime)
+
+            // Track identity change: fetch lyrics and extract dynamic palette
+            if currentTrack.title != oldValue.title || currentTrack.artist != oldValue.artist {
+                LyricsManager.shared.fetchLyrics(for: currentTrack)
+                if !currentTrack.artworkUrl.isEmpty {
+                    ColorExtractor.shared.extractPalette(from: currentTrack.artworkUrl)
+                } else {
+                    ColorExtractor.shared.resetToDefault()
+                }
+            } else if currentTrack.artworkUrl != oldValue.artworkUrl && !currentTrack.artworkUrl.isEmpty {
+                ColorExtractor.shared.extractPalette(from: currentTrack.artworkUrl)
+            }
         }
     }
     @Published public var connectionCount: Int = 1 // Built-in player is always connected
@@ -223,3 +239,33 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
         // Kept for external Safari connections if active
     }
 }
+
+// MARK: - Cross-Platform SwiftUI View Extensions
+extension View {
+    @ViewBuilder
+    public func onChangeCompat<V: Equatable>(of value: V, _ action: @escaping (_ oldValue: V, _ newValue: V) -> Void) -> some View {
+        if #available(macOS 14.0, *) {
+            self.onChange(of: value) { oldValue, newValue in
+                action(oldValue, newValue)
+            }
+        } else {
+            self.onChange(of: value) { newValue in
+                action(newValue, newValue)
+            }
+        }
+    }
+
+    @ViewBuilder
+    public func onChangeCompat<V: Equatable>(of value: V, _ action: @escaping (_ newValue: V) -> Void) -> some View {
+        if #available(macOS 14.0, *) {
+            self.onChange(of: value) { _, newValue in
+                action(newValue)
+            }
+        } else {
+            self.onChange(of: value) { newValue in
+                action(newValue)
+            }
+        }
+    }
+}
+
