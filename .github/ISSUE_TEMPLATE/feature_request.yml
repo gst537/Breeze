@@ -1,0 +1,27 @@
+name: Feature Request
+description: Propose an idea or quality-of-life enhancement for Breeze
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We love thoughtful ideas! Keep in mind our design ethos: quiet luxury, native macOS craftsmanship, and zero AI clutter.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Is your feature related to a problem?
+      description: A clear and concise description of the limitation or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution / Experience
+      description: Describe how you envision this feature looking and behaving.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any other apps or solutions you've evaluated.

@@ -1,39 +1,78 @@
-# YouTube Music Native (macOS Menu Bar Companion)
+# Breeze
+> A high-performance native macOS YouTube Music client with real-time 3D Spatial Audio and lossless-grade sound.
 
-A lightweight native macOS Menu Bar companion and Safari Web Extension for YouTube Music.
+```bash
+curl -fsSL https://raw.githubusercontent.com/gst537/YT_music/main/Scripts/install_app.sh | bash
+```
+![Breeze Demo](assets/demo.gif)
 
-## Features
-- **Native SwiftUI Menu Bar Interface**: Notch-adaptive status bar item with a frosted glass (`.ultraThinMaterial`) popover showing live album artwork, song title, artist, interactive scrubbing timeline, and volume controls.
-- **Sub-10ms Two-Way Sync**: Native `NWListener` WebSocket server on `127.0.0.1:49152` synchronizes playback state, timing, and commands directly with Safari / Safari Web Apps without App Group friction.
-- **System-Wide Carbon Hotkeys**: Control playback from any app without accessibility permissions:
-  - `⌥ ⌘ Space`: Play / Pause
-  - `⌥ ⌘ →`: Next Track
-  - `⌥ ⌘ ←`: Previous Track
-  - `⌥ ⌘ ↑`: Volume Up (+5%)
-  - `⌥ ⌘ ↓`: Volume Down (-5%)
-- **Safari Web App ("Add to Dock") Integration**: Enjoy YouTube Music with hardware acceleration, native battery efficiency, Passkey/Google SSO support, and ad-banner suppression.
+[![CI](https://github.com/gst537/YT_music/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/YT_music/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-macOS%2015%2B-black?logo=apple)](https://apple.com/macos)
+[![Architecture](https://img.shields.io/badge/Architecture-Universal%20(Apple%20Silicon%20%2B%20Intel)-darkgreen)]()
 
 ---
 
-## Getting Started
+## ✨ Features
 
-### 1. Build & Run
-Open the project in Xcode:
+- **🎧 Real-Time Spatial 3D Audio**: Dolby Atmos-style virtual surround sound with Blumlein binaural crossfeed (ITD ~250µs) and stereo soundstage expansion. Anchors centered vocals while projecting instruments into a wide, 3D acoustic room.
+- **✨ Hi-Fi Harmonic Enhancer**: Dedicated CoreAudio DSP exciter that restores high-frequency "air" (>12 kHz) and deep analog punch (<80 Hz) compressed by lossy 256k streaming codecs.
+- **🎛️ 10-Band Graphic Equalizer**: Built-in audiophile presets (`Balanced Studio 3D`, `Acoustic`, `Bass Booster`, `Vocal Clarity`, `Electronic`, `Rock`, `Classical`, `Flat`) with interactive dB sliders.
+- **💎 Apple Music-Inspired Liquid Glass UI**: Frosted glass floating player bar, subtle hairline borders, and fluid 120Hz ProMotion transitions with zero bloated AI clutter.
+- **⚡ Native Battery & Memory Efficiency**: Runs natively via WebKit process isolation and CoreAudio HAL tapping without heavyweight Chromium/Electron overhead.
+- **⌨️ System-Wide Media & AppleScript Controls**: Fast macOS keyboard shortcuts, menu bar mini controls, and full AppleScript / Shortcuts automations.
+
+---
+
+## 🚀 Quick Install
+
+### One-Command Automated Install
+Run the installer directly in your terminal to build, package, sign, and install `Breeze.app` into `/Applications`:
 ```bash
-open YouTubeMusicNative.xcodeproj
+curl -fsSL https://raw.githubusercontent.com/gst537/YT_music/main/Scripts/install_app.sh | bash
 ```
-Select the **YouTubeMusicNative** scheme and click **Run** (or `Cmd + R`). The app will appear in your macOS status bar.
 
-### 2. Enable the Safari Extension
-1. Open **Safari** -> **Settings** -> **Advanced**.
-2. Ensure **Show features for web developers** is checked.
-3. In the Safari menu bar, open **Develop** -> check **Allow Unsigned Extensions** (enter your Mac password if prompted).
-4. Go to **Safari** -> **Settings** -> **Extensions** -> enable **YouTube Music Companion**.
+### Build from Source
+```bash
+git clone https://github.com/gst537/YT_music.git
+cd YT_music
+./Scripts/install_app.sh
+```
 
-### 3. Add to Dock (Standalone Web App)
-1. In Safari, navigate to [music.youtube.com](https://music.youtube.com).
-2. Click **File** -> **Add to Dock...**.
-3. Launch the new **YouTube Music** dock icon.
-4. (macOS Sonoma / Sequoia): In the YouTube Music Web App settings, ensure extensions are toggled on.
-5. Start playing any song — your native Menu Bar companion will instantly populate with album artwork, live scrubber, and controls!
+---
 
+## 🎚️ Audio Studio Architecture
+
+Breeze routes audio through a low-latency HAL duplex audio engine (`EqualizerAudioEngine.swift`):
+1. **WebKit Process Tap**: Taps audio directly from the isolated WebKit GPU playback process via CoreAudio's `CATap`.
+2. **DSP Processing Pipeline**:
+   - **Cascaded Biquad Filtering**: 6 to 10 second-order IIR biquad sections.
+   - **Mid-Side Matrix**: Decomposes stereo into $M = \frac{L + R}{2}$ and $S = \frac{L - R}{2}$ for spatial soundstage expansion.
+   - **Binaural Head-Shadow Crossfeed**: Subtle opposite-channel bleed with high-frequency attenuation to eliminate headphone fatigue.
+   - **Stereo-Linked Limiter**: Envelope-follower peak limiter preventing digital clipping while preserving dynamic range.
+
+---
+
+## ⌨️ Global Shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Space` | Play / Pause |
+| `⌘ →` | Next Track |
+| `⌘ ←` | Previous Track |
+| `⌘ ↑` | Volume Up (+5%) |
+| `⌘ ↓` | Volume Down (-5%) |
+| `⌘ L` | Toggle Live Lyrics |
+| `⌘ K` | Toggle Playback Queue |
+
+---
+
+## 🤝 Contributing
+
+Contributions, bug reports, and suggestions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local development guides and our **24-hour issue response commitment**.
+
+---
+
+## 📄 License
+
+Breeze is licensed under the [MIT License](LICENSE).
