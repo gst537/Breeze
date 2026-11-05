@@ -4,15 +4,15 @@
 import PackageDescription
 
 let package = Package(
-    name: "Kaset",
+    name: "Breeze",
     defaultLocalization: "en",
     platforms: [
         .macOS("15.4"),
     ],
     products: [
         .executable(
-            name: "Kaset",
-            targets: ["Kaset"]
+            name: "Breeze",
+            targets: ["Breeze"]
         ),
         .executable(
             name: "api-explorer",
@@ -23,13 +23,13 @@ let package = Package(
     targets: [
         // Main app executable
         .executableTarget(
-            name: "Kaset",
+            name: "Breeze",
             dependencies: [
                 "YouTubeAskCore",
             ],
             exclude: [
                 "Resources/AppIcon.icon",
-                "Resources/kaset.icns",
+                "Resources/breeze.icns",
                 // The checked-in .lproj files are the SwiftPM/Xcode 26 runtime
                 // resources. build-app.sh compiles the source catalog for the
                 // packaged app to avoid duplicate .strings outputs in SwiftPM.
@@ -58,7 +58,7 @@ let package = Package(
                 .process("Resources/uk.lproj"),
                 .process("Resources/zh-Hans.lproj"),
                 .process("Resources/zh-Hant.lproj"),
-                .process("Resources/Kaset.sdef"),
+                .process("Resources/Breeze.sdef"),
                 .copy("Extensions"),
             ],
             swiftSettings: [
@@ -100,8 +100,8 @@ let package = Package(
         ),
         // Unit tests
         .testTarget(
-            name: "KasetTests",
-            dependencies: ["Kaset"],
+            name: "BreezeTests",
+            dependencies: ["Breeze"],
             // Tests for Apple-Intelligence-powered features are excluded
             // because the underlying APIs are macOS 26+ only and Swift
             // Testing's `@Test` / `@Suite` macros do not compose with

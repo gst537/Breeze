@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE dictionary SYSTEM "file://localhost/System/Library/DTDs/sdef.dtd">
+<dictionary title="Breeze Terminology">
+
+    <!-- Standard Suite -->
+    <suite name="Standard Suite" code="????" description="Common classes and commands for all applications.">
+
+        <command name="quit" code="aevtquit" description="Quit the application.">
+            <cocoa class="NSQuitCommand"/>
+        </command>
+
+        <class name="application" code="capp" description="Breeze's top-level scripting object.">
+            <cocoa class="NSApplication"/>
+            <responds-to command="quit">
+                <cocoa method="terminate:"/>
+            </responds-to>
+        </class>
+
+    </suite>
+
+    <!-- Breeze Suite -->
+    <suite name="Breeze Suite" code="Brez" description="Commands and classes for controlling Breeze.">
+
+        <!-- Playback Commands -->
+        <command name="play" code="Brezplay" description="Start or resume playback.">
+            <cocoa class="BreezePlayCommand"/>
+        </command>
+
+        <command name="play video" code="Brezpvid" description="Play a video by its YouTube video ID.">
+            <cocoa class="BreezePlayVideoCommand"/>
+            <direct-parameter type="text" description="The YouTube video ID to play."/>
+        </command>
+
+        <command name="pause" code="Brezpaus" description="Pause playback.">
+            <cocoa class="BreezePauseCommand"/>
+        </command>
+
+        <command name="playpause" code="Breztogg" description="Toggle play/pause state.">
+            <cocoa class="BreezePlayPauseCommand"/>
+        </command>
+
+        <command name="next track" code="Breznext" description="Skip to the next track.">
+            <cocoa class="BreezeNextTrackCommand"/>
+        </command>
+
+        <command name="previous track" code="Brezprev" description="Go to the previous track.">
+            <cocoa class="BreezePreviousTrackCommand"/>
+        </command>
+
+        <command name="set volume" code="Brezvolu" description="Set the playback volume.">
+            <cocoa class="BreezeSetVolumeCommand"/>
+            <direct-parameter type="integer" description="Volume level (0-100)."/>
+        </command>
+
+        <command name="toggle shuffle" code="Brezshuf" description="Toggle shuffle on or off (binary; does not enable Smart Shuffle).">
+            <cocoa class="BreezeToggleShuffleCommand"/>
+        </command>
+
+        <command name="cycle repeat" code="Brezrepe" description="Cycle through repeat modes (off, all, one).">
+            <cocoa class="BreezeCycleRepeatCommand"/>
+        </command>
+
+        <command name="toggle mute" code="Brezmute" description="Toggle mute state.">
+            <cocoa class="BreezeToggleMuteCommand"/>
+        </command>
+
+        <command name="get player info" code="Brezinfo" description="Get current player state as JSON.">
+            <cocoa class="BreezeGetPlayerInfoCommand"/>
+            <result type="text" description="JSON string with player state."/>
+        </command>
+
+        <command name="like track" code="Brezlike" description="Like or unlike the current track.">
+            <cocoa class="BreezeLikeTrackCommand"/>
+        </command>
+
+        <command name="dislike track" code="Brezdslk" description="Dislike or undislike the current track.">
+            <cocoa class="BreezeDislikeTrackCommand"/>
+        </command>
+
+        <command name="get play queue" code="Brezgque" description="Get the current playing queue as JSON.">
+            <cocoa class="BreezeGetPlayQueueCommand"/>
+            <result type="text" description="JSON string with the current playing queue."/>
+        </command>
+
+        <command name="play track at index" code="Brezplix" description="Play a specific track from the queue by its index.">
+            <cocoa class="BreezePlayTrackAtIndexCommand"/>
+            <direct-parameter type="integer" description="The 1-based index of the track in the queue to play."/>
+        </command>
+
+        <!-- Queue Commands -->
+        <command name="play videos" code="Brezpvds" description="Replace the queue with videos by their YouTube video IDs and start playback.">
+            <cocoa class="BreezePlayVideosCommand"/>
+            <direct-parameter description="The YouTube video IDs to queue, in order.">
+                <type type="text" list="yes"/>
+            </direct-parameter>
+            <parameter name="starting at" code="Ksta" type="integer" optional="yes" description="The 1-based index of the video to start with (default 1).">
+                <cocoa key="startingAt"/>
+            </parameter>
+        </command>
+
+        <command name="add to queue" code="Brezaddq" description="Add videos by their YouTube video IDs to the queue without interrupting playback.">
+            <cocoa class="BreezeAddToQueueCommand"/>
+            <direct-parameter description="The YouTube video IDs to add, in order.">
+                <type type="text" list="yes"/>
+            </direct-parameter>
+            <parameter name="next" code="Knxt" type="boolean" optional="yes" description="Insert after the current track instead of at the end of the queue (default false).">
+                <cocoa key="next"/>
+            </parameter>
+        </command>
+
+        <command name="remove from queue" code="Brezremq" description="Remove every occurrence of a video from the queue by its YouTube video ID, except the one that is playing.">
+            <cocoa class="BreezeRemoveFromQueueCommand"/>
+            <direct-parameter type="text" description="The YouTube video ID to remove, or the audioVideoId reported by get play queue."/>
+        </command>
+
+    </suite>
+
+</dictionary>

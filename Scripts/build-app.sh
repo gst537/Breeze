@@ -13,9 +13,9 @@ source "$ROOT/version.env"
 CONF=${1:-release}
 SIGNING_MODE=${KASET_SIGNING:-dev}
 SKIP_MAIN_ASSETS=${KASET_SKIP_MAIN_ASSETS:-0}
-APP_NAME="Kaset"
-APP_DISPLAY_NAME="YT Music"
-RELEASE_BUNDLE_ID="com.ytmusic.desktop"
+APP_NAME="Breeze"
+APP_DISPLAY_NAME="Breeze"
+RELEASE_BUNDLE_ID="com.breeze.music"
 # Debug bundles get their own sandbox container, so they never share the release
 # app's WebKit cookie jar, saved sign-in data, or preferences.
 if [[ "$(printf '%s' "$CONF" | tr '[:upper:]' '[:lower:]')" == "debug" ]]; then
@@ -38,7 +38,7 @@ APP_INTENTS_SWIFT_FLAGS=(
   -Xswiftc -Xfrontend -Xswiftc -const-gather-protocols-file
   -Xswiftc -Xfrontend -Xswiftc "$APP_INTENTS_PROTOCOLS"
 )
-APP_SHORTCUTS_CATALOG="$ROOT/Sources/Kaset/Resources/AppShortcuts.xcstrings"
+APP_SHORTCUTS_CATALOG="$ROOT/Sources/Breeze/Resources/AppShortcuts.xcstrings"
 
 # Build for host architecture by default; allow overriding via ARCHES (e.g., "arm64 x86_64" for universal).
 ARCH_LIST=( ${ARCHES:-} )
@@ -270,7 +270,7 @@ for key in sorted(set(catalog) - set(shortcuts)):
     errors.append(f"stale catalog entry: {key}")
 
 if errors:
-    print("ERROR: AppShortcuts.xcstrings is out of sync with KasetShortcuts:", file=sys.stderr)
+    print("ERROR: AppShortcuts.xcstrings is out of sync with BreezeShortcuts:", file=sys.stderr)
     for error in errors:
         print(f"  {error}", file=sys.stderr)
     sys.exit(1)
@@ -425,10 +425,10 @@ echo -n "APPL????" > "$APP_BUNDLE/Contents/PkgInfo"
 
 # ── AppleScript definition ───────────────────────────────────────────────────
 
-SDEF_PATH="$ROOT/Sources/Kaset/Resources/Kaset.sdef"
+SDEF_PATH="$ROOT/Sources/Breeze/Resources/Breeze.sdef"
 if [[ -f "$SDEF_PATH" ]]; then
   echo "📜 Copying AppleScript definition..."
-  cp "$SDEF_PATH" "$APP_BUNDLE/Contents/Resources/Kaset.sdef"
+  cp "$SDEF_PATH" "$APP_BUNDLE/Contents/Resources/Breeze.sdef"
 fi
 
 # ── App Intents (Shortcuts, Siri, Spotlight) ─────────────────────────────────
@@ -448,8 +448,8 @@ xcrun xcstringstool compile "$APP_SHORTCUTS_CATALOG" \
 # The top-level Assets.car also needs AccentColor because Info.plist references
 # NSAccentColorName from the main bundle.
 
-ICON_SOURCE="$ROOT/Sources/Kaset/Resources/AppIcon.icon"
-APP_ASSET_CATALOG="$ROOT/Sources/Kaset/Resources/Assets.xcassets"
+ICON_SOURCE="$ROOT/Sources/Breeze/Resources/AppIcon.icon"
+APP_ASSET_CATALOG="$ROOT/Sources/Breeze/Resources/Assets.xcassets"
 
 # Copy the .icon bundle into the app for Liquid Glass dark/light switching
 if [[ -d "$ICON_SOURCE" ]]; then
@@ -543,7 +543,7 @@ if [[ ${#SWIFTPM_BUNDLES[@]} -gt 0 ]]; then
     fi
   done
 
-  SOURCE_LOCALIZATION_CATALOG="$ROOT/Sources/Kaset/Resources/Localizable.xcstrings"
+  SOURCE_LOCALIZATION_CATALOG="$ROOT/Sources/Breeze/Resources/Localizable.xcstrings"
   if [[ -f "$SOURCE_LOCALIZATION_CATALOG" ]]; then
     echo "  → Compiling app localization catalog: $(basename "$SOURCE_LOCALIZATION_CATALOG")"
     xcrun xcstringstool compile "$SOURCE_LOCALIZATION_CATALOG" \
@@ -660,18 +660,18 @@ ${APP_LOCALIZATIONS_PLIST}
     <key>NSAppleScriptEnabled</key>
     <true/>
     <key>OSAScriptingDefinition</key>
-    <string>Kaset.sdef</string>
+    <string>Breeze.sdef</string>
 
     <!-- Core Audio process tap (Equalizer) - macOS 14.2+ TCC requires these -->
     <key>NSAudioCaptureUsageDescription</key>
-    <string>Kaset processes its own music output through a built-in equalizer. This permission only covers Kaset's own playback — no other app's audio is captured.</string>
+    <string>Breeze processes its own music output through a built-in equalizer. This permission only covers Breeze's own playback — no other app's audio is captured.</string>
     <key>NSScreenCaptureUsageDescription</key>
-    <string>Kaset taps its own audio output (not the screen) so the built-in equalizer can apply effects to your music. No screen content is recorded.</string>
+    <string>Breeze taps its own audio output (not the screen) so the built-in equalizer can apply effects to your music. No screen content is recorded.</string>
 
     <!-- Build Metadata -->
-    <key>KasetBuildTimestamp</key>
+    <key>BreezeBuildTimestamp</key>
     <string>${BUILD_TIMESTAMP}</string>
-    <key>KasetGitCommit</key>
+    <key>BreezeGitCommit</key>
     <string>${GIT_COMMIT}</string>
 </dict>
 </plist>
@@ -760,13 +760,8 @@ if [[ -d "$SPARKLE" ]]; then
   resign "$SPARKLE"
 fi
 
-if [[ -f "$ROOT/Kaset.entitlements" ]]; then
-  ENTITLEMENTS="$ROOT/Kaset.entitlements"
-  if [[ "$BUNDLE_ID" != "$RELEASE_BUNDLE_ID" ]]; then
-    # Sparkle's installer services are named after the bundle identifier.
-    ENTITLEMENTS="$BUILD_DIR/Kaset.entitlements"
-    sed "s/${RELEASE_BUNDLE_ID//./\\.}-sp/${BUNDLE_ID}-sp/g" "$ROOT/Kaset.entitlements" > "$ENTITLEMENTS"
-  fi
+if [[ -f "$ROOT/Breeze.entitlements" ]]; then
+  ENTITLEMENTS="$ROOT/Breeze.entitlements"
   codesign "${CODESIGN_ARGS[@]}" --entitlements "$ENTITLEMENTS" "$APP_BUNDLE"
 else
   codesign "${CODESIGN_ARGS[@]}" "$APP_BUNDLE"
