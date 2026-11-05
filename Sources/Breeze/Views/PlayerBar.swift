@@ -473,10 +473,10 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
                     .foregroundStyle(self.shuffleTint)
                     .overlay(alignment: .topTrailing) {
                         if self.playerService.shuffleMode == .smart {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 8, weight: .bold))
-                                .foregroundStyle(Self.brandAccent)
-                                .offset(x: 5, y: -5)
+                            Circle()
+                                .fill(Self.brandAccent)
+                                .frame(width: 4, height: 4)
+                                .offset(x: 4, y: -4)
                         }
                     }
                     .opacity(self.playerService.isApplyingSmartShuffle ? 0.5 : 1)

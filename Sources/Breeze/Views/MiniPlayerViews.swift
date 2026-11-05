@@ -739,7 +739,7 @@ struct MiniPlayerWindow: View {
                                         .font(.system(size: 9, weight: index == self.playerService.activePlaybackQueueIndex ? .semibold : .regular))
                                         .lineLimit(1)
                                     if entry.source == .suggested {
-                                        Image(systemName: "sparkles")
+                                        Image(systemName: "dot.radiowaves.up.forward")
                                             .font(.system(size: 8, weight: .semibold))
                                             .foregroundStyle(PackageResourceLookup.brandAccent)
                                             .accessibilityLabel(Text(String(localized: "Suggested")))

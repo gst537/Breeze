@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - BreezeSpotlightHeroView
 
-/// Bespoke Spotlight Hero Banner for Breeze Home.
-/// Welcomes the listener with time-aware greetings and seamless mood navigation.
+/// Quiet luxury hero banner for Breeze Home.
+/// Presents a calm, deliberate musical atmosphere with instant flow navigation.
 struct BreezeSpotlightHeroView: View {
     let client: any YTMusicClientProtocol
     @Environment(AuthService.self) private var authService
@@ -13,70 +13,31 @@ struct BreezeSpotlightHeroView: View {
     private let cyanAccent = Color(red: 0.0, green: 0.824, blue: 1.0)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Top badge & greeting
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(self.cyanAccent)
-                            .frame(width: 7, height: 7)
-                            .shadow(color: self.cyanAccent.opacity(0.8), radius: 4)
+        VStack(alignment: .leading, spacing: 14) {
+            // Calm headline & subtitle
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your Flow")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(self.cyanAccent.opacity(0.85))
 
-                        Text("BREEZE SPOTLIGHT")
-                            .font(.system(size: 11, weight: .bold))
-                            .tracking(2.0)
-                            .foregroundStyle(self.cyanAccent)
-                    }
-
-                    Text(self.greetingText)
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.white, .white.opacity(0.85)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                }
-
-                Spacer()
+                Text(self.greetingText)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
             }
 
-            // Integrated Floating Breeze Flow Capsule Bar
+            // Integrated Quiet Flow Selector
             BreezeFlowBar(client: self.client)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 18)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
         .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.06, green: 0.08, blue: 0.12).opacity(0.80),
-                            Color(red: 0.02, green: 0.02, blue: 0.03).opacity(0.95),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(white: 0.06).opacity(0.92))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(
-                    LinearGradient(
-                        colors: [
-                            self.cyanAccent.opacity(0.35),
-                            Color.white.opacity(0.12),
-                            Color.clear,
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 0.5
-                )
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .stroke(Color.white.opacity(0.08), lineWidth: 0.5)
         )
-        .shadow(color: Color.black.opacity(0.4), radius: 16, x: 0, y: 8)
     }
 
     private var greetingText: String {
@@ -86,13 +47,13 @@ struct BreezeSpotlightHeroView: View {
         case 5..<12: timeGreeting = "Good morning"
         case 12..<17: timeGreeting = "Good afternoon"
         case 17..<22: timeGreeting = "Good evening"
-        default: timeGreeting = "Late night vibes"
+        default: timeGreeting = "Late night listening"
         }
 
         if let accountName = self.accountService?.currentAccount?.name, !accountName.isEmpty {
             let firstName = accountName.components(separatedBy: " ").first ?? accountName
             return "\(timeGreeting), \(firstName)"
         }
-        return "\(timeGreeting), Welcome to Breeze"
+        return "\(timeGreeting)"
     }
 }

@@ -6,7 +6,6 @@ import SwiftUI
 struct QueueView: View {
     @Environment(PlayerService.self) private var playerService
     @Environment(AuthService.self) private var authService
-    @Environment(\.showCommandBar) private var showCommandBar
 
     /// Namespace for glass effect morphing.
     @Namespace private var queueNamespace
@@ -223,15 +222,15 @@ private struct QueueRowView: View {
         if self.isCurrentTrack {
             Image(systemName: "waveform")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(self.playerService.isPlaying ? AnyShapeStyle(.red) : AnyShapeStyle(.tertiary))
+                .foregroundStyle(self.playerService.isPlaying ? AnyShapeStyle(PackageResourceLookup.brandAccent) : AnyShapeStyle(.tertiary))
                 .symbolEffect(
                     .variableColor.iterative,
                     options: .repeating,
                     isActive: self.playerService.isPlaying
                 )
         } else if self.isSuggested {
-            Image(systemName: "sparkles")
-                .font(.system(size: 12, weight: .semibold))
+            Image(systemName: "dot.radiowaves.up.forward")
+                .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(PackageResourceLookup.brandAccent)
                 .accessibilityLabel(Text(String(localized: "Suggested")))
         } else {
@@ -243,9 +242,9 @@ private struct QueueRowView: View {
 
     private var backgroundColor: Color {
         if self.isCurrentTrack {
-            return Color.red.opacity(0.1)
+            return PackageResourceLookup.brandAccent.opacity(0.12)
         } else if self.isHovering {
-            return Color.primary.opacity(0.05)
+            return Color.white.opacity(0.06)
         }
         return .clear
     }

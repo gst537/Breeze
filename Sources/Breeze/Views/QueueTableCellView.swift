@@ -69,7 +69,7 @@ class QueueTableCellView: NSView {
         self.indicatorContainer.addSubview(self.indicatorLabel)
 
         self.suggestedIndicator.image = NSImage(
-            systemSymbolName: "sparkles",
+            systemSymbolName: "dot.radiowaves.up.forward",
             accessibilityDescription: String(localized: "Suggested")
         )
         self.suggestedIndicator.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 11, weight: .semibold)

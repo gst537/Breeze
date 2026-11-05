@@ -193,7 +193,7 @@ struct QueueListControllerRepresentable: NSViewControllerRepresentable {
             column.width = 350 // Matches container width minus scroll bar space
             tableView.addTableColumn(column)
 
-            let dragType = NSPasteboard.PasteboardType("com.kaset.queueitem")
+            let dragType = NSPasteboard.PasteboardType("com.breeze.queueitem")
             tableView.registerForDraggedTypes([dragType, .string])
             tableView.verticalMotionCanBeginDrag = true
             tableView.draggingDestinationFeedbackStyle = .gap // Show gap where item will be dropped
@@ -235,7 +235,7 @@ struct QueueListControllerRepresentable: NSViewControllerRepresentable {
         var pendingEntries: [QueueEntry]?
         var pendingCurrentIndex: Int?
         var pendingIsPlaying: Bool?
-        private let dragType = NSPasteboard.PasteboardType("com.kaset.queueitem")
+        private let dragType = NSPasteboard.PasteboardType("com.breeze.queueitem")
 
         init(entries: [QueueEntry], currentIndex: Int, isPlaying: Bool, favoritesManager: FavoritesManager,
              likeStatusManager: SongLikeStatusManager,

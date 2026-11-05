@@ -17,7 +17,7 @@ enum BreezeMood: String, CaseIterable, Identifiable {
         case .focus: "target"
         case .energy: "bolt.fill"
         case .nightDrive: "moon.stars.fill"
-        case .discovery: "sparkles"
+        case .discovery: "binoculars.fill"
         }
     }
 
@@ -49,12 +49,12 @@ struct BreezeFlowBar: View {
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 5) {
-                Image(systemName: "waveform.and.sparkles")
-                    .font(.system(size: 11, weight: .bold))
+                Image(systemName: "waveform")
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(self.cyanAccent)
                 Text("FLOW")
                     .font(.system(size: 10, weight: .bold))
-                    .tracking(1.5)
+                    .tracking(1.0)
                     .foregroundStyle(.white.opacity(0.85))
             }
             .padding(.horizontal, 8)

@@ -22,12 +22,11 @@ struct BreezeSidebarRow: View {
     var body: some View {
         Button(action: self.action) {
             HStack(spacing: 10) {
-                // Leading glowing indicator bar for selected item
+                // Leading indicator bar for selected item
                 if self.isSelected {
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous)
                         .fill(self.cyanAccent)
                         .frame(width: 3, height: 14)
-                        .shadow(color: self.cyanAccent.opacity(0.6), radius: 4)
                         .transition(.scale.combined(with: .opacity))
                 } else {
                     Spacer()
@@ -61,26 +60,17 @@ struct BreezeSidebarRow: View {
     @ViewBuilder
     private var selectionBackground: some View {
         if self.isSelected {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            self.cyanAccent.opacity(0.22),
-                            self.cyanAccent.opacity(0.08),
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(self.cyanAccent.opacity(0.14))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .stroke(self.cyanAccent.opacity(0.38), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .stroke(self.cyanAccent.opacity(0.25), lineWidth: 0.5)
                 )
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
         } else if self.isHovered {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(Color.white.opacity(0.04))
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color.white.opacity(0.05))
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
         }

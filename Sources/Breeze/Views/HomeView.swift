@@ -128,16 +128,9 @@ struct HomeView: View {
                 self.playlistPlayAction(for: item)
             },
             header: {
-                HStack(spacing: 8) {
-                    Circle()
-                        .fill(Color(red: 0.0, green: 0.824, blue: 1.0))
-                        .frame(width: 6, height: 6)
-                        .shadow(color: Color(red: 0.0, green: 0.824, blue: 1.0).opacity(0.8), radius: 3)
-
-                    Text(section.title)
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                }
+                Text(section.title)
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.white)
             },
             contextMenu: { item, index in
                 self.contextMenuItems(for: item, in: section, at: index)

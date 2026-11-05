@@ -160,7 +160,7 @@ struct NowPlayingQueueRow: View {
                         }
 
                         if self.entry.source == .suggested {
-                            Image(systemName: "sparkles")
+                            Image(systemName: "dot.radiowaves.up.forward")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(PackageResourceLookup.brandAccent)
                                 .accessibilityLabel(String(localized: "Suggested"))
