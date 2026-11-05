@@ -69,15 +69,18 @@ public struct NativeSidebarView: View {
 
             // Search Trigger (⌘K)
             Button(action: {
-                appState.toggleQuickSearch()
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.78)) {
+                    appState.activeSection = .search
+                }
             }) {
+                let isSearchActive = catalog.activeSection == .search
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.6))
+                        .foregroundColor(isSearchActive ? Color(red: 1.0, green: 0.16, blue: 0.28) : .white.opacity(0.6))
                     Text("Search")
-                        .font(.system(size: 13, weight: .regular))
-                        .foregroundColor(.white.opacity(0.6))
+                        .font(.system(size: 13, weight: isSearchActive ? .semibold : .regular))
+                        .foregroundColor(isSearchActive ? .white : .white.opacity(0.6))
                     Spacer()
                     Text("⌘K")
                         .font(.system(size: 10, weight: .semibold, design: .monospaced))
@@ -88,7 +91,7 @@ public struct NativeSidebarView: View {
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 7)
-                .background(RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 8).fill(isSearchActive ? Color.white.opacity(0.12) : Color.white.opacity(0.06)))
             }
             .buttonStyle(.plain)
             .padding(.horizontal, 14)

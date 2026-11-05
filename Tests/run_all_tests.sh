@@ -42,6 +42,7 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/Views/FluidAuroraMeshView.swift \
   YouTubeMusicNative/Views/AppleMusicTopBarView.swift \
   YouTubeMusicNative/DynamicIsland/NotchGeometry.swift \
+  YouTubeMusicNative/DynamicIsland/NotchShape.swift \
   YouTubeMusicNative/DynamicIsland/DynamicIslandView.swift \
   YouTubeMusicNative/DynamicIsland/AtollDynamicIslandView.swift \
   YouTubeMusicNative/DynamicIsland/DynamicIslandWindowController.swift \
@@ -65,6 +66,18 @@ swiftc -parse-as-library -sdk $(xcrun --show-sdk-path) \
   YouTubeMusicNative/QuickSearch/QuickSearchWindowController.swift \
   YouTubeMusicNative/App/WebViewManager.swift \
   YouTubeMusicNative/App/AppState.swift \
+  YouTubeMusicNative/Services/CookieSyncManager.swift \
+  YouTubeMusicNative/Services/YTMusicClient.swift \
+  YouTubeMusicNative/Services/InnerTubeModels.swift \
+  YouTubeMusicNative/Services/PlayerService.swift \
+  YouTubeMusicNative/ViewModels/HomeViewModel.swift \
+  YouTubeMusicNative/ViewModels/SearchViewModel.swift \
+  YouTubeMusicNative/ViewModels/LibraryViewModel.swift \
+  YouTubeMusicNative/Views/Search/InPageSearchView.swift \
+  YouTubeMusicNative/Views/MenuBar/StatusItemView.swift \
+  YouTubeMusicNative/Views/MenuBar/PopoverPlayerView.swift \
+  YouTubeMusicNative/Views/MenuBar/MenuBarPopoverView.swift \
+  YouTubeMusicNative/Views/MenuBar/MenuBarStatusController.swift \
   Tests/EmpiricalTests/Milestone2EmpiricalTests.swift \
   -o /tmp/m2_runner
 /tmp/m2_runner
@@ -154,19 +167,26 @@ swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$
 /tmp/m12_extended_player
 
 echo ""
-echo ">>> [16/17] Running Milestone 1 Dynamic Island Adversarial Tests..."
+echo ">>> [16/18] Running Milestone 1 Dynamic Island Adversarial Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone1DynamicIslandAdversarialTests.swift -o /tmp/m1_dynamic_island_adversarial
 /tmp/m1_dynamic_island_adversarial
 
 echo ""
-echo ">>> [17/17] Running Milestone 13 Kaset Polish & Haptics Tests..."
+echo ">>> [17/18] Running Milestone 13 Kaset Polish & Haptics Tests..."
 swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
   Tests/EmpiricalTests/Milestone13KasetPolishAndHapticsTests.swift -o /tmp/m13_kaset_polish
 /tmp/m13_kaset_polish
 
 echo ""
+echo ">>> [18/18] Running Milestone 14 Comprehensive E2E Empirical Test Suite..."
+swiftc -parse-as-library -I "$DERIVED_DATA" "$DYLIB" -Xlinker -rpath -Xlinker "$RPATH" \
+  Tests/EmpiricalTests/Milestone14E2ETestSuite.swift -o /tmp/m14_e2e_tests
+/tmp/m14_e2e_tests
+
+echo ""
 echo "================================================================="
-echo "ALL TEST SUITES PASSED CLEANLY (17/17 GREEN)"
+echo "ALL TEST SUITES PASSED CLEANLY (18/18 GREEN)"
 echo "================================================================="
+
 

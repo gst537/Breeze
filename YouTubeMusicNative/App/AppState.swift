@@ -39,6 +39,11 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
     @Published public var isExtendedPlayerPresented: Bool = false
     @Published public var queueTracks: [CatalogTrack] = []
 
+    public var activeSection: NavigationSection {
+        get { CatalogService.shared.activeSection }
+        set { CatalogService.shared.selectSection(newValue) }
+    }
+
     public var isConnected: Bool {
         true
     }
@@ -195,6 +200,7 @@ public final class AppState: ObservableObject, LocalWebSocketServerDelegate {
 
     public func toggleQuickSearch() {
         showPlayerWindow()
+        CatalogService.shared.selectSection(.search)
         isQuickSearchPresented.toggle()
     }
 

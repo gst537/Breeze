@@ -117,11 +117,16 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
             .store(in: &cancellables)
     }
 
+    // MARK: - Multi-Monitor Screen Selection
+    private var preferredNotchScreen: NSScreen? {
+        NSScreen.screens.first(where: { $0.auxiliaryTopLeftArea != nil }) ?? NSScreen.main ?? NSScreen.screens.first
+    }
+
     // MARK: - Notification Handlers
     @objc private func handleScreenParametersChanged(_ notification: Notification) {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
-            guard let screen = NotchGeometry.notchScreen else { return }
+            guard let screen = self.preferredNotchScreen else { return }
             self.notchGeometry = NotchGeometry(screen: screen)
             if self.isVisible {
                 self.updatePosition(animate: false)
@@ -152,7 +157,7 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
     // MARK: - Public Window Controls
     public func show() {
         userDismissed = false
-        notchGeometry = NotchGeometry(screen: NotchGeometry.notchScreen)
+        notchGeometry = NotchGeometry(screen: preferredNotchScreen)
         if panel == nil {
             setupPanel()
         }
@@ -230,7 +235,7 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
 
     // MARK: - AppKit Panel Setup
     private func setupPanel() {
-        guard let screen = NotchGeometry.notchScreen else { return }
+        guard let screen = preferredNotchScreen else { return }
         notchGeometry = NotchGeometry(screen: screen)
 
         let initialFrame = targetFrame(for: mode, on: screen)
@@ -245,8 +250,8 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = true
-        p.level = .statusBar
-        p.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        p.level = NSWindow.Level(Int(CGWindowLevelForKey(.mainMenuWindow)) + 1)
+        p.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.isMovableByWindowBackground = false
         p.delegate = self
 
@@ -298,28 +303,30 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
 
     // MARK: - Target Frame Calculation
     public func targetFrame(for targetMode: IslandMode, on screen: NSScreen) -> NSRect {
+        let geom = (screen == preferredNotchScreen) ? notchGeometry : NotchGeometry(screen: screen)
+
         let targetWidth: CGFloat
         let targetHeight: CGFloat
 
         switch targetMode {
         case .compact:
-            targetWidth = notchGeometry.effectiveCompactWidth
-            targetHeight = notchGeometry.effectiveCompactHeight
+            targetWidth = geom.effectiveCompactWidth
+            targetHeight = geom.effectiveCompactHeight
         case .medium:
-            targetWidth = notchGeometry.mediumWidth
-            targetHeight = notchGeometry.mediumHeight
+            targetWidth = geom.mediumWidth
+            targetHeight = geom.mediumHeight
         case .expanded:
-            targetWidth = notchGeometry.expandedWidth
-            targetHeight = notchGeometry.expandedHeight
+            targetWidth = geom.expandedWidth
+            targetHeight = geom.expandedHeight
         }
 
         let targetX: CGFloat
         let targetY: CGFloat
 
         if targetMode == .compact {
-            if notchGeometry.hasPhysicalNotch {
+            if geom.hasPhysicalNotch {
                 // Anchored flush with top edge flanking the camera housing
-                targetX = notchGeometry.notchX - ((targetWidth - notchGeometry.notchWidth) / 2.0)
+                targetX = geom.notchX - ((targetWidth - geom.notchWidth) / 2.0)
                 targetY = screen.frame.maxY - targetHeight
             } else {
                 // Centered compact pill floating below menu bar
@@ -328,10 +335,10 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
             }
         } else {
             // Medium or Expanded
-            if notchGeometry.hasPhysicalNotch {
-                // Centered on notch, completely below physical camera bezel with 6pt safety margin
-                targetX = notchGeometry.notchX + (notchGeometry.notchWidth / 2.0) - (targetWidth / 2.0)
-                targetY = (screen.frame.maxY - notchGeometry.notchHeight) - targetHeight - 6.0
+            if geom.hasPhysicalNotch {
+                // Centered on notch, completely below physical camera bezel with strict >= 6pt safety margin
+                targetX = geom.notchX + (geom.notchWidth / 2.0) - (targetWidth / 2.0)
+                targetY = (screen.frame.maxY - geom.notchHeight) - targetHeight - 6.0
             } else {
                 // Centered floating below menu bar with 8pt margin
                 targetX = screen.frame.midX - (targetWidth / 2.0)
@@ -343,7 +350,7 @@ public final class DynamicIslandWindowController: NSObject, ObservableObject, NS
     }
 
     private func updatePosition(animate: Bool) {
-        guard let screen = NotchGeometry.notchScreen, let panel = panel else { return }
+        guard let screen = preferredNotchScreen, let panel = panel else { return }
         notchGeometry = NotchGeometry(screen: screen)
 
         let newFrame = targetFrame(for: mode, on: screen)

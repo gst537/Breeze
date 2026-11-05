@@ -35,8 +35,13 @@ public struct MainWindowView: View {
 
                 // Right Content Canvas
                 HStack(spacing: 0) {
-                    NativeCatalogView(appState: appState)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if appState.activeSection == .search {
+                        InPageSearchView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        NativeCatalogView(appState: appState)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
 
                     if appState.isLyricsDrawerPresented {
                         NativeLyricsDrawerView(appState: appState, onClose: {
@@ -57,18 +62,6 @@ public struct MainWindowView: View {
                 AppleMusicPlayerBarView(appState: appState)
             }
             .zIndex(10)
-
-            // Layer 3: Raycast In-Window Quick Search Palette Overlay (⌘K)
-            if appState.isQuickSearchPresented {
-                QuickSearchModalView(appState: appState)
-                    .transition(
-                        .asymmetric(
-                            insertion: .opacity.combined(with: .scale(scale: 0.97)),
-                            removal: .opacity.combined(with: .scale(scale: 0.97))
-                        )
-                    )
-                    .zIndex(100)
-            }
 
             // Layer 4: Fullscreen Apple Music Now Playing Split Stage
             if appState.isFullscreenStagePresented {
@@ -100,9 +93,14 @@ public struct MainWindowView: View {
         }
         .background(
             Group {
-                Button("") { appState.toggleQuickSearch() }
-                    .keyboardShortcut("k", modifiers: .command)
-                    .opacity(0)
+                Button("") {
+                    withAnimation(.spring(response: 0.25, dampingFraction: 0.78)) {
+                        appState.activeSection = .search
+                    }
+                    appState.toggleQuickSearch()
+                }
+                .keyboardShortcut("k", modifiers: .command)
+                .opacity(0)
                 Button("") { DynamicIslandWindowController.shared.toggle() }
                     .keyboardShortcut("i", modifiers: [.command, .option])
                     .opacity(0)

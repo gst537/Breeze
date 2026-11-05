@@ -28,6 +28,7 @@ struct Milestone8AtollDynamicIslandTests {
         testAtollDynamicIslandView()
         testDynamicIslandControllerNotchIntegration()
         testEdgeToEdgeMainWindowView()
+        testNotchShapeBezierCurvatureAndMorphing()
 
         print("\n=================================================================")
         print("MILESTONE 8 COMPLETE: \(passedAssertions)/\(totalAssertions) Assertions Passed (100%)")
@@ -115,5 +116,56 @@ struct Milestone8AtollDynamicIslandTests {
         let webView = WebViewManager.shared.webView
         assert(webView != nil, "WebViewManager webView initialized")
         assert(webView?.alphaValue ?? 0 <= 0.01 || webView?.alphaValue == 1.0, "WebView initialized for headless playback engine")
+    }
+
+    // MARK: - 5. NotchShape Mathematical Bézier Curvature & Morphing Tests
+    static func testNotchShapeBezierCurvatureAndMorphing() {
+        print("\n[Group 5] NotchShape Cubic Bézier Curvature, Kappa & Morphing")
+
+        // 1. Verify standard circle approximation kappa constant
+        let expectedKappa: CGFloat = 4.0 * (sqrt(2.0) - 1.0) / 3.0
+        assert(abs(NotchShape.standardKappa - expectedKappa) < 0.000001, "NotchShape.standardKappa matches 4*(sqrt(2)-1)/3")
+        assert(abs(NotchShape.standardKappa - 0.55228475) < 0.0001, "Kappa ≈ 0.55228475")
+
+        // 2. Attached mode with concave upper shoulders
+        let attachedShape = NotchShape(shoulderRadius: 10.0, bottomCornerRadius: 16.0, isAttached: true)
+        let attachedPath = attachedShape.path(in: CGRect(x: 0, y: 0, width: 340, height: 32))
+        assert(!attachedPath.isEmpty, "Attached mode produces non-empty path")
+        assert(attachedShape.isAttached, "Attached shape isAttached == true")
+        assert(attachedShape.shoulderRadius == 10.0, "Shoulder radius Rs == 10.0pt")
+        assert(attachedShape.bottomCornerRadius == 16.0, "Bottom corner radius Rb == 16.0pt")
+
+        // 3. Detached mode with convex corners
+        let detachedShape = NotchShape(shoulderRadius: 0.0, bottomCornerRadius: 20.0, isAttached: false)
+        let detachedPath = detachedShape.path(in: CGRect(x: 0, y: 0, width: 320, height: 58))
+        assert(!detachedPath.isEmpty, "Detached mode produces non-empty path")
+        assert(!detachedShape.isAttached, "Detached shape isAttached == false")
+
+        // 4. InsettableShape conformance and strokeBorder
+        let insetShape = attachedShape.inset(by: 0.75)
+        assert(insetShape.insetAmount == 0.75, "NotchShape.inset(by:) updates insetAmount correctly")
+
+        // 5. Animatable conformance (animatableData)
+        var animShape = NotchShape(shoulderRadius: 8.0, bottomCornerRadius: 14.0, isAttached: true)
+        assert(animShape.animatableData.first == 8.0, "animatableData.first matches shoulderRadius")
+        assert(animShape.animatableData.second == 14.0, "animatableData.second matches bottomCornerRadius")
+        animShape.animatableData = AnimatablePair(10.0, 24.0)
+        assert(animShape.shoulderRadius == 10.0, "animatableData setter updates shoulderRadius")
+        assert(animShape.bottomCornerRadius == 24.0, "animatableData setter updates bottomCornerRadius")
+
+        // 6. Degenerate and zero rect safety
+        let zeroPath = attachedShape.path(in: .zero)
+        assert(zeroPath.isEmpty, "Zero rect returns empty path without crashing")
+
+        // 7. SwiftUI hosting with liquid glass styling
+        let styledView = NotchShape(shoulderRadius: 10.0, bottomCornerRadius: 16.0, isAttached: true)
+            .fill(Color.black)
+            .overlay(
+                NotchShape(shoulderRadius: 10.0, bottomCornerRadius: 16.0, isAttached: true)
+                    .strokeBorder(Color.white.opacity(0.28), lineWidth: 0.75)
+            )
+        let styledHost = NSHostingView(rootView: styledView)
+        styledHost.frame = NSRect(x: 0, y: 0, width: 340, height: 32)
+        assert(styledHost.frame.width == 340 && styledHost.frame.height == 32, "NotchShape hosts cleanly with strokeBorder")
     }
 }

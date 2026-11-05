@@ -80,12 +80,37 @@ public struct AtollDynamicIslandView: View {
             height: geometry.height(for: mode)
         )
         .background(
-            RoundedRectangle(cornerRadius: cornerRadiusForMode, style: .continuous)
-                .fill(backgroundColorForMode)
+            ZStack {
+                notchShapeForMode
+                    .fill(.ultraThinMaterial)
+
+                notchShapeForMode
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.08, green: 0.08, blue: 0.10).opacity(0.88),
+                                Color(red: 0.03, green: 0.03, blue: 0.04).opacity(0.96)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
         )
         .overlay(
-            RoundedRectangle(cornerRadius: cornerRadiusForMode, style: .continuous)
-                .strokeBorder(borderColorForMode, lineWidth: borderWidthForMode)
+            notchShapeForMode
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.28),
+                            Color.white.opacity(0.08),
+                            Color.clear
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.75
+                )
         )
         .shadow(
             color: shadowColorForMode,
@@ -97,7 +122,19 @@ public struct AtollDynamicIslandView: View {
         .onTapGesture {
             onToggleExpand()
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.82), value: mode)
+        .animation(.spring(response: 0.36, dampingFraction: 0.78, blendDuration: 0), value: mode)
+    }
+
+    private var isAttachedToNotch: Bool {
+        mode == .compact && geometry.hasPhysicalNotch
+    }
+
+    private var notchShapeForMode: NotchShape {
+        NotchShape(
+            shoulderRadius: isAttachedToNotch ? 10.0 : 0.0,
+            bottomCornerRadius: cornerRadiusForMode,
+            isAttached: isAttachedToNotch
+        )
     }
 
     // MARK: - 1. Compact Tier (Adaptive Notch vs Non-Notch)
@@ -456,15 +493,16 @@ public struct AtollDynamicIslandView: View {
     // MARK: - Live Equalizer & Time Formatting
 
     private func liveNeonWaveform(isPlaying: Bool) -> some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 0.04)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
-            let count = 4
+            let phases: [Double] = [0.0, 1.4, 2.8, 4.2]
 
             HStack(spacing: 2) {
-                ForEach(0..<count, id: \.self) { i in
-                    let phase = Double(i) * 1.4
-                    let heightFactor = isPlaying ? (0.35 + 0.65 * abs(sin(time * 5.5 + phase))) : 0.28
-                    let barHeight: CGFloat = max(15.0 * heightFactor, 3.0)
+                ForEach(0..<4, id: \.self) { i in
+                    let phase = phases[i]
+                    let barHeight: CGFloat = isPlaying
+                        ? max(3.0, min(16.0, 3.0 + 13.0 * abs(sin(time * 5.5 + phase))))
+                        : 3.0
 
                     RoundedRectangle(cornerRadius: 1.5)
                         .fill(

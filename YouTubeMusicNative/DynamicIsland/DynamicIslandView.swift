@@ -71,14 +71,32 @@ public struct DynamicIslandView: View {
         }
         .frame(width: containerWidth, height: containerHeight)
         .background(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(Color(red: 0.05, green: 0.05, blue: 0.07).opacity(0.96))
+            ZStack {
+                islandShape
+                    .fill(.ultraThinMaterial)
+
+                islandShape
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.08, green: 0.08, blue: 0.10).opacity(0.88),
+                                Color(red: 0.03, green: 0.03, blue: 0.04).opacity(0.96)
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+            }
         )
         .overlay(
-            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            islandShape
                 .strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.20), Color.white.opacity(0.06)],
+                        colors: [
+                            Color.white.opacity(0.28),
+                            Color.white.opacity(0.08),
+                            Color.clear
+                        ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -95,7 +113,15 @@ public struct DynamicIslandView: View {
         .onTapGesture {
             onToggleExpand()
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.82), value: mode)
+        .animation(.spring(response: 0.36, dampingFraction: 0.78, blendDuration: 0), value: mode)
+    }
+
+    private var islandShape: NotchShape {
+        NotchShape(
+            shoulderRadius: mode == .compact ? 10.0 : 0.0,
+            bottomCornerRadius: cornerRadius,
+            isAttached: false
+        )
     }
 
     private var containerWidth: CGFloat {
@@ -331,15 +357,16 @@ public struct DynamicIslandView: View {
     }
 
     private func liveWaveformBars(isPlaying: Bool) -> some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: 0.04)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
-            let count = 4
+            let phases: [Double] = [0.0, 1.4, 2.8, 4.2]
 
             HStack(spacing: 2.5) {
-                ForEach(0..<count, id: \.self) { i in
-                    let phase = Double(i) * 1.3
-                    let heightFactor = isPlaying ? (0.35 + 0.65 * abs(sin(time * 5.0 + phase))) : 0.3
-                    let barHeight: CGFloat = max(16.0 * heightFactor, 3.0)
+                ForEach(0..<4, id: \.self) { i in
+                    let phase = phases[i]
+                    let barHeight: CGFloat = isPlaying
+                        ? max(3.0, min(16.0, 3.0 + 13.0 * abs(sin(time * 5.5 + phase))))
+                        : 3.0
 
                     RoundedRectangle(cornerRadius: 1.5)
                         .fill(

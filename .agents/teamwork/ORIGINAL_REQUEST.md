@@ -1,37 +1,37 @@
 # Original User Request
 
-## Initial Request — 2026-11-04T05:32:37Z
+## Initial Request — 2026-11-05T14:53:21Z
 
-Audit the YouTube Music macOS desktop application end-to-end like a QA tester, identify and fix visual and functional flaws with a focused comprehensive overhaul of the Dynamic Island, and rebuild and install the release application.
+Execute the approved architectural transformation plan (file:///Users/tarungs/.gemini/antigravity/brain/9d25ac9a-bc37-4563-98e0-c79c509901f1/innertube_and_notch_architecture_plan.md) to re-architect YouTubeMusicNative with a direct Swift InnerTube API client, Kaset-identical view models, NotchKit-grade Dynamic Island bezier curvature, active menu bar sound-wave status item, and in-page Apple Music search.
 
 Working directory: /Users/tarungs/PERSONAL/Youtube_Music
 Integrity mode: development
 
 ## Requirements
 
-### R1. Comprehensive Dynamic Island Overhaul
-Overhaul the Dynamic Island implementation (`DynamicIslandWindowController.swift`, `DynamicIslandView.swift`, `AtollDynamicIslandView.swift`, `NotchGeometry.swift`) to resolve visual and functional defects. Ensure accurate hardware notch alignment and geometry on notch displays, clean pill presentation on non-notch displays, fluid state animations, polished macOS-native materials and styling, and reliable compact and expanded interactions with responsive playback controls.
+### R1. Direct Swift InnerTube API Client & Auth Bridge
+Implement `YTMusicClient.swift` directly communicating with `https://music.youtube.com/youtubei/v1/` endpoints (`browse`, `search`, `next`, `player`). Provide shared cookie synchronization from `WKWebsiteDataStore.default().httpCookieStore` and generate the `SAPISIDHASH` authorization header (`SHA1(timestamp + " " + sapisid + " " + origin)`). Implement typed Swift Codable models and parsers for home sections, quick picks, search results, and synchronized lyrics.
 
-### R2. End-to-End Application Quality Audit and Bug Fixes
-Perform a tester-style audit across all application surfaces—including the extended Now Playing stage (queue, synchronized lyrics, related), Raycast quick search (⌘K), single-player MediaRemote unification, mini player, background headless WebKit streaming engine, and settings. Identify all broken components, visual anomalies, or functional regressions and implement robust fixes.
+### R2. Kaset-Style ViewModels & View Migration
+Implement `HomeViewModel.swift`, `SearchViewModel.swift`, and `LibraryViewModel.swift` querying `YTMusicClient` directly. Implement `PlayerService.swift` as a unified state machine driving the headless WebKit playback engine (`#movie_player.loadVideoById`, volume, seeking, queue synchronization).
 
-### R3. Test Suite Verification and Installation
-Run all automated test suites to ensure zero regressions across the codebase. Rebuild the release application binary cleanly and install the updated app to `/Applications/YT Music.app`.
+### R3. In-Page Apple Music Search (Removing Raycast ⌘K Modal)
+Remove the floating ⌘K Raycast modal overlay. Implement an integrated native `InPageSearchView.swift` in the main window toolbar and sidebar with instant autocomplete suggestions from InnerTube and segmented result grids (Songs, Albums, Artists).
+
+### R4. NotchKit-Grade Dynamic Island Overhaul
+Implement `NotchShape.swift` with mathematical morphing bezier curves (concave upper shoulders matching MacBook bezel radius, convex bottom corners). Polish `DynamicIslandView.swift` with liquid glass materials, live artwork with glow, real-time mini-EQ waveform, fluid spring animations, and robust multi-monitor tracking in `DynamicIslandWindowController.swift`.
+
+### R5. Active Menu Bar Status Item & Popover Card
+Implement `MenuBarStatusController.swift` with an active animated mini sound-wave indicator in the macOS menu bar when music is playing. Implement `MenuBarPopoverView.swift` as an Apple Music-grade popover card displaying high-res album artwork, track title, artist, transport controls, and volume slider on status item click.
+
+### R6. Verification & Installation
+Verify that all empirical test suites in `./Tests/run_all_tests.sh` pass cleanly with exit code 0. Rebuild the release binary and install to `/Applications/YT Music.app`.
 
 ## Acceptance Criteria
-
-### Dynamic Island
-- [ ] Dynamic Island accurately detects display notch geometry and aligns seamlessly with hardware notch margins on notch-equipped screens.
-- [ ] Dynamic Island renders as a centered, visually polished compact pill on non-notch external or built-in displays.
-- [ ] Hover and click expansions transition smoothly with spring animations between compact, medium, and expanded states without visual clipping or jitter.
-- [ ] Playback controls (play/pause, skip back/forward, scrubbing, track title/artist/artwork) within the Dynamic Island are fully interactive and stay synchronized with active playback state.
-
-### Application QA and Bug Fixes
-- [ ] All UI surfaces (Now Playing stage, Up Next queue, synchronized lyrics, related panel, ⌘K Raycast search, and mini player) display correct layout and styling without broken views or overlapping elements.
-- [ ] Core playback capabilities, hotkeys, and MediaRemote integration function reliably across track changes and state transitions.
-- [ ] All functional or visual bugs discovered during the app audit are resolved with corresponding code fixes.
-
-### Build and Verification
-- [ ] All test suites executed by `./Tests/run_all_tests.sh` pass cleanly with exit code 0.
-- [ ] The release build of `YT Music.app` compiles without errors and installs successfully to `/Applications/YT Music.app`.
-- [ ] Launching `/Applications/YT Music.app` starts the application without crashing or runtime launch failures.
+- [ ] Direct Swift InnerTube client successfully queries YouTube Music endpoints (`browse`, `search`, `next`) with valid headers.
+- [ ] `HomeViewModel` and `SearchViewModel` drive native SwiftUI feeds with real YouTube Music content.
+- [ ] In-page search replaces the Raycast ⌘K modal with live autocomplete.
+- [ ] Dynamic Island utilizes `NotchShape` bezier curves for smooth hardware notch morphing.
+- [ ] Active animated sound-wave indicator renders in the macOS menu bar and opens a popover player card.
+- [ ] `./Tests/run_all_tests.sh` passes cleanly (100% green).
+- [ ] Release binary installs cleanly to `/Applications/YT Music.app` and runs stably.

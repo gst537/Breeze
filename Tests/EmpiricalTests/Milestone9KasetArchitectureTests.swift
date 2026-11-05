@@ -109,6 +109,33 @@ struct Milestone9KasetArchitectureTests {
 
         assert(hostingView.subviews.count > 0, "MainWindowView successfully hosted in NSHostingView")
         assert(CatalogService.shared.activeSection == .home, "Active section remains .home")
+
+        // In-Page search canvas activation & hosting
+        AppState.shared.activeSection = .search
+        assert(CatalogService.shared.activeSection == .search, "AppState.activeSection bridges to CatalogService.shared.activeSection")
+        assert(AppState.shared.activeSection == .search, "AppState.activeSection returns .search")
+        hostingView.layoutSubtreeIfNeeded()
+        assert(hostingView.subviews.count > 0, "MainWindowView hosts InPageSearchView cleanly when activeSection == .search")
+
+        let searchView = InPageSearchView()
+        let searchHost = NSHostingView(rootView: searchView)
+        searchHost.frame = NSRect(x: 0, y: 0, width: 900, height: 650)
+        searchHost.layoutSubtreeIfNeeded()
+        assert(searchHost.frame.width == 900, "InPageSearchView standalone hosted cleanly at 900x650")
+
+        // Search scope and empty state verification
+        assert(SearchScope.allCases.count == 5, "SearchScope has 5 cases (.all, .songs, .albums, .artists, .playlists)")
+        MainActor.assumeIsolated {
+            let searchVM = SearchViewModel.shared
+            assert(searchVM.selectedScope == .all, "Default SearchScope is .all (Top Results)")
+            searchVM.selectedScope = .songs
+            assert(searchVM.selectedScope == .songs, "SearchScope updates to .songs")
+            searchVM.selectedScope = .all
+        }
+
+        // Restore home section
+        AppState.shared.activeSection = .home
+        assert(CatalogService.shared.activeSection == .home, "Active section restored to .home")
     }
 
     // MARK: - 6. Dynamic Island Fullscreen Suppression & Border Check

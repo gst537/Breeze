@@ -1,6 +1,7 @@
 import SwiftUI
+import AppKit
 
-public struct PopoverPlayerView: View {
+public struct MenuBarPopoverView: View {
     @ObservedObject var appState: AppState
 
     @State private var volume: Double = 1.0
@@ -51,14 +52,27 @@ public struct PopoverPlayerView: View {
             footerView
         }
         .padding(16)
-        .frame(width: 330)
-        .background(.ultraThinMaterial)
+        .frame(width: 320)
+        .background(
+            ZStack {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.09, green: 0.09, blue: 0.12).opacity(0.85),
+                        Color(red: 0.04, green: 0.04, blue: 0.06).opacity(0.95)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        )
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(
                     LinearGradient(
-                        colors: [Color.white.opacity(0.18), Color.white.opacity(0.04)],
+                        colors: [Color.white.opacity(0.22), Color.white.opacity(0.05)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
@@ -87,12 +101,12 @@ public struct PopoverPlayerView: View {
 
             Spacer()
 
-            PopoverPillButton(icon: "pip.enter", label: "Mini") {
+            MenuBarPillButton(icon: "pip.enter", label: "Mini") {
                 MiniPlayerWindowController.shared.toggle()
             }
             .help("Toggle Mini Player (⌥⌘M)")
 
-            PopoverPillButton(icon: "arrow.up.forward.app", label: "Window") {
+            MenuBarPillButton(icon: "arrow.up.forward.app", label: "Window") {
                 appState.showPlayerWindow()
             }
             .help("Open Full Player Window")
@@ -103,6 +117,7 @@ public struct PopoverPlayerView: View {
     private var trackDetailsView: some View {
         HStack(spacing: 12) {
             ArtworkImageView(urlString: appState.currentTrack.artworkUrl, size: 76)
+                .shadow(color: Color.black.opacity(0.35), radius: 8, x: 0, y: 4)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(appState.currentTrack.title)
@@ -148,7 +163,7 @@ public struct PopoverPlayerView: View {
 
     // MARK: - Controls
     private var controlsView: some View {
-        HStack(spacing: 22) {
+        HStack(spacing: 20) {
             // Shuffle Button
             Button(action: {
                 appState.toggleShuffle()
@@ -324,7 +339,7 @@ public struct PopoverPlayerView: View {
 }
 
 // MARK: - Reusable Frosted Pill Button
-private struct PopoverPillButton: View {
+private struct MenuBarPillButton: View {
     let icon: String
     let label: String
     let action: () -> Void
