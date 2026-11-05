@@ -57,11 +57,6 @@ struct HomeView: View {
     private var contentView: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 32) {
-                // Breeze Spotlight Hero & Flow Bar
-                BreezeSpotlightHeroView(client: self.viewModel.client)
-                    .padding(.horizontal, DetailContentLayout.horizontalInset)
-                    .padding(.top, 4)
-
                 // Favorites section (hidden when empty)
                 if self.authService.hasPersonalAccount, self.favoritesManager.isVisible {
                     FavoritesSection(

@@ -27,12 +27,65 @@ struct EQSettings: Codable, Equatable {
     /// Currently applied preset (or `.custom` if the user has edited a band).
     var preset: EQPreset
 
-    /// A completely flat, disabled equalizer.
+    /// Whether Spatial 3D Audio (Dolby-style binaural soundstage) is enabled.
+    var isSpatialAudioEnabled: Bool
+
+    /// Spatial 3D stereo width expansion factor (0.0 ... 1.0, default 0.6).
+    var spatial3DWidth: Float
+
+    /// Whether Hi-Fi Harmonic Enhancer (air band restorer + warm analog low-end) is enabled.
+    var isHiFiEnhancerEnabled: Bool
+
+    /// Hi-Fi Harmonic presence factor (0.0 ... 1.0, default 0.5).
+    var hiFiPresence: Float
+
+    init(
+        isEnabled: Bool = false,
+        preampDB: Float = 0,
+        bandGainsDB: [Float] = Array(repeating: 0, count: EQBand.defaultBands.count),
+        preset: EQPreset = .flat,
+        isSpatialAudioEnabled: Bool = true,
+        spatial3DWidth: Float = 0.6,
+        isHiFiEnhancerEnabled: Bool = true,
+        hiFiPresence: Float = 0.5
+    ) {
+        self.isEnabled = isEnabled
+        self.preampDB = preampDB
+        self.bandGainsDB = bandGainsDB
+        self.preset = preset
+        self.isSpatialAudioEnabled = isSpatialAudioEnabled
+        self.spatial3DWidth = spatial3DWidth
+        self.isHiFiEnhancerEnabled = isHiFiEnhancerEnabled
+        self.hiFiPresence = hiFiPresence
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case isEnabled, preampDB, bandGainsDB, preset
+        case isSpatialAudioEnabled, spatial3DWidth, isHiFiEnhancerEnabled, hiFiPresence
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? false
+        self.preampDB = try container.decodeIfPresent(Float.self, forKey: .preampDB) ?? 0
+        self.bandGainsDB = try container.decodeIfPresent([Float].self, forKey: .bandGainsDB) ?? Array(repeating: 0, count: EQBand.defaultBands.count)
+        self.preset = try container.decodeIfPresent(EQPreset.self, forKey: .preset) ?? .flat
+        self.isSpatialAudioEnabled = try container.decodeIfPresent(Bool.self, forKey: .isSpatialAudioEnabled) ?? true
+        self.spatial3DWidth = try container.decodeIfPresent(Float.self, forKey: .spatial3DWidth) ?? 0.6
+        self.isHiFiEnhancerEnabled = try container.decodeIfPresent(Bool.self, forKey: .isHiFiEnhancerEnabled) ?? true
+        self.hiFiPresence = try container.decodeIfPresent(Float.self, forKey: .hiFiPresence) ?? 0.5
+    }
+
+    /// A completely flat, disabled equalizer with spatial audio and Hi-Fi enhancer enabled.
     static let flat = EQSettings(
         isEnabled: false,
         preampDB: 0,
         bandGainsDB: Array(repeating: 0, count: EQBand.defaultBands.count),
-        preset: .flat
+        preset: .flat,
+        isSpatialAudioEnabled: true,
+        spatial3DWidth: 0.6,
+        isHiFiEnhancerEnabled: true,
+        hiFiPresence: 0.5
     )
 
     /// Clamps all gains to the legal range defined by ``minGainDB``/``maxGainDB``,

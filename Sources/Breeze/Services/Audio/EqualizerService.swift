@@ -238,25 +238,32 @@ final class EqualizerService {
         self.settings = next
     }
 
+    /// True if the user has enabled the equalizer, spatial 3D audio, or Hi-Fi enhancer.
+    var hasActiveAudioEnhancement: Bool {
+        self.settings.isEnabled || self.settings.isSpatialAudioEnabled || self.settings.isHiFiEnhancerEnabled
+    }
+
     /// Resets to a flat, disabled equalizer (keeps `isEnabled` state).
     func reset() {
         var next = EQSettings.flat
         next.isEnabled = self.settings.isEnabled
+        next.isSpatialAudioEnabled = self.settings.isSpatialAudioEnabled
+        next.isHiFiEnhancerEnabled = self.settings.isHiFiEnhancerEnabled
         self.settings = next
     }
 
-    /// Re-attempts engine start when the user wants the EQ on but the
-    /// engine isn't running yet — typically called by `KasetApp` when
+    /// Re-attempts engine start when the user wants audio enhancements on but the
+    /// engine isn't running yet — typically called by `BreezeApp` when
     /// `PlayerService.isPlaying` flips to `true`. A short delay gives the
     /// WebKit GPU process time to register with Core Audio's process list
     /// before we scan for it.
     func retryStartIfEnabled() {
-        guard self.settings.isEnabled, !self.engine.isRunning else { return }
+        guard self.hasActiveAudioEnhancement, !self.engine.isRunning else { return }
         self.retryTask?.cancel()
         self.retryTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(500))
             guard let self, !Task.isCancelled,
-                  self.settings.isEnabled, !self.engine.isRunning
+                  self.hasActiveAudioEnhancement, !self.engine.isRunning
             else { return }
             self.attemptStart(playbackKnownActive: true)
         }
@@ -271,10 +278,10 @@ final class EqualizerService {
         // intent remains on.
         if self.inferredPermissionDenial {
             return .permissionNeeded(message: String(
-                localized: "Open System Settings → Privacy & Security → Screen & System Audio Recording and enable Kaset, then retry playback or toggle the equalizer off and on."
+                localized: "Open System Settings → Privacy & Security → Screen & System Audio Recording and enable Breeze, then retry playback or toggle audio enhancements off and on."
             ))
         }
-        guard self.settings.isEnabled else { return .off }
+        guard self.hasActiveAudioEnhancement else { return .off }
         if self.engine.isRunning {
             return .active
         }
@@ -329,8 +336,9 @@ final class EqualizerService {
     // MARK: - Engine sync
 
     private func syncEngine() {
-        if self.settings.isEnabled {
+        if self.hasActiveAudioEnhancement {
             self.attemptStart(playbackKnownActive: false)
+            self.engine.apply(settings: self.settings)
         } else {
             self.retryTask?.cancel()
             self.verificationTask?.cancel()

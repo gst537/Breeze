@@ -63,6 +63,19 @@ final class EqualizerAudioEngine: EqualizerAudioEngineProtocol {
     /// `0 = dry`, `1 = fully filtered`.
     private var wetMix: Float = 1
 
+    // MARK: - Private — Audiophile DSP (Spatial 3D & Hi-Fi)
+
+    private var isEQEnabled: Bool = false
+    private var isSpatialAudioEnabled: Bool = true
+    private var spatialWidth: Float = 0.6
+    private var crossfeedL: Float = 0
+    private var crossfeedR: Float = 0
+
+    private var isHiFiEnhancerEnabled: Bool = true
+    private var hiFiPresence: Float = 0.5
+    private var hifiHighL: Float = 0
+    private var hifiHighR: Float = 0
+
     /// Envelope-follower state. For stereo we use a single shared
     /// envelope and gain — "stereo linked" — so a transient on one
     /// channel pulls both channels down equally and the centre image
@@ -203,18 +216,21 @@ final class EqualizerAudioEngine: EqualizerAudioEngineProtocol {
     /// Safe to call from the main actor while rendering is active.
     func apply(settings: EQSettings) {
         let sampleRate = Float(self.renderFormat?.mSampleRate ?? Self.fallbackSampleRate)
-        // User preamp + automatic headroom trim derived from peak band gain.
-        // The soft limiter at the end of the render chain catches whatever
-        // still pokes above 0 dBFS after this attenuation.
         let totalGainDB = settings.preampDB + settings.autoTrimDB
         self.preampLinear = powf(10, totalGainDB / 20)
-        // Crossfade between dry and wet over ~50 ms instead of an abrupt
-        // bypass switch — prevents the click users hear when filter state
-        // changes from "live coefficients" to "straight passthrough".
-        self.wetMixTarget = settings.isEnabled ? 1 : 0
+
+        self.isEQEnabled = settings.isEnabled
+        self.isSpatialAudioEnabled = settings.isSpatialAudioEnabled
+        self.spatialWidth = settings.spatial3DWidth
+        self.isHiFiEnhancerEnabled = settings.isHiFiEnhancerEnabled
+        self.hiFiPresence = settings.hiFiPresence
+
+        let anyEnhancement = settings.isEnabled || settings.isSpatialAudioEnabled || settings.isHiFiEnhancerEnabled
+        self.wetMixTarget = anyEnhancement ? 1 : 0
+
         for (index, band) in self.bands.enumerated() {
             guard index < settings.bandGainsDB.count else { break }
-            let gainDB = settings.bandGainsDB[index]
+            let gainDB = settings.isEnabled ? settings.bandGainsDB[index] : 0
             switch band.type {
             case .peaking:
                 self.filters[index].setPeakingEQ(
@@ -299,19 +315,55 @@ final class EqualizerAudioEngine: EqualizerAudioEngineProtocol {
             else {
                 return
             }
-            for filterIndex in 0 ..< filterCount {
-                filters[filterIndex].processNonInterleavedStereo(
-                    left: leftPtr,
-                    right: rightPtr,
-                    frameCount: frames
-                )
+            if self.isEQEnabled {
+                for filterIndex in 0 ..< filterCount {
+                    filters[filterIndex].processNonInterleavedStereo(
+                        left: leftPtr,
+                        right: rightPtr,
+                        frameCount: frames
+                    )
+                }
             }
             var env = self.envStereo
             var gR = self.limiterGainStereo
+            let spatialOn = self.isSpatialAudioEnabled
+            let sWidth = self.spatialWidth
+            var cL = self.crossfeedL
+            var cR = self.crossfeedR
+
+            let hifiOn = self.isHiFiEnhancerEnabled
+            let hifiPres = self.hiFiPresence
+            var hL = self.hifiHighL
+            var hR = self.hifiHighR
+
             for index in 0 ..< frames {
                 mix += (target - mix) * Self.crossfadeAlpha
-                let lSample = leftPtr[index] * gain
-                let rSample = rightPtr[index] * gain
+                var lSample = leftPtr[index] * gain
+                var rSample = rightPtr[index] * gain
+
+                // 1. Spatial 3D Audio (Binaural Crossfeed & Soundstage Widening)
+                if spatialOn {
+                    let mid = (lSample + rSample) * 0.5
+                    let side = (lSample - rSample) * 0.5
+                    let sideExpanded = side * (1.0 + sWidth * 0.65)
+
+                    // Head-shadow acoustic crossfeed filter
+                    cL += (rSample - cL) * 0.35
+                    cR += (lSample - cR) * 0.35
+                    lSample = mid + sideExpanded + (cL * 0.10)
+                    rSample = mid - sideExpanded + (cR * 0.10)
+                }
+
+                // 2. Hi-Fi Harmonic Enhancer (Air Band & Dynamic Punch)
+                if hifiOn {
+                    let highL = lSample - hL
+                    let highR = rSample - hR
+                    hL += highL * 0.40
+                    hR += highR * 0.40
+                    lSample += (highL * hifiPres * 0.35)
+                    rSample += (highR * hifiPres * 0.35)
+                }
+
                 let (wetL, wetR) = Self.limiterProcessStereo(
                     left: lSample, right: rSample, envelope: &env, gain: &gR
                 )
@@ -320,6 +372,10 @@ final class EqualizerAudioEngine: EqualizerAudioEngineProtocol {
             }
             self.envStereo = env
             self.limiterGainStereo = gR
+            self.crossfeedL = cL
+            self.crossfeedR = cR
+            self.hifiHighL = hL
+            self.hifiHighR = hR
         } else if channelCount == 1 {
             guard let ptr = mutableOutput[0].mData?
                 .bindMemory(to: Float.self, capacity: frames),

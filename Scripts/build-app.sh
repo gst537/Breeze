@@ -486,6 +486,12 @@ else
   echo "⚠️  Warning: $ICON_SOURCE or $APP_ASSET_CATALOG not found. App will have incomplete assets."
 fi
 
+# Always copy compiled AppIcon.icns if available
+if [[ -f "$ROOT/Sources/Breeze/Resources/AppIcon.icns" ]]; then
+  cp "$ROOT/Sources/Breeze/Resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+  echo "   ✓ Copied standalone AppIcon.icns to Contents/Resources/"
+fi
+
 # ── Sparkle.framework ────────────────────────────────────────────────────────
 
 SPARKLE_FRAMEWORK=""

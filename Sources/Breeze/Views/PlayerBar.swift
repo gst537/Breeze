@@ -38,6 +38,7 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
     @State private var albumResolutionTask: Task<Void, Never>?
     @State private var airPlayAnchor = AirPlayPickerAnchor()
     @State private var showAirflowStage = false
+    @State private var showAudioStudioPopover = false
 
     var body: some View {
         CompatGlassContainer(spacing: 0) {
@@ -56,7 +57,7 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
                         .frame(height: 52)
 
                     self.playbackOptionsSection
-                        .frame(width: 142, height: 52)
+                        .frame(width: 172, height: 52)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -239,15 +240,19 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
     }
 
     private var songDetailsView: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            PlayerBarMarqueeText(
-                text: self.playerService.currentTrack?.title ?? String(localized: "Not Playing"),
-                font: .systemFont(ofSize: 13),
-                color: .labelColor,
-                height: 13,
-                reduceMotion: self.reduceMotion
-            )
-            .id(self.currentTitleIdentity)
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                PlayerBarMarqueeText(
+                    text: self.playerService.currentTrack?.title ?? String(localized: "Not Playing"),
+                    font: .systemFont(ofSize: 13),
+                    color: .labelColor,
+                    height: 13,
+                    reduceMotion: self.reduceMotion
+                )
+                .id(self.currentTitleIdentity)
+
+                self.audiophileBadges
+            }
             .overlay {
                 // The marquee is AppKit-hosted and the bar's interactive glass swallows plain
                 // tap gestures, so a transparent Button takes the click.
@@ -271,6 +276,34 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
             )
         }
         .frame(height: 29, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var audiophileBadges: some View {
+        let eq = EqualizerService.shared
+        if eq.settings.isSpatialAudioEnabled {
+            Text("SPATIAL")
+                .font(.system(size: 8, weight: .bold))
+                .tracking(0.5)
+                .foregroundStyle(Color(red: 0.0, green: 0.824, blue: 1.0))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1.5)
+                .background(
+                    Capsule()
+                        .stroke(Color(red: 0.0, green: 0.824, blue: 1.0).opacity(0.4), lineWidth: 0.5)
+                )
+        } else if eq.settings.isHiFiEnhancerEnabled {
+            Text("HI-FI")
+                .font(.system(size: 8, weight: .bold))
+                .tracking(0.5)
+                .foregroundStyle(Color(red: 1.0, green: 0.72, blue: 0.2))
+                .padding(.horizontal, 4)
+                .padding(.vertical, 1.5)
+                .background(
+                    Capsule()
+                        .stroke(Color(red: 1.0, green: 0.72, blue: 0.2).opacity(0.4), lineWidth: 0.5)
+                )
+        }
     }
 
     private var currentTitleIdentity: String {
@@ -630,11 +663,37 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
         HStack(spacing: 6) {
             self.lyricsButton
             self.queueButton
+            self.audioStudioButton
             self.airflowButton
             self.miniPlayerButton
         }
         .padding(.trailing, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+    }
+
+    private var audioStudioButton: some View {
+        let isEnhancerActive = EqualizerService.shared.hasActiveAudioEnhancement
+
+        return PlayerBarIconButton(
+            action: {
+                HapticService.toggle()
+                self.showAudioStudioPopover.toggle()
+            },
+            isSelected: self.showAudioStudioPopover || isEnhancerActive,
+            accessibilityID: "playerBar.audioStudioButton",
+            accessibilityLabel: String(localized: "Audio Studio"),
+            accessibilityValue: isEnhancerActive ? String(localized: "Active") : String(localized: "Off"),
+            icon: {
+                Image(systemName: "headphones")
+                    .font(.system(size: 15, weight: .regular))
+                    .frame(width: 10, height: 16)
+                    .foregroundStyle(isEnhancerActive ? Self.brandAccent : .primary)
+            }
+        )
+        .popover(isPresented: self.$showAudioStudioPopover, arrowEdge: .bottom) {
+            BreezeAudioStudioPopover()
+        }
+        .compatGlassID("audioStudio", in: self.playerNamespace)
     }
 
     private var lyricsButton: some View {

@@ -261,9 +261,17 @@ struct BreezeApp: App {
                         self.handleIncomingURL(url)
                     }
                 }
-                .task {
+                .task(id: startupState) {
+                    guard let startupState else { return }
                     DiagnosticsLogger.app.info("BreezeApp: Root task started")
-                    await self.authService.checkLoginStatus()
+                    let signOutSequence = self.authService.signOutSequence
+                    // Check if user is already logged in from previous session
+                    guard await self.authService.checkLoginStatusForStartup(
+                        expectedState: startupState
+                    ), !Task.isCancelled,
+                    self.authService.startupState == startupState,
+                    self.authService.signOutSequence == signOutSequence
+                    else { return }
                     DiagnosticsLogger.app.info("BreezeApp: Login status check complete")
                     if !self.didCompleteStartupPlaybackCleanup {
                         if self.authService.signOutSequence > 0 {
@@ -279,10 +287,8 @@ struct BreezeApp: App {
                     self.drainPendingIncomingURLsIfReady()
 
                     // This task owns account loading for startup, login, and recovery.
-                    if self.authService.hasPersonalAccount {
-                        self.accountService?.authenticationIdentityDidChange()
-                        await self.accountService?.fetchAccounts()
-                    }
+                    self.accountService?.authenticationIdentityDidChange()
+                    await self.accountService?.fetchAccounts()
                 }
                 // Claim deep links for this existing window so macOS does not
                 // spawn/tear down a second scene around `kaset://`.
