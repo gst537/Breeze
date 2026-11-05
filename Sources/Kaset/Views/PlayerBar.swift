@@ -173,8 +173,9 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
                     .fill(.quaternary)
                     .overlay {
-                        CassetteIcon(size: 18)
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "music.note")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(PackageResourceLookup.brandAccent)
                     }
             }
             .accessibilityIdentifier(AccessibilityID.PlayerBar.thumbnail)

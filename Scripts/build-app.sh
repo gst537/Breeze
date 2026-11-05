@@ -15,7 +15,7 @@ SIGNING_MODE=${KASET_SIGNING:-dev}
 SKIP_MAIN_ASSETS=${KASET_SKIP_MAIN_ASSETS:-0}
 APP_NAME="Kaset"
 APP_DISPLAY_NAME="YT Music"
-RELEASE_BUNDLE_ID="com.sertacozercan.Kaset"
+RELEASE_BUNDLE_ID="com.ytmusic.desktop"
 # Debug bundles get their own sandbox container, so they never share the release
 # app's WebKit cookie jar, saved sign-in data, or preferences.
 if [[ "$(printf '%s' "$CONF" | tr '[:upper:]' '[:lower:]')" == "debug" ]]; then

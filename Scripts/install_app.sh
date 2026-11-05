@@ -25,3 +25,4 @@ echo "Launching $DEST..."
 open "$DEST"
 
 echo "Done! YT Music is running from $DEST"
+

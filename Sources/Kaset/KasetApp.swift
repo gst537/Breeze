@@ -45,12 +45,9 @@ struct KasetApp: App {
     @State private var authService = AuthService()
     @State private var webKitManager = WebKitManager.shared
     @State private var playerService = PlayerService()
-    @State private var youtubePlayerService: YouTubePlayerService
-    @State private var playbackArbiter: PlaybackArbiter
     @State private var sharedClient: any YTMusicClientProtocol
     @State private var sharedYouTubeClient: any YouTubeClientProtocol
     @State private var notificationService: NotificationService?
-    @State private var updaterService = UpdaterService()
     @State private var favoritesManager = FavoritesManager.shared
     @State private var sidebarPinnedItemsManager = SidebarPinnedItemsManager.shared
     @State private var likeStatusManager = SongLikeStatusManager.shared
@@ -72,17 +69,11 @@ struct KasetApp: App {
     /// Current navigation selection for keyboard navigation.
     @State private var navigationSelection: NavigationItem? = SettingsManager.shared.launchNavigationItem
 
-    /// Current navigation selection for the YouTube (video) experience.
-    @State private var youtubeNavigationSelection: YouTubeNavigationItem? = .home
-
     /// Monotonic command request consumed by `MainWindow` to refresh the active Home feed.
     @State private var homeRefreshRequestID = 0
 
     /// Whether the command bar is visible.
     @State private var showCommandBar = false
-
-    /// Whether the "What's New" sheet should be shown.
-    @State private var showWhatsNew = false
 
     /// Incoming app URLs received before auth initialization and guest-startup
     /// cleanup complete. These are replayed only after guest cleanup has run so
@@ -172,16 +163,9 @@ struct KasetApp: App {
             realYouTubeClient
         }
 
-        // YouTube video playback service + the one-audio-source arbiter
-        let youtubePlayer = YouTubePlayerService(webKitManager: webkit)
-        youtubePlayer.youtubeClient = youtubeClient
-        let arbiter = PlaybackArbiter(playerService: player, youtubePlayerService: youtubePlayer)
-
         _authService = State(initialValue: auth)
         _webKitManager = State(initialValue: webkit)
         _playerService = State(initialValue: player)
-        _youtubePlayerService = State(initialValue: youtubePlayer)
-        _playbackArbiter = State(initialValue: arbiter)
         _sharedClient = State(initialValue: client)
         _sharedYouTubeClient = State(initialValue: youtubeClient)
         _syncedLyricsService = State(initialValue: SyncedLyricsService(providers: [
@@ -216,6 +200,9 @@ struct KasetApp: App {
         self.appDelegate.playerService = player
         self.appDelegate.scrobblingCoordinator = scrobblingCoordinator
 
+        // Wire up MenuBar companion
+        MenuBarController.shared.setup(playerService: player)
+
         if UITestConfig.isUITestMode {
             DiagnosticsLogger.ui.info("App launched in UI Test mode")
         }
@@ -231,18 +218,15 @@ struct KasetApp: App {
                 let startupState = self.authService.startupState
                 MainWindow(
                     navigationSelection: self.$navigationSelection,
-                    youtubeNavigationSelection: self.$youtubeNavigationSelection,
                     homeRefreshRequestID: self.$homeRefreshRequestID,
                     didCompleteStartupPlaybackCleanup: self.$didCompleteStartupPlaybackCleanup,
-                    client: self.sharedClient,
-                    youtubeClient: self.sharedYouTubeClient
+                    client: self.sharedClient
                 )
                 .id(self.settings.contentLanguage)
                 .environment(\.locale, self.settings.contentLanguage.locale)
                 .environment(self.authService)
                 .environment(self.webKitManager)
                 .environment(self.playerService)
-                .environment(self.youtubePlayerService)
                 .environment(self.favoritesManager)
                 .environment(self.sidebarPinnedItemsManager)
                 .environment(self.likeStatusManager)
@@ -256,7 +240,6 @@ struct KasetApp: App {
                 .environment(\.sidebarNavigationReselectGenerations, self.$sidebarNavigationReselectGenerations)
                 .environment(\.navigationSelection, self.$navigationSelection)
                 .environment(\.showCommandBar, self.$showCommandBar)
-                .environment(\.showWhatsNew, self.$showWhatsNew)
                 .environment(\.usesLegacyMacOS15UI, self.settings.useLegacyMacOS15UI)
                 .background {
                     MainWindowRegistrationView(
@@ -269,7 +252,7 @@ struct KasetApp: App {
                     )
                 }
                 .onAppear {
-                    DiagnosticsLogger.app.info("KasetApp: App content appeared")
+                    DiagnosticsLogger.app.info("YTMusicApp: App content appeared")
                     self.textInputFocusState.startMonitoring()
                     // Wire up PlayerService to AppDelegate for dock menu and AppleScript actions
                     // This runs synchronously so AppleScript commands can access playerService immediately
@@ -288,7 +271,7 @@ struct KasetApp: App {
                 }
                 .task(id: startupState) {
                     guard let startupState else { return }
-                    DiagnosticsLogger.app.info("KasetApp: Root task started")
+                    DiagnosticsLogger.app.info("YTMusicApp: Root task started")
                     let signOutSequence = self.authService.signOutSequence
                     // Check if user is already logged in from previous session
                     guard await self.authService.checkLoginStatusForStartup(
@@ -297,16 +280,14 @@ struct KasetApp: App {
                     self.authService.startupState == startupState,
                     self.authService.signOutSequence == signOutSequence
                     else { return }
-                    DiagnosticsLogger.app.info("KasetApp: Login status check complete")
+                    DiagnosticsLogger.app.info("YTMusicApp: Login status check complete")
                     if !self.didCompleteStartupPlaybackCleanup {
                         if self.authService.signOutSequence > 0 {
                             self.playerService.clearPlaybackForSignOut()
-                            self.youtubePlayerService.stop()
                         } else if self.authService.state.isLoggedIn {
                             self.playerService.clearGuestPlaybackForAuthenticatedStartup()
                         } else {
                             self.playerService.clearPlaybackForGuestStartup()
-                            self.youtubePlayerService.stop()
                         }
                         self.didCompleteStartupPlaybackCleanup = true
                         AppIntentsBridge.shared.markStartupComplete()
@@ -334,26 +315,7 @@ struct KasetApp: App {
                     // equalizer a chance to spin up.
                     if isPlaying {
                         self.equalizerService.retryStartIfEnabled()
-                        // One audio source at a time: music starting pauses video.
-                        self.playbackArbiter.musicDidStartPlaying()
                     }
-                }
-                .onChange(of: self.youtubePlayerService.surfaceLocation) { _, location in
-                    self.handleYouTubeSurfaceLocationChange(location)
-                }
-                .onChange(of: self.youtubePlayerService.popInRequest) { _, request in
-                    // Pop-in from the floating window: bring the app to the
-                    // video source; YouTubeContentView opens/adopts the
-                    // watch view and consumes the request.
-                    guard request != nil else { return }
-                    self.settings.appSource = .video
-                    self.showMainWindow()
-                }
-                .task {
-                    NowPlayingManager.shared.configureYouTubeRouting(
-                        youtubePlayerService: self.youtubePlayerService,
-                        arbiter: self.playbackArbiter
-                    )
                 }
                 .onChange(of: self.playerService.isMiniPlayerVisible) { _, isVisible in
                     self.handleMiniPlayerVisibilityChange(isVisible)
@@ -363,9 +325,6 @@ struct KasetApp: App {
                 }
                 .onChange(of: self.settings.keepMiniPlayerOnTop) { _, _ in
                     MiniPlayerWindowController.shared.syncWindowState()
-                }
-                .onChange(of: self.settings.keepYouTubeVideoOnTop) { _, _ in
-                    YouTubeVideoWindowController.shared.syncWindowState()
                 }
             }
         }
@@ -379,30 +338,16 @@ struct KasetApp: App {
                 .environment(\.locale, self.settings.contentLanguage.locale)
                 .environment(self.authService)
                 .environment(self.accountService)
-                .environment(self.updaterService)
                 .environment(self.scrobblingCoordinator)
                 .environment(self.equalizerService)
         }
         .commands {
-            // Check for Updates command in app menu
-            CommandGroup(after: .appInfo) {
-                Button(String(localized: "Check for Updates...")) {
-                    self.updaterService.checkForUpdates()
-                }
-                .disabled(!self.updaterService.canCheckForUpdates)
-            }
-
-            // Playback commands — routed to whichever player is active
-            // (the YouTube video player when it played last, music otherwise).
+            // Playback commands
             CommandMenu("Playback") {
                 // Play/Pause - Space
-                Button(self.activePlayerIsPlaying ? "Pause" : "Play") {
-                    if self.playbackArbiter.routesMediaKeysToVideo {
-                        self.youtubePlayerService.playPause()
-                    } else {
-                        Task {
-                            await self.playerService.playPause()
-                        }
+                Button(self.playerService.isPlaying ? "Pause" : "Play") {
+                    Task {
+                        await self.playerService.playPause()
                     }
                 }
                 .keyboardShortcut(self.playbackShortcut(.space, modifiers: []))
@@ -412,14 +357,8 @@ struct KasetApp: App {
 
                 // Next Track - ⌘→
                 Button(String(localized: "Next")) {
-                    if self.playbackArbiter.routesMediaKeysToVideo {
-                        Task {
-                            await self.youtubePlayerService.skipForward()
-                        }
-                    } else {
-                        Task {
-                            await self.playerService.next()
-                        }
+                    Task {
+                        await self.playerService.next()
                     }
                 }
                 .keyboardShortcut(self.playbackShortcut(.rightArrow, modifiers: .command))
@@ -427,12 +366,8 @@ struct KasetApp: App {
 
                 // Previous Track - ⌘←
                 Button(String(localized: "Previous")) {
-                    if self.playbackArbiter.routesMediaKeysToVideo {
-                        self.youtubePlayerService.skipBackward()
-                    } else {
-                        Task {
-                            await self.playerService.previous()
-                        }
+                    Task {
+                        await self.playerService.previous()
                     }
                 }
                 .keyboardShortcut(self.playbackShortcut(.leftArrow, modifiers: .command))
@@ -501,56 +436,26 @@ struct KasetApp: App {
 
                 // Home - ⌘1
                 Button(String(localized: "Home")) {
-                    if self.settings.appSource == .video {
-                        self.youtubeNavigationSelection = .home
-                    } else {
-                        self.navigationSelection = .home
-                    }
+                    self.navigationSelection = .home
                 }
                 .keyboardShortcut("1", modifiers: .command)
 
                 // Explore - ⌘2
                 Button(String(localized: "Explore")) {
-                    if self.settings.appSource == .video {
-                        self.youtubeNavigationSelection = .explore
-                    } else {
-                        self.navigationSelection = .explore
-                    }
+                    self.navigationSelection = .explore
                 }
                 .keyboardShortcut("2", modifiers: .command)
 
                 // Library - ⌘3
                 Button(String(localized: "Library")) {
-                    if self.settings.appSource == .video {
-                        self.youtubeNavigationSelection = .playlists
-                    } else {
-                        self.navigationSelection = .library
-                    }
+                    self.navigationSelection = .library
                 }
                 .keyboardShortcut("3", modifiers: .command)
 
                 Divider()
 
-                // Switch Source - ⌘⇧Y
-                Button(self.settings.appSource == .music ? "Switch to YouTube" : "Switch to Music") {
-                    if self.settings.appSource == .video {
-                        // Pause a docked video in place — no pop-out handoff.
-                        self.youtubePlayerService.prepareForSourceSwitch()
-                    }
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        self.settings.appSource = self.settings.appSource == .music ? .video : .music
-                    }
-                }
-                .keyboardShortcut("y", modifiers: [.command, .shift])
-
-                Divider()
-
                 // Search - ⌘F
                 Button(String(localized: "Search")) {
-                    if self.settings.appSource == .video {
-                        self.youtubeNavigationSelection = .search
-                        return
-                    }
                     self.activateMusicSearch()
                 }
                 .keyboardShortcut("f", modifiers: .command)
@@ -562,14 +467,6 @@ struct KasetApp: App {
                     }
                     .keyboardShortcut("k", modifiers: .command)
                 }
-
-                Divider()
-
-                Toggle(String(localized: "Float on Top"), isOn: self.$settings.keepYouTubeVideoOnTop)
-                    .disabled(!YouTubeVideoWindowLevelPolicy.canToggleFloatOnTop(
-                        isFloating: self.youtubePlayerService.surfaceLocation == .floating,
-                        isFullscreenOrTransitioning: self.youtubePlayerService.isWindowFullscreen
-                    ))
 
                 Divider()
 
@@ -594,29 +491,11 @@ struct KasetApp: App {
 
                 Divider()
 
-                Button(String(localized: "Kaset")) {
+                Button(String(localized: "YT Music")) {
                     self.showMainWindow()
                 }
                 .keyboardShortcut("0", modifiers: .command)
             }
-
-            // Help menu - What's New
-            CommandGroup(after: .appInfo) {
-                Divider()
-                Button(String(localized: "What's New in Kaset")) {
-                    self.showWhatsNew = true
-                }
-            }
-        }
-    }
-
-    private func handleYouTubeSurfaceLocationChange(_ location: YouTubePlayerService.SurfaceLocation) {
-        // The floating window hosts the video surface whenever it is popped out
-        // (or the inline watch view went away).
-        if location == .floating {
-            YouTubeVideoWindowController.shared.show(youtubePlayerService: self.youtubePlayerService, authService: self.authService)
-        } else {
-            YouTubeVideoWindowController.shared.close()
         }
     }
 
@@ -725,37 +604,21 @@ struct KasetApp: App {
         }
     }
 
-    /// Whether the currently routed player (video or music) is playing.
-    private var activePlayerIsPlaying: Bool {
-        if self.playbackArbiter.routesMediaKeysToVideo {
-            self.youtubePlayerService.isPlaying
-        } else {
-            self.playerService.isPlaying
-        }
-    }
-
     private func playbackShortcut(_ key: KeyEquivalent, modifiers: EventModifiers) -> KeyboardShortcut? {
         guard !self.textInputFocusState.isFocused else { return nil }
         return KeyboardShortcut(key, modifiers: modifiers)
     }
 
     private var shouldDisablePlaybackCommand: Bool {
-        !self.playbackArbiter.routesMediaKeysToVideo
-            && self.playerService.currentTrack == nil
-            && self.playerService.pendingPlayVideoId == nil
+        self.playerService.currentTrack == nil && self.playerService.pendingPlayVideoId == nil
     }
 
     private var shouldDisableTrackNavigationCommands: Bool {
-        !self.playbackArbiter.routesMediaKeysToVideo && self.playerService.currentEpisode != nil
+        self.playerService.currentEpisode != nil
     }
 
     private var canRefreshHome: Bool {
-        switch self.settings.appSource {
-        case .music:
-            self.navigationSelection == .home
-        case .video:
-            self.youtubeNavigationSelection == .home
-        }
+        self.navigationSelection == .home
     }
 
     /// Label for repeat mode menu item.
@@ -823,18 +686,7 @@ struct KasetApp: App {
                 await self.playerService.playWithRadio(song: song, intent: intent)
             }
 
-        case let .youtubeVideo(videoId):
-            DiagnosticsLogger.app.info("Playing YouTube video from URL")
-            // Switch to the video experience and play in the floating
-            // window (no inline watch view is open yet).
-            self.settings.appSource = .video
-            self.youtubePlayerService.play(
-                video: YouTubeVideo(videoId: videoId, title: String(localized: "YouTube video")),
-                usesCookieFreeDataStore: self.authService.shouldUseCookieFreePlaybackDataStore
-            )
-            self.youtubePlayerService.popOutToWindow()
-
-        case .playlist, .album, .artist:
+        case .playlist, .album, .artist, .youtubeVideo:
             // Only song playback is supported via URL scheme
             DiagnosticsLogger.app.info("URL scheme only supports song playback")
         }
@@ -845,13 +697,12 @@ struct KasetApp: App {
 
 /// Main settings view with tabbed navigation.
 struct SettingsView: View {
-    @Environment(UpdaterService.self) private var updaterService
     @Environment(ScrobblingCoordinator.self) private var scrobblingCoordinator
     @State private var settings = SettingsManager.shared
 
     var body: some View {
         TabView {
-            GeneralSettingsView(updaterService: self.updaterService)
+            GeneralSettingsView()
                 .tabItem {
                     Label(String(localized: "General"), systemImage: "gearshape")
                 }
@@ -859,11 +710,6 @@ struct SettingsView: View {
             MusicSettingsView()
                 .tabItem {
                     Label(String(localized: "Music"), systemImage: "music.note")
-                }
-
-            YouTubeSettingsView()
-                .tabItem {
-                    Label(String(localized: "YouTube"), systemImage: "play.rectangle.fill")
                 }
 
             EqualizerSettingsView()

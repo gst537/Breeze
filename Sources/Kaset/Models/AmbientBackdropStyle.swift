@@ -2,12 +2,8 @@ import SwiftUI
 
 // MARK: - AmbientBackdropStyle
 
-/// The visual style of the YouTube watch-page ambient backdrop.
-///
-/// Shared between `SettingsManager` (persistence) and `AmbientVideoBackdrop`
-/// (rendering). `off` is reached by disabling the feature rather than being a
-/// user-pickable style — see `userSelectableCases`.
-enum AmbientBackdropStyle: String, CaseIterable, Identifiable {
+/// The visual style of the ambient backdrop.
+enum AmbientBackdropStyle: String, CaseIterable, Identifiable, Sendable {
     /// No ambient — the plain window background.
     case off
     /// A steady (non-drifting) soft version of the aurora glow.
@@ -22,9 +18,7 @@ enum AmbientBackdropStyle: String, CaseIterable, Identifiable {
         self.rawValue
     }
 
-    /// The styles a user can choose in Settings. `off` is excluded — turning
-    /// the feature off is the master toggle's job, so the picker never offers a
-    /// redundant second "off".
+    /// The styles a user can choose in Settings.
     static var userSelectableCases: [AmbientBackdropStyle] {
         [.soft, .glow, .live]
     }
@@ -35,7 +29,8 @@ enum AmbientBackdropStyle: String, CaseIterable, Identifiable {
         case .off: String(localized: "Off")
         case .soft: String(localized: "Soft")
         case .glow: String(localized: "Glow")
-        case .live: String(localized: "Live (follows video)")
+        case .live: String(localized: "Live")
         }
     }
 }
+

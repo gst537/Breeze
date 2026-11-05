@@ -8,14 +8,6 @@ import SwiftUI
 struct MainWindow: View { // swiftlint:disable:this type_body_length
     private static let accountResolutionGateTimeout: Duration = .seconds(2)
 
-    private struct PresentedWhatsNew: Identifiable {
-        let whatsNew: WhatsNew
-        let requestedVersion: WhatsNew.Version
-
-        var id: String {
-            "\(self.requestedVersion.description)::\(self.whatsNew.version.description)"
-        }
-    }
 
     private struct PodcastsProbeTaskID: Hashable {
         let authGeneration: UInt64
@@ -26,14 +18,13 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         isLoggedIn: Bool,
         pendingVideoId: String?,
         isPendingRestoredLoadDeferred: Bool,
-        showVideo: Bool
+        showVideo: Bool = false
     ) -> Bool {
         !showVideo && (isLoggedIn || (!isPendingRestoredLoadDeferred && pendingVideoId != nil))
     }
 
     @Environment(AuthService.self) private var authService
     @Environment(PlayerService.self) private var playerService
-    @Environment(YouTubePlayerService.self) private var youtubePlayerService
     @Environment(WebKitManager.self) private var webKitManager
     @Environment(AccountService.self) private var accountService
     @Environment(SongLikeStatusManager.self) private var likeStatusManager
@@ -42,14 +33,10 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     @Environment(\.searchFocusTrigger) private var searchFocusTrigger
     @Environment(\.sidebarNavigationReselectGenerations) private var sidebarNavigationReselectGenerations
     @Environment(\.showCommandBar) private var showCommandBar
-    @Environment(\.showWhatsNew) private var showWhatsNew
     @Environment(\.usesLegacyMacOS15UI) private var usesLegacyMacOS15UI
 
     /// Binding to navigation selection for keyboard shortcut control from parent.
     @Binding var navigationSelection: NavigationItem?
-
-    /// Binding to the YouTube (video) experience's navigation selection.
-    @Binding var youtubeNavigationSelection: YouTubeNavigationItem?
 
     /// Monotonic request from the View menu to refresh the active Home feed.
     @Binding var homeRefreshRequestID: Int
@@ -60,18 +47,11 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     /// Shared API client used by all views and services.
     let client: any YTMusicClientProtocol
 
-    /// Shared YouTube (video) API client.
-    let youtubeClient: any YouTubeClientProtocol
-
-    /// App-wide settings; drives the active content source (music vs. video).
+    /// App-wide settings.
     @State private var settings = SettingsManager.shared
-
-    /// View models for the YouTube experience (persist across source toggles).
-    @State private var youtubeStore: YouTubeViewModelStore
 
     @State private var showLoginSheet = false
     @State private var isCommandBarPresented = false
-    @State private var whatsNewToPresent: PresentedWhatsNew?
     @State private var selectedSidebarPinnedItem: SidebarPinnedItem?
     @State private var contentResetID = UUID()
     @State private var guestRefreshTask: Task<Void, Never>?
@@ -107,19 +87,14 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
 
     init(
         navigationSelection: Binding<NavigationItem?>,
-        youtubeNavigationSelection: Binding<YouTubeNavigationItem?>,
         homeRefreshRequestID: Binding<Int>,
         didCompleteStartupPlaybackCleanup: Binding<Bool>,
-        client: any YTMusicClientProtocol,
-        youtubeClient: any YouTubeClientProtocol
+        client: any YTMusicClientProtocol
     ) {
         self._navigationSelection = navigationSelection
-        self._youtubeNavigationSelection = youtubeNavigationSelection
         self._homeRefreshRequestID = homeRefreshRequestID
         self._didCompleteStartupPlaybackCleanup = didCompleteStartupPlaybackCleanup
         self.client = client
-        self.youtubeClient = youtubeClient
-        _youtubeStore = State(initialValue: YouTubeViewModelStore(client: youtubeClient))
         _homeViewModel = State(initialValue: HomeViewModel(client: client))
         _exploreViewModel = State(initialValue: ExploreViewModel(client: client))
         _searchViewModel = State(initialValue: SearchViewModel(client: client))
@@ -285,11 +260,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         .sheet(isPresented: self.$showLoginSheet) {
             LoginSheet()
         }
-        .sheet(item: self.$whatsNewToPresent) { presentedWhatsNew in
-            WhatsNewView(whatsNew: presentedWhatsNew.whatsNew) {
-                self.dismissWhatsNew(presentedWhatsNew)
-            }
-        }
         .overlay {
             // Command bar overlay - dismisses when clicking outside
             if self.supportsCommandBarUI, self.isCommandBarPresented {
@@ -364,15 +334,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                     self.showCommandBar.wrappedValue = false
                 }
             }
-            .onChange(of: self.showWhatsNew.wrappedValue) { _, newValue in
-                if newValue {
-                    // Manual trigger from Help menu — fetch exact-version release notes, bypass version store
-                    Task { @MainActor in
-                        await self.presentCurrentWhatsNew(respectingPresentedVersions: false)
-                    }
-                    self.showWhatsNew.wrappedValue = false
-                }
-            }
             .modifier(PinnedNavigationPathLifecycleModifier(
                 navigationSelection: self.$navigationSelection,
                 selectedPinnedItem: self.$selectedSidebarPinnedItem,
@@ -393,7 +354,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             .onChange(of: self.authService.loginCleanupRequired) { _, cleanupRequired in
                 guard cleanupRequired else { return }
                 self.playerService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: true)
-                self.youtubePlayerService.reloadCurrentVideoForAuthDataStoreChange(usesCookieFreeDataStore: true)
             }
             .onChange(of: self.playerService.showVideo) { _, showVideo in
                 DiagnosticsLogger.player.debug("showVideo onChange triggered: \(showVideo)")
@@ -430,9 +390,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                 // is kept too. Bumping it here only made Liked Music drop its pages mid-scroll.
                 let isReverification = self.accountService.currentAccount?.id == verifiedAccountId
                 self.playerService.reloadCurrentTrackForIdentitySwitch(invalidatesLikeSession: !isReverification)
-                if self.youtubePlayerService.currentVideo != nil {
-                    self.youtubePlayerService.reloadCurrentVideoForIdentitySwitch()
-                }
             }
             .onChange(of: self.podcastsAvailability.availability) { oldValue, newValue in
                 // If the user is sitting on the Podcasts tab when it flips
@@ -471,7 +428,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             && !self.hasRenderedAuthenticatedContent
         if !isInitialScopeResolution {
             self.client.resetSessionStateForAccountSwitch()
-            self.youtubeClient.resetSessionStateForAccountSwitch()
             self.likeStatusManager.clearCache()
             LibraryMutationActions.cancelAllPendingLibraryMutations()
         }
@@ -512,8 +468,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             guard newAccountId != nil else { return }
 
             self.historyViewModel?.reset()
-            // YouTube surfaces are account-scoped too.
-            self.youtubeStore.resetForAccountChange()
 
             // Brand accounts can have a different region than the
             // primary. Re-probe in the background so the sidebar
@@ -536,60 +490,38 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     }
 
     private func refreshActiveHome() async {
-        switch self.settings.appSource {
-        case .music:
-            guard self.navigationSelection == .home, let homeViewModel else { return }
-            await homeViewModel.refresh()
-        case .video:
-            guard self.youtubeNavigationSelection == .home else { return }
-            await self.youtubeStore.home.refresh()
-        }
+        guard self.navigationSelection == .home, let homeViewModel else { return }
+        await homeViewModel.refresh()
     }
 
     private var mainContent: some View {
         ZStack(alignment: .trailing) {
             // Main navigation content — sidebar and detail swap with the active source.
             NavigationSplitView(columnVisibility: self.$columnVisibility) {
-                if self.settings.appSource == .music {
-                    Sidebar(
-                        selection: self.$navigationSelection,
-                        pinnedSelection: self.$selectedSidebarPinnedItem,
-                        client: self.client,
-                        onReselectNavigationItem: { item in
-                            self.sidebarNavigationReselectGenerations.wrappedValue[item, default: 0] += 1
-                            if item == .search {
-                                Task { @MainActor in
-                                    try? await Task.sleep(for: .milliseconds(100))
-                                    self.searchFocusTrigger.wrappedValue = true
-                                }
+                Sidebar(
+                    selection: self.$navigationSelection,
+                    pinnedSelection: self.$selectedSidebarPinnedItem,
+                    client: self.client,
+                    onReselectNavigationItem: { item in
+                        self.sidebarNavigationReselectGenerations.wrappedValue[item, default: 0] += 1
+                        if item == .search {
+                            Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(100))
+                                self.searchFocusTrigger.wrappedValue = true
                             }
-                        },
-                        onReselectPinnedItem: { item in
-                            guard !(self.pinnedNavigationPaths[item.contentId]?.isEmpty ?? true) else { return }
-                            self.pinnedNavigationPaths[item.contentId] = NavigationPath()
                         }
-                    )
-                } else {
-                    YouTubeSidebar(
-                        selection: self.$youtubeNavigationSelection,
-                        onReselect: { _ in
-                            self.youtubeStore.navigationPath = NavigationPath()
-                        }
-                    )
-                }
+                    },
+                    onReselectPinnedItem: { item in
+                        guard !(self.pinnedNavigationPaths[item.contentId]?.isEmpty ?? true) else { return }
+                        self.pinnedNavigationPaths[item.contentId] = NavigationPath()
+                    }
+                )
             } detail: {
-                if self.settings.appSource == .music {
-                    self.detailView(
-                        for: self.navigationSelection,
-                        pinnedItem: self.selectedSidebarPinnedItem,
-                        client: self.client
-                    )
-                } else {
-                    YouTubeContentView(
-                        selection: self.youtubeNavigationSelection,
-                        store: self.youtubeStore
-                    )
-                }
+                self.detailView(
+                    for: self.navigationSelection,
+                    pinnedItem: self.selectedSidebarPinnedItem,
+                    client: self.client
+                )
             }
             .id(self.contentResetID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -597,7 +529,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             // Right sidebar overlay - either lyrics or queue (mutually exclusive)
             self.rightSidebarOverlay(client: self.client)
 
-            if self.playerService.showFullScreenPlayer, self.settings.appSource == .music {
+            if self.playerService.showFullScreenPlayer {
                 FullScreenPlayerView()
                     .ignoresSafeArea()
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -627,7 +559,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     }
 
     private var isShowingFullScreenPlayer: Bool {
-        self.playerService.showFullScreenPlayer && self.settings.appSource == .music
+        self.playerService.showFullScreenPlayer
     }
 
     private func presentCommandBarIfAvailable() {
@@ -636,10 +568,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     }
 
     private var supportsCommandBarUI: Bool {
-        // The command bar is a music/AI feature; it has no role in the
-        // YouTube experience, so the sparkle button hides there.
         PlatformCapabilities.supportsCommandBar(usesLegacyMacOS15UI: self.usesLegacyMacOS15UI)
-            && self.settings.appSource == .music
             && self.hasPersonalAccount
     }
 
@@ -841,8 +770,9 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     /// View shown while checking initial login status.
     private var initializingView: some View {
         VStack(spacing: 16) {
-            CassetteIcon(size: 60)
-                .foregroundStyle(.tint)
+            Image(systemName: "music.note")
+                .font(.system(size: 48, weight: .semibold))
+                .foregroundStyle(PackageResourceLookup.brandAccent)
             ProgressView()
                 .controlSize(.regular)
                 .frame(width: 20, height: 20)
@@ -863,13 +793,10 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             let shouldRefreshGuestContent = crossedSignOutBoundary || oldState.isInitializing || isReauthTransition
             if crossedSignOutBoundary {
                 self.playerService.clearPlaybackForSignOut()
-                self.youtubePlayerService.stop()
             }
             if shouldRefreshGuestContent {
                 self.client.resetSessionStateForAccountSwitch()
-                self.youtubeClient.resetSessionStateForAccountSwitch()
                 self.rebuildMusicViewModels()
-                self.youtubeStore.resetForAccountChange()
                 // Reset podcasts availability so the next sign-in re-probes
                 // the endpoint.
                 self.podcastsAvailability.reset()
@@ -891,19 +818,10 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                 // Replace any mounted guest/expired models so in-flight responses
                 // cannot populate the authenticated shell after login or reauth.
                 self.client.resetSessionStateForAccountSwitch()
-                self.youtubeClient.resetSessionStateForAccountSwitch()
                 self.rebuildMusicViewModels(accountId: self.accountService.currentAccount?.id)
-                self.youtubeStore.resetForAccountChange()
                 self.playerService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: false)
-                self.youtubePlayerService.reloadCurrentVideoForAuthDataStoreChange(usesCookieFreeDataStore: false)
             }
             self.showLoginSheet = false
-            // Auto-present "What's New" — fetch from GitHub release notes
-            if self.whatsNewToPresent == nil {
-                Task { @MainActor in
-                    await self.presentCurrentWhatsNew()
-                }
-            }
             // KasetApp's state-keyed root task owns account loading for every
             // authenticated transition, after startup playback cleanup.
             // If we just completed login/reauth, refresh content. This handles
@@ -946,23 +864,18 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         guard self.authService.state.isLoggedIn else { return }
         self.guestRefreshTask?.cancel()
         self.guestRefreshTask = nil
-        self.youtubeStore.resetForAccountChange()
         self.podcastsAvailability.reset()
 
         if isGuestModeEnabled {
             self.client.resetSessionStateForAccountSwitch()
-            self.youtubeClient.resetSessionStateForAccountSwitch()
             self.rebuildMusicViewModels()
             self.playerService.clearPlaybackForGuestStartup()
-            self.youtubePlayerService.stop()
             self.normalizeGuestSelections()
             self.scheduleGuestContentRefresh()
         } else {
             self.client.resetSessionStateForAccountSwitch()
-            self.youtubeClient.resetSessionStateForAccountSwitch()
             self.rebuildMusicViewModels(accountId: self.accountService.currentAccount?.id)
             self.playerService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: false)
-            self.youtubePlayerService.reloadCurrentVideoForAuthDataStoreChange(usesCookieFreeDataStore: false)
             Task { @MainActor in
                 await self.accountService.fetchAccounts()
                 await self.refreshAuthenticatedContent()
@@ -1012,9 +925,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         if self.navigationSelection?.requiresSignIn == true {
             self.navigationSelection = .home
         }
-        if self.youtubeNavigationSelection?.requiresSignIn == true {
-            self.youtubeNavigationSelection = .home
-        }
         self.selectedSidebarPinnedItem = nil
     }
 
@@ -1028,27 +938,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         }
     }
 
-    @MainActor
-    private func dismissWhatsNew(_ whatsNew: PresentedWhatsNew) {
-        WhatsNewVersionStore().markPresented(whatsNew.requestedVersion)
-        self.whatsNewToPresent = nil
-    }
-
-    @MainActor
-    private func presentCurrentWhatsNew(respectingPresentedVersions: Bool = true) async {
-        let currentVersion = WhatsNew.Version.current()
-        let whatsNew = await WhatsNewProvider.fetchWhatsNew(
-            for: currentVersion,
-            respectingPresentedVersions: respectingPresentedVersions
-        )
-
-        guard let whatsNew else { return }
-
-        self.whatsNewToPresent = PresentedWhatsNew(
-            whatsNew: whatsNew,
-            requestedVersion: currentVersion
-        )
-    }
 
     /// Refreshes only public guest-safe surfaces after sign-out so prior
     /// account-personalized content is not left visible in the guest shell.
@@ -1061,7 +950,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         await self.chartsViewModel?.refresh()
         await self.moodsAndGenresViewModel?.refresh()
         await self.newReleasesViewModel?.refresh()
-        await self.youtubeStore.refreshGuestContent()
         self.podcastsAvailability.activateAccount(nil)
         if self.podcastsAvailability.availability != .unavailable {
             await self.podcastsViewModel?.refresh()
@@ -1202,18 +1090,15 @@ enum NavigationItem: String, Hashable, CaseIterable, Identifiable {
 
 #Preview {
     @Previewable @State var navSelection: NavigationItem? = .home
-    @Previewable @State var youtubeNavSelection: YouTubeNavigationItem? = .home
     @Previewable @State var homeRefreshRequestID = 0
     let authService = AuthService()
     let ytMusicClient = YTMusicClient(authService: authService)
     let accountService = AccountService(ytMusicClient: ytMusicClient, authService: authService)
     MainWindow(
         navigationSelection: $navSelection,
-        youtubeNavigationSelection: $youtubeNavSelection,
         homeRefreshRequestID: $homeRefreshRequestID,
         didCompleteStartupPlaybackCleanup: .constant(true),
-        client: ytMusicClient,
-        youtubeClient: YouTubeClient(authService: authService)
+        client: ytMusicClient
     )
     .environment(authService)
     .environment(PlayerService())
