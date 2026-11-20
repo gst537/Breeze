@@ -463,6 +463,24 @@ struct PlayerServiceTests {
         #expect(self.playerService.showQueue == false, "Opening lyrics should close queue")
     }
 
+    @Test("Show comments closes lyrics and queue, and vice-versa")
+    func showCommentsMutualExclusivity() {
+        self.playerService.showLyrics = true
+        #expect(self.playerService.showLyrics == true)
+
+        self.playerService.showComments = true
+        #expect(self.playerService.showComments == true)
+        #expect(self.playerService.showLyrics == false, "Opening comments should close lyrics")
+
+        self.playerService.showQueue = true
+        #expect(self.playerService.showQueue == true)
+        #expect(self.playerService.showComments == false, "Opening queue should close comments")
+
+        self.playerService.showComments = true
+        #expect(self.playerService.showComments == true)
+        #expect(self.playerService.showQueue == false, "Opening comments should close queue")
+    }
+
     @Test("Both sidebars can be closed")
     func bothSidebarsCanBeClosed() {
         self.playerService.showQueue = true

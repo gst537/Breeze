@@ -225,22 +225,49 @@ final class NotificationService {
             return
         }
 
+        let center = UNUserNotificationCenter.current()
+        // Clear previous notifications so they do not stack up endlessly in Notification Center
+        center.removeAllDeliveredNotifications()
+
         let content = UNMutableNotificationContent()
         content.title = track.title
         content.body = track.artistsDisplay.isEmpty ? "Unknown Artist" : track.artistsDisplay
         content.sound = nil // Silent notification
 
+        // Attach artwork thumbnail if available
+        if let thumbnailURL = track.thumbnailURL {
+            if let attachment = await self.downloadArtworkAttachment(from: thumbnailURL) {
+                content.attachments = [attachment]
+            }
+        }
+
         let request = UNNotificationRequest(
-            identifier: "track-change-\(track.id)",
+            identifier: "breeze-now-playing",
             content: content,
             trigger: nil // Deliver immediately
         )
 
         do {
-            try await UNUserNotificationCenter.current().add(request)
+            try await center.add(request)
             self.logger.debug("Posted notification for: \(track.title)")
         } catch {
             self.logger.error("Failed to post notification: \(error.localizedDescription)")
+        }
+    }
+
+    private func downloadArtworkAttachment(from url: URL) async -> UNNotificationAttachment? {
+        do {
+            let (tempLocalURL, _) = try await URLSession.shared.download(from: url)
+            let uniquePath = FileManager.default.temporaryDirectory
+                .appendingPathComponent("breeze-now-playing-\(UUID().uuidString).jpg")
+            try FileManager.default.moveItem(at: tempLocalURL, to: uniquePath)
+            return try UNNotificationAttachment(
+                identifier: "breeze-artwork",
+                url: uniquePath,
+                options: [UNNotificationAttachmentOptionsTypeHintKey: "public.jpeg"]
+            )
+        } catch {
+            return nil
         }
     }
 }

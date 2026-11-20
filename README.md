@@ -1,10 +1,14 @@
 # Breeze
-> A high-performance native macOS YouTube Music client with real-time 3D Spatial Audio and lossless-grade sound.
+
+> A lightweight, native macOS YouTube Music client built with SwiftUI. Pure liquid glass, instant video switching, synced lyrics, and zero Electron bloat.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gst537/YT_music/main/Scripts/install_app.sh | bash
 ```
-![Breeze Demo](assets/demo.gif)
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Breeze Demo" width="100%">
+</p>
 
 [![CI](https://github.com/gst537/YT_music/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/YT_music/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -13,26 +17,63 @@ curl -fsSL https://raw.githubusercontent.com/gst537/YT_music/main/Scripts/instal
 
 ---
 
-## ✨ Features
+## Why Breeze?
 
-- **🎧 Real-Time Spatial 3D Audio**: Dolby Atmos-style virtual surround sound with Blumlein binaural crossfeed (ITD ~250µs) and stereo soundstage expansion. Anchors centered vocals while projecting instruments into a wide, 3D acoustic room.
-- **✨ Hi-Fi Harmonic Enhancer**: Dedicated CoreAudio DSP exciter that restores high-frequency "air" (>12 kHz) and deep analog punch (<80 Hz) compressed by lossy 256k streaming codecs.
-- **🎛️ 10-Band Graphic Equalizer**: Built-in audiophile presets (`Balanced Studio 3D`, `Acoustic`, `Bass Booster`, `Vocal Clarity`, `Electronic`, `Rock`, `Classical`, `Flat`) with interactive dB sliders.
-- **💎 Apple Music-Inspired Liquid Glass UI**: Frosted glass floating player bar, subtle hairline borders, and fluid 120Hz ProMotion transitions with zero bloated AI clutter.
-- **⚡ Native Battery & Memory Efficiency**: Runs natively via WebKit process isolation and CoreAudio HAL tapping without heavyweight Chromium/Electron overhead.
-- **⌨️ System-Wide Media & AppleScript Controls**: Fast macOS keyboard shortcuts, menu bar mini controls, and full AppleScript / Shortcuts automations.
+Most third-party music desktop apps are heavy Chromium or Electron wrappers that consume gigabytes of memory, lag under load, and drain battery life. 
+
+Breeze is built natively for macOS in **Swift** and **SwiftUI** with isolated WebKit playback:
+
+- **Instant & Fluid**: Runs at 120Hz ProMotion with native AppKit windowing and responsive transitions.
+- **Minimal Footprint**: Uses a fraction of the RAM and CPU compared to Chromium-based clients.
+- **Clean Liquid Glass Design**: Tailored specifically for macOS with translucent glass materials, delicate hairline borders, and zero AI clutter.
 
 ---
 
-## 🚀 Quick Install
+## Features
 
-### One-Command Automated Install
-Run the installer directly in your terminal to build, package, sign, and install `Breeze.app` into `/Applications`:
+### Full-Screen Now Playing
+An immersive full-screen experience inspired by Apple Music and YouTube Music:
+- **Dynamic Backdrop**: Real-time blurred, color-matched ambient artwork glow.
+- **Top Navigation Bar**: Window controls `[ x | ◱ ]` on the left; mode switchers `[ Lyrics | Queue | Comments ]` and volume control on the right.
+- **Side Panes**: Toggle between **Live Synced Lyrics**, the **Up Next Queue** (with reordering and item removal), and **YouTube Comments** without interrupting playback.
+
+### Seamless Song ⇄ Video Switcher
+- Switch between audio artwork mode and music video mode instantly with the `[ ♫ Song | ▶ Video ]` switcher capsule.
+- Uninterrupted audio stream: switching display modes never resets, reloads, or pauses the playback stream.
+- In-window 16:9 video presentation with universal scrollbar suppression and centered aspect ratio.
+
+### Floating Liquid Glass Player Bar
+<p align="center">
+  <img src="assets/player-bar.png" alt="Floating Player Bar" width="100%">
+</p>
+
+- Non-intrusive floating glass pill pinned to the bottom of the window.
+- Dynamic marquee text scrolling for long song titles and artist names.
+- Interactive scrubber with precision scrubbing and time remaining countdown.
+- Full transport controls, volume slider, AirPlay output selector, and quick mini-player toggle.
+
+### Compact Desktop Mini Player
+<p align="center">
+  <img src="assets/mini-player.png" alt="Desktop Mini Player" width="380">
+</p>
+
+- Keep your music at your fingertips with a compact, always-on-top desktop mini player widget.
+- Clean track artwork, title marquee, and essential play/skip controls.
+
+---
+
+## Installation
+
+### One-Command Quick Install
+Run the automated installer script in your Terminal to build, package, sign, and install `Breeze.app` directly into `/Applications`:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/gst537/YT_music/main/Scripts/install_app.sh | bash
 ```
 
 ### Build from Source
+Requirements: macOS 14.0+ (macOS 15+ recommended), Xcode 16+ or Swift 6.0 toolchain.
+
 ```bash
 git clone https://github.com/gst537/YT_music.git
 cd YT_music
@@ -41,19 +82,7 @@ cd YT_music
 
 ---
 
-## 🎚️ Audio Studio Architecture
-
-Breeze routes audio through a low-latency HAL duplex audio engine (`EqualizerAudioEngine.swift`):
-1. **WebKit Process Tap**: Taps audio directly from the isolated WebKit GPU playback process via CoreAudio's `CATap`.
-2. **DSP Processing Pipeline**:
-   - **Cascaded Biquad Filtering**: 6 to 10 second-order IIR biquad sections.
-   - **Mid-Side Matrix**: Decomposes stereo into $M = \frac{L + R}{2}$ and $S = \frac{L - R}{2}$ for spatial soundstage expansion.
-   - **Binaural Head-Shadow Crossfeed**: Subtle opposite-channel bleed with high-frequency attenuation to eliminate headphone fatigue.
-   - **Stereo-Linked Limiter**: Envelope-follower peak limiter preventing digital clipping while preserving dynamic range.
-
----
-
-## ⌨️ Global Shortcuts
+## Keyboard Shortcuts
 
 | Shortcut | Action |
 |---|---|
@@ -62,17 +91,26 @@ Breeze routes audio through a low-latency HAL duplex audio engine (`EqualizerAud
 | `⌘ ←` | Previous Track |
 | `⌘ ↑` | Volume Up (+5%) |
 | `⌘ ↓` | Volume Down (-5%) |
-| `⌘ L` | Toggle Live Lyrics |
-| `⌘ K` | Toggle Playback Queue |
+| `⌘ L` | Toggle Lyrics Pane |
+| `⌘ K` | Toggle Up Next Queue |
+| `Esc` | Exit Full-Screen Player |
 
 ---
 
-## 🤝 Contributing
+## Architecture & Integration
 
-Contributions, bug reports, and suggestions are welcome! See [CONTRIBUTING.md](CONTRIBUTING.md) for local development guides and our **24-hour issue response commitment**.
+- **SwiftUI & AppKit**: Built natively for macOS using modern Swift concurrency (`async`/`await`, `@Observable`).
+- **Isolated WebKit Audio Engine**: Audio streams securely via WebKit process isolation with full ad-filtering and background audio persistence.
+- **System Media Keys & AppleScript**: Full integration with macOS Now Playing controls, media function keys, and AppleScript automation.
 
 ---
 
-## 📄 License
+## Contributing
 
-Breeze is licensed under the [MIT License](LICENSE).
+Contributions, bug reports, and pull requests are welcome! Check out [CONTRIBUTING.md](CONTRIBUTING.md) for local development workflows and our 24-hour issue response commitment.
+
+---
+
+## License
+
+Breeze is open source software licensed under the [MIT License](LICENSE).

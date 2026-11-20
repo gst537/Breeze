@@ -10,6 +10,7 @@ struct FullScreenPlayerView: View {
     enum SidePane {
         case lyrics
         case queue
+        case comments
     }
 
     @Environment(PlayerService.self) private var playerService
@@ -29,48 +30,64 @@ struct FullScreenPlayerView: View {
                     let columnWidth = self.sidePane == nil ? size.width : size.width / 2
                     let artworkSize = Self.artworkSize(for: size, columnWidth: columnWidth)
 
-                    self.playerColumn(artworkSize: artworkSize)
+                    self.playerColumn(artworkSize: artworkSize, columnWidth: columnWidth)
                         .frame(width: columnWidth)
                         .frame(maxHeight: .infinity)
 
                     if let sidePane = self.sidePane {
                         self.sidePaneView(sidePane)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .padding(.top, 56)
-                            .padding(.bottom, 56)
-                            .padding(.trailing, 48)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                            .padding(.top, Self.topControlsInset + 48)
+                            .padding(.bottom, 48)
+                            .padding(.trailing, Self.sideControlsInset + 20)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
             }
             .overlay(alignment: .topLeading) { self.windowControls }
             .overlay(alignment: .topTrailing) {
-                NowPlayingVolumeControl()
-                    .padding(Self.chromeInset)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                self.sidePaneToggles
-                    .padding(Self.chromeInset)
+                HStack(spacing: 10) {
+                    self.sidePaneToggles
+                    NowPlayingVolumeControl()
+                }
+                .padding(.top, Self.topControlsInset)
+                .padding(.trailing, Self.sideControlsInset)
             }
         }
         .environment(\.colorScheme, .dark)
         .animation(AppAnimation.standard, value: self.sidePane)
+        .onDisappear {
+            SingletonPlayerWebView.shared.updateDisplayMode(.hidden)
+        }
+        .onChange(of: self.canShowCurrentTrackVideo) { _, canShow in
+            if !canShow, self.playerService.showVideo {
+                withAnimation(AppAnimation.standard) {
+                    self.playerService.showVideo = false
+                    SingletonPlayerWebView.shared.updateDisplayMode(.hidden)
+                }
+            }
+        }
+        .onKeyPress(.escape) {
+            self.close()
+            return .handled
+        }
     }
 
     // MARK: - Layout
 
-    /// Inset of the glass capsules from the window edges; it lines the top capsules up with
-    /// the traffic lights.
-    private static let chromeInset: CGFloat = 8
+    /// Insets of the glass capsules from the window edges to comfortably clear the macOS
+    /// menu bar in full screen and traffic lights.
+    private static let topControlsInset: CGFloat = 56
+    private static let sideControlsInset: CGFloat = 28
 
     /// Leading offset of the close capsule, just past the traffic lights.
-    private static let windowControlsLeading: CGFloat = 78
+    private static let windowControlsLeading: CGFloat = 80
 
     static func artworkSize(for size: CGSize, columnWidth: CGFloat) -> CGFloat {
-        // Leave room below the artwork for title, seek bar and controls.
-        let byHeight = size.height - 330
+        // Leave room below the artwork for switcher, title, seek bar, controls, and top bar clearance.
+        let byHeight = size.height - (Self.topControlsInset + 320)
         let byWidth = columnWidth - 120
-        return max(180, min(byHeight, byWidth, 560))
+        return max(180, min(byHeight, byWidth, 540))
     }
 
     // MARK: - Views
@@ -94,30 +111,130 @@ struct FullScreenPlayerView: View {
         .overlay { WindowDragHandle() }
     }
 
-    private func playerColumn(artworkSize: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            self.artwork(size: artworkSize)
+    private func playerColumn(artworkSize: CGFloat, columnWidth: CGFloat) -> some View {
+        let isVideo = self.playerService.showVideo
+        let videoWidth = min(max(columnWidth - 64, artworkSize), 640)
+        let videoHeight = videoWidth * 9 / 16
+        let effectiveWidth = isVideo ? videoWidth : artworkSize
 
-            self.trackInfo(fontSize: max(14, min(20, artworkSize * 0.05)))
-                .padding(.top, 16)
+        return VStack(alignment: .center, spacing: 0) {
+            self.mediaSwitcher
+                .padding(.bottom, 16)
 
-            Group {
-                if self.playerService.isShowingAd {
-                    // The indicator bottom-aligns in a 30 pt frame; lift it onto the seek bar's line.
-                    PlayerBarAdIndicator()
-                        .padding(.top, -14)
-                } else {
-                    MiniPlayerSeekSection(state: self.seekState, style: .nowPlaying)
+            VStack(alignment: .leading, spacing: 0) {
+                self.mediaContent(size: artworkSize, videoWidth: videoWidth, videoHeight: videoHeight)
+
+                self.trackInfo(fontSize: max(14, min(20, effectiveWidth * 0.045)))
+                    .padding(.top, 16)
+
+                Group {
+                    if self.playerService.isShowingAd {
+                        // The indicator bottom-aligns in a 30 pt frame; lift it onto the seek bar's line.
+                        PlayerBarAdIndicator()
+                            .padding(.top, -14)
+                    } else {
+                        MiniPlayerSeekSection(state: self.seekState, style: .nowPlaying)
+                    }
                 }
-            }
-            // Same height for both, so the controls below don't jump when an ad starts.
-            .frame(height: 36, alignment: .top)
-            .padding(.top, 18)
+                // Same height for both, so the controls below don't jump when an ad starts.
+                .frame(height: 36, alignment: .top)
+                .padding(.top, 18)
 
-            self.transportControls
-                .padding(.top, 14)
+                self.transportControls
+                    .padding(.top, 14)
+            }
+            .frame(width: effectiveWidth)
         }
-        .frame(width: artworkSize)
+        .frame(width: columnWidth)
+        .padding(.top, max(16, Self.topControlsInset + 16))
+    }
+
+    private var canShowCurrentTrackVideo: Bool {
+        guard let track = self.playerService.currentTrack else { return false }
+        if let type = track.musicVideoType {
+            return type.hasVideoContent
+        }
+        return self.playerService.currentTrackHasVideo || track.hasVideo == true
+    }
+
+    private var mediaSwitcher: some View {
+        HStack(spacing: 2) {
+            Button {
+                withAnimation(AppAnimation.standard) {
+                    self.playerService.showVideo = false
+                    SingletonPlayerWebView.shared.updateDisplayMode(.hidden)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(String(localized: "Song"))
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(
+                    !self.playerService.showVideo ? Color.white.opacity(0.22) : Color.clear,
+                    in: .capsule
+                )
+                .foregroundStyle(!self.playerService.showVideo ? .white : .white.opacity(0.65))
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                guard self.canShowCurrentTrackVideo else { return }
+                withAnimation(AppAnimation.standard) {
+                    self.playerService.showVideo = true
+                    SingletonPlayerWebView.shared.updateDisplayMode(.video)
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "play.rectangle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(String(localized: "Video"))
+                        .font(.system(size: 12, weight: .medium))
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 5)
+                .background(
+                    self.playerService.showVideo ? Color.white.opacity(0.22) : Color.clear,
+                    in: .capsule
+                )
+                .foregroundStyle(self.playerService.showVideo ? .white : .white.opacity(self.canShowCurrentTrackVideo ? 0.65 : 0.25))
+            }
+            .buttonStyle(.plain)
+            .disabled(!self.canShowCurrentTrackVideo)
+            .opacity(self.canShowCurrentTrackVideo ? 1.0 : 0.4)
+            .help(self.canShowCurrentTrackVideo ? String(localized: "Video") : String(localized: "No music video available for this track"))
+        }
+        .padding(2)
+        .background(Color.white.opacity(0.10), in: .capsule)
+        .overlay(
+            Capsule()
+                .stroke(Color.white.opacity(0.18), lineWidth: 0.5)
+        )
+    }
+
+    @ViewBuilder
+    private func mediaContent(size: CGFloat, videoWidth: CGFloat, videoHeight: CGFloat) -> some View {
+        ZStack {
+            if self.playerService.showVideo {
+                VideoWebViewContainer(
+                    videoId: self.playerService.currentTrack?.videoId ?? self.playerService.pendingPlayVideoId
+                )
+                .frame(width: videoWidth, height: videoHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.white.opacity(0.15), lineWidth: 0.5)
+                )
+                .shadow(color: .black.opacity(0.5), radius: 24, y: 10)
+            } else {
+                self.artwork(size: size)
+                    .frame(width: size, height: size)
+                    .shadow(color: .black.opacity(0.4), radius: 24, y: 10)
+            }
+        }
     }
 
     private func artwork(size: CGFloat) -> some View {
@@ -271,16 +388,21 @@ struct FullScreenPlayerView: View {
             if let client = self.playerService.ytMusicClient {
                 if !self.usesLegacyMacOS15UI, #available(macOS 26.0, *) {
                     LyricsView(client: client, showsHeader: false, preferredWidth: nil, showsPanel: false)
+                        .frame(maxWidth: 580, alignment: .trailing)
                 } else {
                     SimpleLyricsView(client: client, showsHeader: false, preferredWidth: nil, showsPanel: false)
+                        .frame(maxWidth: 580, alignment: .trailing)
                 }
             }
         case .queue:
             NowPlayingQueueView()
+        case .comments:
+            CommentsView(showsHeader: false, preferredWidth: nil, showsPanel: false)
+                .frame(maxWidth: 580, alignment: .trailing)
         }
     }
 
-    /// Close and mini player buttons, just past the traffic lights.
+    /// Close and mini player buttons, positioned cleanly at top-left.
     private var windowControls: some View {
         HStack(spacing: 2) {
             NowPlayingGlassIconButton(systemName: "xmark", label: String(localized: "Close"), action: self.close)
@@ -298,13 +420,14 @@ struct FullScreenPlayerView: View {
         .padding(.horizontal, 2)
         .compatGlass(interactive: true, in: .capsule)
         .padding(.leading, Self.windowControlsLeading)
-        .padding(.top, Self.chromeInset)
+        .padding(.top, Self.topControlsInset)
     }
 
     private var sidePaneToggles: some View {
         HStack(spacing: 2) {
             self.sidePaneToggle(.lyrics, systemName: "quote.bubble", selectedSystemName: "quote.bubble.fill", label: String(localized: "Lyrics"))
             self.sidePaneToggle(.queue, systemName: "list.bullet", selectedSystemName: "list.bullet", label: String(localized: "Queue"))
+            self.sidePaneToggle(.comments, systemName: "bubble.left.and.bubble.right", selectedSystemName: "bubble.left.and.bubble.right.fill", label: String(localized: "Comments"))
         }
         .padding(.horizontal, 2)
         .compatGlass(interactive: true, in: .capsule)
@@ -406,6 +529,7 @@ struct FullScreenPlayerView: View {
     private func close() {
         withAnimation(AppAnimation.standard) {
             self.playerService.showFullScreenPlayer = false
+            SingletonPlayerWebView.shared.updateDisplayMode(.hidden)
         }
     }
 }

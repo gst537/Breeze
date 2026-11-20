@@ -29,6 +29,10 @@ extension EnvironmentValues {
     @Entry var onPlaylistDeleted: (() -> Void)?
 }
 
+extension EnvironmentValues {
+    @Entry var youTubeClient: (any YouTubeClientProtocol)? = nil
+}
+
 // MARK: - BreezeApp
 
 /// Main entry point for the Breeze macOS application.
@@ -51,7 +55,6 @@ struct BreezeApp: App {
     @State private var scrobblingCoordinator: ScrobblingCoordinator
     @State private var nowPlayingTracklistProvider: NowPlayingTracklistProvider
     @State private var syncedLyricsService: SyncedLyricsService
-    @State private var equalizerService = EqualizerService.shared
     @State private var settings = SettingsManager.shared
     @State private var podcastsAvailabilityService = PodcastsAvailabilityService()
 
@@ -227,12 +230,12 @@ struct BreezeApp: App {
                 .environment(self.scrobblingCoordinator)
                 .environment(self.nowPlayingTracklistProvider)
                 .environment(self.syncedLyricsService)
-                .environment(self.equalizerService)
                 .environment(self.podcastsAvailabilityService)
                 .environment(\.searchFocusTrigger, self.$searchFocusTrigger)
                 .environment(\.sidebarNavigationReselectGenerations, self.$sidebarNavigationReselectGenerations)
                 .environment(\.navigationSelection, self.$navigationSelection)
                 .environment(\.usesLegacyMacOS15UI, self.settings.useLegacyMacOS15UI)
+                .environment(\.youTubeClient, self.sharedYouTubeClient)
                 .background {
                     MainWindowRegistrationView(
                         register: { [weak appDelegate = self.appDelegate] window in
@@ -293,15 +296,6 @@ struct BreezeApp: App {
                 // Claim deep links for this existing window so macOS does not
                 // spawn/tear down a second scene around `kaset://`.
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
-                .onChange(of: self.playerService.isPlaying) { _, isPlaying in
-                    // The Core Audio process tap needs WebKit's GPU
-                    // process to be actively emitting audio before it
-                    // can be discovered. When playback starts, give the
-                    // equalizer a chance to spin up.
-                    if isPlaying {
-                        self.equalizerService.retryStartIfEnabled()
-                    }
-                }
                 .onChange(of: self.playerService.isMiniPlayerVisible) { _, isVisible in
                     self.handleMiniPlayerVisibilityChange(isVisible)
                 }
@@ -324,7 +318,6 @@ struct BreezeApp: App {
                 .environment(self.authService)
                 .environment(self.accountService)
                 .environment(self.scrobblingCoordinator)
-                .environment(self.equalizerService)
         }
         .commands {
             // Playback commands
@@ -400,12 +393,28 @@ struct BreezeApp: App {
                 Divider()
 
                 // Lyrics - ⌘L
-                Button(self.playerService.showLyrics ? "Hide Lyrics" : "Show Lyrics") {
+                Button(self.playerService.showLyrics ? String(localized: "Hide Lyrics") : String(localized: "Show Lyrics")) {
                     withAnimation(.easeInOut(duration: 0.2)) {
                         self.playerService.showLyrics.toggle()
                     }
                 }
                 .keyboardShortcut("l", modifiers: .command)
+
+                // Queue - ⇧⌘U
+                Button(self.playerService.showQueue ? String(localized: "Hide Queue") : String(localized: "Show Queue")) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        self.playerService.showQueue.toggle()
+                    }
+                }
+                .keyboardShortcut("u", modifiers: [.command, .shift])
+
+                // Comments - ⇧⌘C
+                Button(self.playerService.showComments ? String(localized: "Hide Comments") : String(localized: "Show Comments")) {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        self.playerService.showComments.toggle()
+                    }
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
             }
 
             // Navigation commands - replace default sidebar toggle
@@ -467,6 +476,13 @@ struct BreezeApp: App {
                 .keyboardShortcut("m", modifiers: [.command, .shift])
 
                 Divider()
+
+                Button(self.playerService.showFullScreenPlayer ? String(localized: "Exit Full Screen Player") : String(localized: "Full Screen Player")) {
+                    withAnimation(AppAnimation.standard) {
+                        self.playerService.showFullScreenPlayer.toggle()
+                    }
+                }
+                .keyboardShortcut("f", modifiers: [.command, .shift])
 
                 Button(String(localized: "Breeze")) {
                     self.showMainWindow()
@@ -689,11 +705,6 @@ struct SettingsView: View {
                     Label(String(localized: "Music"), systemImage: "music.note")
                 }
 
-            EqualizerSettingsView()
-                .tabItem {
-                    Label(String(localized: "Equalizer"), systemImage: "slider.vertical.3")
-                }
-
             ScrobblingSettingsView()
                 .environment(self.scrobblingCoordinator)
                 .tabItem {
@@ -705,8 +716,7 @@ struct SettingsView: View {
                     Label(String(localized: "Extensions"), systemImage: "puzzlepiece.extension")
                 }
         }
-        // 520×520 fits the Equalizer tab's six-band slider grid + curve
-        // preview; the other tabs grow comfortably into the extra space.
+        // 520×520 provides comfortable space for all settings tabs.
         .frame(width: 520, height: 520)
     }
 }

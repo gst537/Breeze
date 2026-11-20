@@ -36,7 +36,7 @@ swift test -c release --skip KasetUITests
 Before opening a pull request, please keep our core tenets in mind:
 1. **Quiet Luxury**: No garish purple gradients, neon borders, or aggressive glowing elements. Use subtle surface steps and 1px hairline borders (`Color.white.opacity(0.08)`).
 2. **Zero Slop**: No speculative AI badges, emojis in section titles, or broken mock sheets. Every feature shipped must be fully functional and deliberate.
-3. **True Native Performance**: Every view should render smoothly at 120Hz ProMotion with low CPU and battery footprint. Real-time audio DSP runs strictly off the main thread in CoreAudio HAL blocks.
+3. **True Native Performance**: Every view should render smoothly at 120Hz ProMotion with low CPU and battery footprint. Audio streams reliably via isolated WebKit processes with pure SwiftUI chrome.
 
 ---
 

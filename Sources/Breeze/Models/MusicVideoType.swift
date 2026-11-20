@@ -29,9 +29,14 @@ enum MusicVideoType: String, Codable {
     case podcastEpisode = "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
 
     /// Whether this video type has actual video content worth showing.
-    /// Only Official Music Videos have meaningful video.
+    /// Official music videos, user-uploaded/lyric videos, and official music sources have video.
     var hasVideoContent: Bool {
-        self == .omv
+        switch self {
+        case .omv, .ugc, .officialSourceMusic:
+            true
+        case .atv, .podcastEpisode:
+            false
+        }
     }
 
     /// Whether search should present the item as a video result.

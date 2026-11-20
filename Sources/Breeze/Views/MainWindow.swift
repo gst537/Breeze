@@ -243,7 +243,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                    isLoggedIn: self.authService.state.isLoggedIn,
                    pendingVideoId: self.playerService.pendingPlayVideoId,
                    isPendingRestoredLoadDeferred: self.playerService.isPendingRestoredLoadDeferred,
-                   showVideo: self.playerService.showVideo
+                   showVideo: self.playerService.showVideo && self.playerService.showFullScreenPlayer
                )
             {
                 PersistentPlayerView(videoId: self.playerService.pendingPlayVideoId, isExpanded: false)
@@ -314,18 +314,6 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             .onChange(of: self.authService.loginCleanupRequired) { _, cleanupRequired in
                 guard cleanupRequired else { return }
                 self.playerService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: true)
-            }
-            .onChange(of: self.playerService.showVideo) { _, showVideo in
-                DiagnosticsLogger.player.debug("showVideo onChange triggered: \(showVideo)")
-                if showVideo {
-                    VideoWindowController.shared.show(
-                        playerService: self.playerService,
-                        webKitManager: self.webKitManager,
-                        authService: self.authService
-                    )
-                } else {
-                    VideoWindowController.shared.close()
-                }
             }
     }
 
@@ -509,6 +497,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         }
         .animation(.easeInOut(duration: 0.25), value: self.playerService.showLyrics)
         .animation(.easeInOut(duration: 0.25), value: self.playerService.showQueue)
+        .animation(.easeInOut(duration: 0.25), value: self.playerService.showComments)
         .toolbar(self.isShowingFullScreenPlayer ? .hidden : .automatic, for: .windowToolbar)
         .frame(minWidth: MainWindowLayout.minimumWidth, minHeight: MainWindowLayout.minimumHeight)
     }
@@ -520,7 +509,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     /// Right sidebar overlay showing either lyrics or queue as glass panels (mutually exclusive).
     @ViewBuilder
     private func rightSidebarOverlay(client: any YTMusicClientProtocol) -> some View {
-        let showRightSidebar = self.playerService.showLyrics || self.playerService.showQueue
+        let showRightSidebar = self.playerService.showLyrics || self.playerService.showQueue || self.playerService.showComments
 
         if showRightSidebar {
             VStack {
@@ -539,6 +528,8 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                         } else {
                             QueueView()
                         }
+                    } else if self.playerService.showComments {
+                        CommentsView()
                     }
                 }
                 .frame(maxHeight: .infinity)

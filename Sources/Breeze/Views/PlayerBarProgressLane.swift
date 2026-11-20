@@ -93,24 +93,25 @@ struct PlayerBarProgressLane: View {
     }
 
     private var playbackTimeline: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                Text(self.elapsedText)
-                    .foregroundStyle(.secondary)
-
-                Spacer(minLength: 8)
-
-                Text(self.remainingText)
-                    .foregroundStyle(.secondary)
-            }
-            .font(.system(size: 11))
-            .monospacedDigit()
-            .lineLimit(1)
-            .frame(height: 12)
+        HStack(spacing: 8) {
+            Text(self.elapsedText)
+                .foregroundStyle(.secondary)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(width: 34, alignment: .trailing)
 
             self.progressBar
+                .frame(height: 12)
+
+            Text(self.remainingText)
+                .foregroundStyle(.secondary)
+                .font(.system(size: 11))
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(width: 38, alignment: .leading)
         }
-        .frame(height: 30)
+        .frame(height: 16)
         .accessibilityElement()
         .accessibilityLabel(String(localized: "Playback position"))
         .accessibilityValue(self.accessibilityValue)

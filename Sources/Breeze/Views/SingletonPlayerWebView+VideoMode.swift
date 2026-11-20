@@ -12,13 +12,16 @@ extension SingletonPlayerWebView {
 
         switch mode {
         case .hidden:
-            // WebView stays in hierarchy but tiny
+            // WebView stays in hierarchy but tiny and transparent
+            webView.alphaValue = 0.0
             webView.frame = CGRect(x: 0, y: 0, width: 1, height: 1)
             self.removeVideoModeCSS()
         case .miniPlayer:
+            webView.alphaValue = 1.0
             webView.frame = CGRect(x: 0, y: 0, width: 160, height: 90)
             self.removeVideoModeCSS()
         case .video:
+            webView.alphaValue = 1.0
             // Immediately inject blackout CSS to hide web UI while we prepare video
             self.injectBlackoutCSS()
             // Full size - parent container determines size
@@ -133,7 +136,21 @@ extension SingletonPlayerWebView {
         // It appears as a segmented control near the top of the player page
         let clickVideoTabScript = """
             (function() {
-                // Method 1: Internal State Enforcement (Most robust)
+                // Method 1: Click the AV Switcher (Native feel)
+                const switcher = document.querySelector('ytmusic-av-switcher');
+                if (switcher) {
+                    const videoBtn = switcher.querySelector('#video-button');
+                    if (videoBtn) {
+                        const isActive = videoBtn.hasAttribute('active') || videoBtn.getAttribute('aria-selected') === 'true' || videoBtn.classList.contains('active');
+                        if (!isActive) {
+                            videoBtn.click();
+                            console.log('[Breeze] Clicked Video toggle via switcher');
+                        }
+                        return { clicked: true, method: 'switcher' };
+                    }
+                }
+
+                // Method 2: Internal State Enforcement
                 const playerPage = document.querySelector('ytmusic-player-page');
                 if (playerPage && typeof playerPage.videoMode !== 'undefined') {
                     if (playerPage.videoMode !== true) {
@@ -142,20 +159,8 @@ extension SingletonPlayerWebView {
                             playerPage.onVideoModeChanged();
                         }
                         console.log('[Breeze] Forced videoMode = true via property');
-                        return { clicked: true, method: 'propertySet' };
                     }
-                    return { clicked: false, message: 'Already in video mode (property)' };
-                }
-
-                // Method 2: Click the AV Switcher (Native feel)
-                const switcher = document.querySelector('ytmusic-av-switcher');
-                if (switcher) {
-                    const videoBtn = switcher.querySelector('#video-button');
-                    if (videoBtn && !videoBtn.hasAttribute('active')) {
-                        videoBtn.click();
-                        console.log('[Breeze] Clicked Video toggle via switcher');
-                        return { clicked: true, method: 'switcher' };
-                    }
+                    return { clicked: true, method: 'propertySet' };
                 }
 
                 // Method 3: Fallback Button Search
@@ -167,9 +172,8 @@ extension SingletonPlayerWebView {
                         if (!isActive) {
                             btn.click();
                             console.log('[Breeze] Clicked Video button by text');
-                            return { clicked: true, method: 'textMatch' };
                         }
-                        return { clicked: false, message: 'Already in video mode (text)' };
+                        return { clicked: true, method: 'textMatch' };
                     }
                 }
 
@@ -221,6 +225,7 @@ extension SingletonPlayerWebView {
             }
             DiagnosticsLogger.player.info("Video mode styles (In-place) successfully injected")
             self?.removeBlackoutOnly()
+            self?.webView?.alphaValue = 1.0
         }
     }
 
@@ -259,40 +264,109 @@ extension SingletonPlayerWebView {
                     visibility: hidden !important;
                 }
 
-                /* Show precisely the ancestor chain and its required layout */
+                /* Neutralize scrollbars across the entire document and all elements */
+                html, body, *, *::before, *::after {
+                    scrollbar-width: none !important;
+                    -ms-overflow-style: none !important;
+                }
+
+                ::-webkit-scrollbar, *::-webkit-scrollbar {
+                    display: none !important;
+                    width: 0 !important;
+                    height: 0 !important;
+                    background: transparent !important;
+                }
+
+                ::-webkit-scrollbar-track, *::-webkit-scrollbar-track,
+                ::-webkit-scrollbar-thumb, *::-webkit-scrollbar-thumb,
+                ::-webkit-scrollbar-corner, *::-webkit-scrollbar-corner {
+                    display: none !important;
+                    background: transparent !important;
+                }
+
+                /* Show precisely the ancestor chain and neutralize all transforms/margins */
                 .kaset-visible {
                     visibility: visible !important;
                     display: block !important;
                     opacity: 1 !important;
                     padding: 0 !important;
                     margin: 0 !important;
-                    background: #000 !important;
-                    z-index: 2147483640 !important;
-                }
-
-                /* Ensure containers don't clip the video */
-                .kaset-visible {
-                    width: 100vw !important;
-                    height: 100vh !important;
                     position: fixed !important;
                     top: 0 !important;
                     left: 0 !important;
-                    overflow: visible !important;
-                }
-
-                /* The actual video element gets highest priority */
-                video.kaset-visible, .video-stream.kaset-visible {
-                    z-index: 2147483647 !important;
-                    object-fit: contain !important;
-                }
-
-                body {
+                    width: 100% !important;
+                    height: 100% !important;
+                    transform: none !important;
+                    filter: none !important;
+                    perspective: none !important;
                     background: #000 !important;
                     overflow: hidden !important;
+                    box-sizing: border-box !important;
+                }
+
+                /* Ensure the player container fits the webview bounds without clipping or scrollbars */
+                #movie_player.kaset-visible, .html5-video-player.kaset-visible {
+                    position: fixed !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    z-index: 2147483640 !important;
+                    overflow: hidden !important;
+                    background: #000 !important;
+                    transform: none !important;
+                }
+
+                .html5-video-container.kaset-visible {
+                    position: absolute !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    z-index: 2147483641 !important;
+                    transform: none !important;
+                    overflow: hidden !important;
+                }
+
+                /* The actual video element is contained and centered */
+                video.kaset-visible, .video-stream.kaset-visible {
+                    position: absolute !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    z-index: 2147483647 !important;
+                    object-fit: contain !important;
+                    transform: none !important;
                     visibility: visible !important;
                 }
-                html {
+
+                /* Target YouTube Music container elements to ensure no scroll overflow */
+                ytmusic-app,
+                ytmusic-app-layout,
+                ytmusic-player-page,
+                ytmusic-player,
+                #player,
+                #song-video,
+                #main-panel,
+                #content {
+                    overflow: hidden !important;
+                    scrollbar-width: none !important;
+                }
+
+                html, body {
+                    position: fixed !important;
+                    top: 0 !important;
+                    left: 0 !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    width: 100% !important;
+                    height: 100% !important;
+                    overflow: hidden !important;
+                    background: #000 !important;
                     visibility: visible !important;
+                    scrollbar-width: none !important;
+                    -ms-overflow-style: none !important;
                 }
             `;
 
@@ -406,6 +480,10 @@ extension SingletonPlayerWebView {
                     if (!el.classList.contains('kaset-visible')) {
                         el.classList.add('kaset-visible');
                     }
+                    if (el.style && typeof el.style.setProperty === 'function') {
+                        el.style.setProperty('overflow', 'hidden', 'important');
+                        el.style.setProperty('scrollbar-width', 'none', 'important');
+                    }
                 });
 
                 state.markedElements = nextElements;
@@ -413,8 +491,45 @@ extension SingletonPlayerWebView {
                 syncResizeObserver(nextElements);
             };
 
+            const suppressAllScrollbars = () => {
+                const styleId = 'kaset-shadow-kill-scrollbar';
+                const shadowCss = `
+                    * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    ::-webkit-scrollbar, *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
+                    ::-webkit-scrollbar-thumb, *::-webkit-scrollbar-thumb { display: none !important; }
+                    ::-webkit-scrollbar-track, *::-webkit-scrollbar-track { display: none !important; }
+                `;
+
+                const containers = ['ytmusic-app', 'ytmusic-app-layout', 'ytmusic-player-page', 'ytmusic-player', '#main-panel', '#player', '#song-video'];
+                containers.forEach(sel => {
+                    const el = document.querySelector(sel);
+                    if (el) {
+                        if (el.style && typeof el.style.setProperty === 'function') {
+                            el.style.setProperty('overflow', 'hidden', 'important');
+                            el.style.setProperty('scrollbar-width', 'none', 'important');
+                        }
+                        if (el.shadowRoot && typeof el.shadowRoot.querySelector === 'function') {
+                            try {
+                                if (!el.shadowRoot.querySelector('#' + styleId)) {
+                                    const s = document.createElement('style');
+                                    s.id = styleId;
+                                    s.textContent = shadowCss;
+                                    el.shadowRoot.appendChild(s);
+                                }
+                            } catch (_) {}
+                        }
+                    }
+                });
+            };
+
             const clearVisibilityMarkers = () => {
-                document.querySelectorAll('.kaset-visible').forEach(el => el.classList.remove('kaset-visible'));
+                document.querySelectorAll('.kaset-visible').forEach(el => {
+                    el.classList.remove('kaset-visible');
+                    if (el.style && typeof el.style.removeProperty === 'function') {
+                        el.style.removeProperty('overflow');
+                        el.style.removeProperty('scrollbar-width');
+                    }
+                });
                 state.markedElements = [];
             };
 
@@ -432,6 +547,7 @@ extension SingletonPlayerWebView {
                 if (!state.active) return;
                 enforceVideoMode();
                 markVideoChain();
+                suppressAllScrollbars();
             };
 
             const scheduleEnforcement = () => {
@@ -542,8 +658,26 @@ extension SingletonPlayerWebView {
                 // Stop any older loop that predates the state object.
                 window.__breezeVideoModeActive = false;
 
-                // Remove all visibility markers.
-                document.querySelectorAll('.kaset-visible').forEach(el => el.classList.remove('kaset-visible'));
+                // Remove all visibility markers and restored properties.
+                document.querySelectorAll('.kaset-visible').forEach(el => {
+                    el.classList.remove('kaset-visible');
+                    if (el.style && typeof el.style.removeProperty === 'function') {
+                        el.style.removeProperty('overflow');
+                        el.style.removeProperty('scrollbar-width');
+                    }
+                });
+
+                // Remove shadow DOM scrollbar suppression styles
+                const shadowStyleId = 'kaset-shadow-kill-scrollbar';
+                ['ytmusic-app', 'ytmusic-app-layout', 'ytmusic-player-page', 'ytmusic-player'].forEach(sel => {
+                    const el = document.querySelector(sel);
+                    if (el && el.shadowRoot && typeof el.shadowRoot.querySelector === 'function') {
+                        try {
+                            const s = el.shadowRoot.querySelector('#' + shadowStyleId);
+                            if (s) s.remove();
+                        } catch (_) {}
+                    }
+                });
 
                 // Remove video styles manually too
                 const videos = document.querySelectorAll('video');

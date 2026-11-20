@@ -122,6 +122,15 @@ struct VideoSupportTests {
         #expect(songWithoutVideo.hasVideo == false)
     }
 
+    @Test("MusicVideoType.hasVideoContent returns true for omv, ugc, and officialSourceMusic")
+    func musicVideoTypeHasVideoContent() {
+        #expect(MusicVideoType.omv.hasVideoContent == true)
+        #expect(MusicVideoType.ugc.hasVideoContent == true)
+        #expect(MusicVideoType.officialSourceMusic.hasVideoContent == true)
+        #expect(MusicVideoType.atv.hasVideoContent == false)
+        #expect(MusicVideoType.podcastEpisode.hasVideoContent == false)
+    }
+
     // MARK: - Display Mode Tests
 
     @Test("SingletonPlayerWebView DisplayMode enum has all cases")

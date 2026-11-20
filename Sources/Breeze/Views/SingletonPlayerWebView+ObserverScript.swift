@@ -1031,19 +1031,28 @@ extension SingletonPlayerWebView {
                         }
                     }
 
-                    // Detect if actual video content is available
-                    // This is a quick DOM check for initial detection.
+                    // Detect if actual video content is available via the AV switcher or standalone video player.
                     // The API-based musicVideoType detection in fetchSongMetadata
                     // will provide the authoritative value once metadata is loaded.
                     let hasVideo = false;
-
-                    // Quick check: Look for Song/Video toggle buttons
-                    const toggleButtons = document.querySelectorAll('tp-yt-paper-button, button, [role="button"]');
-                    for (const btn of toggleButtons) {
-                        const text = (btn.textContent || btn.innerText || '').trim().toLowerCase();
-                        if (text === 'video' || text === 'song') {
+                    const avSwitcher = document.querySelector('ytmusic-av-switcher');
+                    if (avSwitcher && !avSwitcher.hasAttribute('hidden') && getComputedStyle(avSwitcher).display !== 'none') {
+                        const videoBtn = avSwitcher.querySelector('#video-button');
+                        if (videoBtn) {
                             hasVideo = true;
-                            break;
+                        }
+                    } else {
+                        // Standalone video or UGC track (no AV switcher needed because it is inherently a video)
+                        const playerPage = document.querySelector('ytmusic-player-page');
+                        const isAtvOnly = playerPage && (
+                            playerPage.getAttribute('player-ui-state') === 'SONG' ||
+                            playerPage.getAttribute('player-ui-state') === 'SONG_ONLY'
+                        );
+                        if (!isAtvOnly) {
+                            const moviePlayer = document.querySelector('#movie_player');
+                            if (moviePlayer) {
+                                hasVideo = true;
+                            }
                         }
                     }
 

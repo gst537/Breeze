@@ -1,24 +1,9 @@
 import SwiftUI
 import WebKit
 
-// MARK: - VideoPlayerWindow
-
-/// Floating window for video playback.
-struct VideoPlayerWindow: View {
-    @Environment(PlayerService.self) private var playerService
-
-    var body: some View {
-        // The Window controls the aspect ratio and min size;
-        // using .fit here can cause the webview to shrink/be letterboxed incorrectly during fast resize.
-        VideoWebViewContainer(videoId: self.playerService.pendingPlayVideoId)
-            .background(.black)
-            .accessibilityIdentifier(AccessibilityID.VideoWindow.container)
-    }
-}
-
 // MARK: - VideoWebViewContainer
 
-/// NSViewRepresentable container for the video WebView.
+/// NSViewRepresentable container for the in-window video WebView.
 struct VideoWebViewContainer: NSViewRepresentable {
     @Environment(WebKitManager.self) private var webKitManager
     @Environment(PlayerService.self) private var playerService
@@ -40,20 +25,36 @@ struct VideoWebViewContainer: NSViewRepresentable {
         self.attachPlayerWebView(to: nsView)
     }
 
+    static func dismantleNSView(_ nsView: VideoContainerView, coordinator: ()) {
+        DiagnosticsLogger.player.debug("VideoWebViewContainer.dismantleNSView called")
+        SingletonPlayerWebView.shared.updateDisplayMode(.hidden)
+    }
+
     private func attachPlayerWebView(to container: VideoContainerView) {
-        _ = SingletonPlayerWebView.shared.getWebView(
+        let webView = SingletonPlayerWebView.shared.getWebView(
             webKitManager: self.webKitManager,
             playerService: self.playerService,
             usesCookieFreeDataStore: self.authService.shouldUseCookieFreePlaybackDataStore
         )
+        self.suppressScrollers(in: webView)
+
         SingletonPlayerWebView.shared.ensureInHierarchy(container: container)
         SingletonPlayerWebView.shared.updateDisplayMode(.video)
+    }
 
-        if let videoId = self.videoId,
-           self.playerService.shouldAutoloadPendingVideo,
-           SingletonPlayerWebView.shared.currentVideoId != videoId
-        {
-            SingletonPlayerWebView.shared.loadVideo(videoId: videoId)
+    private func suppressScrollers(in view: NSView) {
+        if let scrollView = view as? NSScrollView {
+            scrollView.hasVerticalScroller = false
+            scrollView.hasHorizontalScroller = false
+            scrollView.verticalScroller?.isHidden = true
+            scrollView.horizontalScroller?.isHidden = true
+            scrollView.verticalScroller = nil
+            scrollView.horizontalScroller = nil
+            scrollView.autohidesScrollers = false
+            scrollView.scrollerStyle = .overlay
+        }
+        for subview in view.subviews {
+            self.suppressScrollers(in: subview)
         }
     }
 }
@@ -78,6 +79,15 @@ final class VideoContainerView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func layout() {
+        super.layout()
+        for subview in self.subviews {
+            if subview.frame != self.bounds {
+                subview.frame = self.bounds
+            }
+        }
+    }
+
     private var refreshTask: Task<Void, Never>?
 
     @objc private func frameDidChange(_: Notification) {
@@ -100,7 +110,7 @@ final class VideoContainerView: NSView {
 // MARK: - Preview
 
 #Preview {
-    VideoPlayerWindow()
+    VideoWebViewContainer(videoId: nil)
         .environment(PlayerService())
         .environment(WebKitManager.shared)
         .environment(AuthService())

@@ -17,8 +17,8 @@ struct NowPlayingQueueView: View {
                 self.list
             }
         }
-        .frame(maxWidth: 520, maxHeight: .infinity, alignment: .topLeading)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: 580, maxHeight: .infinity, alignment: .topLeading)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
 
     private var header: some View {

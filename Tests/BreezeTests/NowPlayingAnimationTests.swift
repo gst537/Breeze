@@ -4,8 +4,8 @@ import Testing
 
 // MARK: - NowPlayingAnimationTests
 
-/// The equalizer and the player bar marquee animate with Core Animation, so the
-/// render server drives their frames; these tests pin the animation setup.
+/// The player bar marquee animates with Core Animation, so the
+/// render server drives its frames; these tests pin the animation setup.
 @Suite(.tags(.model))
 @MainActor
 struct NowPlayingAnimationTests {
@@ -20,21 +20,6 @@ struct NowPlayingAnimationTests {
         return window
     }
 
-    private static func equalizerConfiguration(
-        isAnimating: Bool = true,
-        reduceMotion: Bool = false
-    ) -> EqualizerBarsView.Configuration {
-        EqualizerBarsView.Configuration(
-            isAnimating: isAnimating,
-            reduceMotion: reduceMotion,
-            barCount: 3,
-            spacing: 2,
-            barWidth: 3,
-            cornerRadius: 1.5,
-            color: .systemRed
-        )
-    }
-
     private static func marqueeConfiguration(text: String, reduceMotion: Bool = false) -> PlayerBarMarqueeView.Configuration {
         PlayerBarMarqueeView.Configuration(
             text: text,
@@ -43,57 +28,6 @@ struct NowPlayingAnimationTests {
             reduceMotion: reduceMotion,
             isRightToLeft: false
         )
-    }
-
-    // MARK: Equalizer
-
-    @Test("Playing bars repeat in Core Animation while in a window")
-    func equalizerAnimatesInWindow() {
-        let window = Self.makeWindow()
-        defer { window.close() }
-        let view = EqualizerBarsView(frame: NSRect(x: 0, y: 0, width: 14, height: 14))
-        view.configure(Self.equalizerConfiguration())
-        window.contentView?.addSubview(view)
-        view.layoutSubtreeIfNeeded()
-
-        #expect(view.barLayers.count == 3)
-        for bar in view.barLayers {
-            let animation = bar.animation(forKey: EqualizerBarsView.animationKey) as? CABasicAnimation
-            #expect(animation?.keyPath == "bounds.size.height")
-            #expect(animation?.repeatCount == .infinity)
-            #expect(animation?.autoreverses == true)
-        }
-    }
-
-    @Test("Bars hold still off-window, under Reduce Motion, and when stopped")
-    func equalizerHoldsStill() {
-        let detached = EqualizerBarsView(frame: NSRect(x: 0, y: 0, width: 14, height: 14))
-        detached.configure(Self.equalizerConfiguration())
-        detached.layoutSubtreeIfNeeded()
-        #expect(detached.barLayers.allSatisfy { $0.animationKeys() == nil })
-
-        let window = Self.makeWindow()
-        defer { window.close() }
-        let reduced = EqualizerBarsView(frame: NSRect(x: 0, y: 0, width: 14, height: 14))
-        reduced.configure(Self.equalizerConfiguration(reduceMotion: true))
-        window.contentView?.addSubview(reduced)
-        reduced.layoutSubtreeIfNeeded()
-        #expect(reduced.barLayers.allSatisfy { $0.animationKeys() == nil })
-        #expect(reduced.barLayers.allSatisfy { $0.bounds.height == 14 * EqualizerBarsView.BarProfile.reducedMotionFraction })
-
-        let stopped = EqualizerBarsView(frame: NSRect(x: 0, y: 0, width: 14, height: 14))
-        stopped.configure(Self.equalizerConfiguration(isAnimating: false))
-        window.contentView?.addSubview(stopped)
-        stopped.layoutSubtreeIfNeeded()
-        #expect(stopped.barLayers.allSatisfy { $0.animationKeys() == nil })
-        let resting = stopped.barLayers.indices.map { 14 * EqualizerBarsView.BarProfile(index: $0).restingFraction }
-        #expect(stopped.barLayers.map(\.bounds.height) == resting)
-    }
-
-    @Test("Equalizer never takes clicks from the row underneath")
-    func equalizerIsTransparentToClicks() {
-        let view = EqualizerBarsView(frame: NSRect(x: 0, y: 0, width: 14, height: 14))
-        #expect(view.hitTest(NSPoint(x: 7, y: 7)) == nil)
     }
 
     // MARK: Marquee cycle

@@ -452,9 +452,9 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
     /// Whether the lyrics panel is visible.
     var showLyrics: Bool = false {
         didSet {
-            // Mutual exclusivity: opening lyrics closes queue
-            if self.showLyrics, self.showQueue {
+            if self.showLyrics {
                 self.showQueue = false
+                self.showComments = false
             }
         }
     }
@@ -482,9 +482,19 @@ final class PlayerService: NSObject, PlayerServiceProtocol {
     /// Whether the queue panel is visible.
     var showQueue: Bool = false {
         didSet {
-            // Mutual exclusivity: opening queue closes lyrics
-            if self.showQueue, self.showLyrics {
+            if self.showQueue {
                 self.showLyrics = false
+                self.showComments = false
+            }
+        }
+    }
+
+    /// Whether the comments panel is visible.
+    var showComments: Bool = false {
+        didSet {
+            if self.showComments {
+                self.showLyrics = false
+                self.showQueue = false
             }
         }
     }
