@@ -98,7 +98,7 @@ struct LocalizationCatalogParityTests {
             .deletingLastPathComponent() // KasetTests
             .deletingLastPathComponent() // Tests
             .deletingLastPathComponent() // repo root
-            .appendingPathComponent("Sources/Kaset/Resources")
+            .appendingPathComponent("Sources/Breeze/Resources")
     }
 
     /// The catalog's source language, whose `.strings` needs no entry per key

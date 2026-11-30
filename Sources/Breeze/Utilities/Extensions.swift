@@ -69,6 +69,34 @@ extension URL {
 
         return URL(string: urlString)
     }
+
+    /// Returns a full-resolution YouTube/Google thumbnail URL suitable for large Retina artwork views.
+    var fullResolutionThumbnailURL: URL? {
+        guard host?.contains("ytimg.com") == true || host?.contains("googleusercontent.com") == true else {
+            return self
+        }
+
+        var urlString = absoluteString
+
+        if host?.contains("googleusercontent.com") == true {
+            urlString = urlString.replacingOccurrences(
+                of: #"w\d+-h\d+"#,
+                with: "w1080-h1080",
+                options: .regularExpression
+            )
+            urlString = urlString.replacingOccurrences(
+                of: #"=s\d+(?=[-/?&#]|$)"#,
+                with: "=s1080",
+                options: .regularExpression
+            )
+        } else if host?.contains("ytimg.com") == true {
+            urlString = urlString.replacingOccurrences(of: "/mqdefault.jpg", with: "/hq720.jpg")
+            urlString = urlString.replacingOccurrences(of: "/default.jpg", with: "/hq720.jpg")
+            urlString = urlString.replacingOccurrences(of: "/hqdefault.jpg", with: "/hq720.jpg")
+        }
+
+        return URL(string: urlString)
+    }
 }
 
 // MARK: - String Extensions

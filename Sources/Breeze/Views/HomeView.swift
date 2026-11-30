@@ -110,11 +110,16 @@ struct HomeView: View {
         }
     }
 
+    private static func shelfRowCount(for section: HomeSection) -> Int {
+        section.title.localizedCaseInsensitiveContains("listen again") && section.items.count > 1 ? 2 : 1
+    }
+
     private func sectionView(_ section: HomeSection) -> some View {
         HomeItemShelfSection(
             accessibilityLabel: section.title,
             items: section.items,
             isChart: section.isChart,
+            rowCount: Self.shelfRowCount(for: section),
             contentInset: DetailContentLayout.horizontalInset,
             action: { item, index in
                 self.playItem(item, in: section, at: index)

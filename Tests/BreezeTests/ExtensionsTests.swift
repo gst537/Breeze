@@ -116,6 +116,27 @@ struct ExtensionsTests {
         #expect(highQuality?.absoluteString == "https://i.ytimg.com/vi/abc/w400-h400-l90-rj")
     }
 
+    @Test("Upgrades googleusercontent URL to full resolution")
+    func fullResolutionThumbnailGoogleusercontent() throws {
+        let url = try #require(URL(string: "https://lh3.googleusercontent.com/abc=w226-h226-l90-rj"))
+        let fullRes = try #require(url.fullResolutionThumbnailURL)
+        #expect(fullRes.absoluteString == "https://lh3.googleusercontent.com/abc=w1080-h1080-l90-rj")
+    }
+
+    @Test("Upgrades googleusercontent =s parameter to full resolution")
+    func fullResolutionThumbnailSParam() throws {
+        let url = try #require(URL(string: "https://lh3.googleusercontent.com/abc=s120"))
+        let fullRes = try #require(url.fullResolutionThumbnailURL)
+        #expect(fullRes.absoluteString == "https://lh3.googleusercontent.com/abc=s1080")
+    }
+
+    @Test("Upgrades ytimg hqdefault to hq720 for full resolution")
+    func fullResolutionThumbnailYtimg() throws {
+        let url = try #require(URL(string: "https://i.ytimg.com/vi/abc/hqdefault.jpg"))
+        let fullRes = try #require(url.fullResolutionThumbnailURL)
+        #expect(fullRes.absoluteString == "https://i.ytimg.com/vi/abc/hq720.jpg")
+    }
+
     // MARK: - String Truncated Tests
 
     @Test("Returns full string when shorter than limit")

@@ -284,6 +284,23 @@ struct HomeItemShelfViewTests {
         return try #require(NSEvent(cgEvent: event))
     }
 
+    @Test("Two-row shelf alternates items between top and bottom rows")
+    func twoRowShelfAlternatesItems() {
+        let shelf = Self.shelf(width: 600, layoutDirection: .leftToRight, items: Self.items(count: 4))
+        shelf.apply(Self.configuration(items: Self.items(count: 4), rowCount: 2))
+
+        let cells = Self.cells(in: shelf)
+        #expect(cells.count == 4)
+        #expect(cells[0].frame.minX == cells[1].frame.minX)
+        #expect(cells[0].frame.minY == 0)
+        #expect(cells[1].frame.minY == HomeItemCell.height + HomeItemShelfView.rowSpacing)
+        #expect(cells[2].frame.minX == cells[3].frame.minX)
+        #expect(cells[2].frame.minX > cells[0].frame.maxX)
+        #expect(cells[2].frame.minY == 0)
+        #expect(cells[3].frame.minY == HomeItemCell.height + HomeItemShelfView.rowSpacing)
+        #expect(shelf.scrollView.documentView?.frame.height == HomeItemShelfView.totalHeight(forRowCount: 2))
+    }
+
     private static func items(count: Int = 6) -> [HomeSectionItem] {
         (0 ..< count).map { index in
             .song(Song(id: "shelf-\(index)", title: "Track \(index)", artists: [], videoId: "shelf-\(index)"))
@@ -293,6 +310,7 @@ struct HomeItemShelfViewTests {
     private static func configuration(
         items: [HomeSectionItem],
         layoutDirection: LayoutDirection = .leftToRight,
+        rowCount: Int = 1,
         authService: AuthService? = nil
     ) -> HomeItemShelfView.Configuration {
         var environment = EnvironmentValues()
@@ -301,6 +319,7 @@ struct HomeItemShelfViewTests {
         return HomeItemShelfView.Configuration(
             items: items,
             isChart: false,
+            rowCount: rowCount,
             action: { _, _ in },
             playlistPlayAction: { _ in nil },
             contextMenu: nil,

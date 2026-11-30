@@ -37,14 +37,18 @@ struct SongThumbnailView: View {
 
     @State private var failedPrimaryKey: SongThumbnailSource.PrimaryFailureKey?
 
-    /// The API-provided thumbnail URL.
+    /// The API-provided thumbnail URL, upgraded to full resolution for large artwork displays.
     private var primaryURL: URL? {
-        self.song.thumbnailURL?.highQualityThumbnailURL
+        self.size > 120
+            ? self.song.thumbnailURL?.fullResolutionThumbnailURL
+            : self.song.thumbnailURL?.highQualityThumbnailURL
     }
 
     /// YouTube's public video thumbnail as fallback.
     private var fallbackURL: URL? {
-        self.song.fallbackThumbnailURL
+        self.size > 120
+            ? self.song.wideHighQualityThumbnailURL ?? self.song.fallbackThumbnailURL
+            : self.song.fallbackThumbnailURL
     }
 
     private var thumbnailSource: SongThumbnailSource {

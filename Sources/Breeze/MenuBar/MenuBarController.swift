@@ -1,16 +1,30 @@
 import AppKit
 import SwiftUI
 
+// MARK: - MenuBarPanel
+
+/// Floating non-activating panel used by the menu bar companion so it appears reliably
+/// over full-screen apps and across all Spaces without stealing focus.
+private final class MenuBarPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+}
+
 // MARK: - MenuBarController
 
 /// Manages the system menu bar companion with an active waveform sound-wave indicator
-/// and a rich Obsidian Black & Crimson popover player card.
+/// and a floating Obsidian Black & Crimson player card that works over full-screen apps.
 @MainActor
 final class MenuBarController: NSObject {
     static let shared = MenuBarController()
 
+    private static let panelSize = NSSize(width: 290, height: 235)
+
     private var statusItem: NSStatusItem?
-    private var popover: NSPopover?
+    private var panel: MenuBarPanel?
+    private var globalMouseMonitor: Any?
+    private var localKeyMonitor: Any?
+    private var spaceObserver: NSObjectProtocol?
     private weak var playerService: PlayerService?
     private var observationTask: Task<Void, Never>?
 
@@ -30,51 +44,148 @@ final class MenuBarController: NSObject {
         if let button = item.button {
             button.image = NSImage(
                 systemSymbolName: "music.note",
-                accessibilityDescription: "YT Music"
+                accessibilityDescription: "Breeze"
             )
             button.target = self
-            button.action = #selector(self.togglePopover(_:))
+            button.action = #selector(self.togglePanel(_:))
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
 
-        let popover = NSPopover()
-        popover.behavior = .transient
-        popover.contentSize = NSSize(width: 290, height: 235)
-        popover.contentViewController = NSHostingController(
-            rootView: MenuBarPopoverView(playerService: playerService)
+        let panel = MenuBarPanel(
+            contentRect: NSRect(origin: .zero, size: Self.panelSize),
+            styleMask: [.nonactivatingPanel, .borderless],
+            backing: .buffered,
+            defer: false
         )
-        self.popover = popover
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle, .transient]
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isMovable = false
+        panel.hidesOnDeactivate = false
+
+        let hostingView = NSHostingView(
+            rootView: MenuBarPopoverView(playerService: playerService)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(Color.white.opacity(0.14), lineWidth: 0.5)
+                )
+        )
+        hostingView.frame = NSRect(origin: .zero, size: Self.panelSize)
+        panel.contentView = hostingView
+        self.panel = panel
 
         self.startObservation()
     }
 
-    @objc private func togglePopover(_ sender: AnyObject?) {
-        guard let button = self.statusItem?.button, let popover = self.popover else { return }
-
+    @objc private func togglePanel(_ sender: AnyObject?) {
         let currentEvent = NSApplication.shared.currentEvent
         if currentEvent?.type == .rightMouseUp {
+            self.closePanel()
             self.showContextMenu()
             return
         }
 
-        if popover.isShown {
-            popover.performClose(sender)
+        guard let panel = self.panel else { return }
+        if panel.isVisible {
+            self.closePanel()
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            self.showPanel()
+        }
+    }
+
+    private func showPanel() {
+        guard let button = self.statusItem?.button,
+              let buttonWindow = button.window,
+              let panel = self.panel
+        else { return }
+
+        let buttonFrameInWindow = button.convert(button.bounds, to: nil)
+        let buttonScreenRect = buttonWindow.convertToScreen(buttonFrameInWindow)
+        let screenFrame = buttonWindow.screen?.frame ?? NSScreen.main?.frame ?? .zero
+
+        var originX = buttonScreenRect.midX - (Self.panelSize.width / 2)
+        let maxX = screenFrame.maxX - Self.panelSize.width - 8
+        let minX = screenFrame.minX + 8
+        originX = min(max(originX, minX), maxX)
+
+        let originY = buttonScreenRect.minY - Self.panelSize.height - 6
+        panel.setFrameOrigin(NSPoint(x: originX, y: originY))
+
+        panel.orderFrontRegardless()
+        panel.makeKey()
+        self.installDismissMonitors()
+    }
+
+    private func closePanel() {
+        self.removeDismissMonitors()
+        self.panel?.orderOut(nil)
+    }
+
+    private func installDismissMonitors() {
+        self.removeDismissMonitors()
+
+        self.globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown]
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.closePanel()
+            }
+        }
+
+        self.localKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self, let panel = self.panel, panel.isVisible else { return event }
+            if event.type == .keyDown, event.keyCode == 53 { // Escape
+                self.closePanel()
+                return nil
+            }
+            if (event.type == .leftMouseDown || event.type == .rightMouseDown),
+               event.window !== panel,
+               event.window !== self.statusItem?.button?.window
+            {
+                self.closePanel()
+            }
+            return event
+        }
+
+        self.spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.closePanel()
+            }
+        }
+    }
+
+    private func removeDismissMonitors() {
+        if let monitor = self.globalMouseMonitor {
+            NSEvent.removeMonitor(monitor)
+            self.globalMouseMonitor = nil
+        }
+        if let monitor = self.localKeyMonitor {
+            NSEvent.removeMonitor(monitor)
+            self.localKeyMonitor = nil
+        }
+        if let observer = self.spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(observer)
+            self.spaceObserver = nil
         }
     }
 
     private func showContextMenu() {
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Open YT Music", action: #selector(self.openApp), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Open Breeze", action: #selector(self.openApp), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         let playTitle = (self.playerService?.isPlaying == true) ? "Pause" : "Play"
         menu.addItem(NSMenuItem(title: playTitle, action: #selector(self.togglePlay), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Next", action: #selector(self.nextTrack), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Previous", action: #selector(self.previousTrack), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Quit YT Music", action: #selector(self.quitApp), keyEquivalent: "q"))
+        menu.addItem(NSMenuItem(title: "Quit Breeze", action: #selector(self.quitApp), keyEquivalent: "q"))
 
         for item in menu.items {
             item.target = self
@@ -125,8 +236,7 @@ final class MenuBarController: NSObject {
         let iconName = isPlaying ? "waveform" : "music.note"
         button.image = NSImage(
             systemSymbolName: iconName,
-            accessibilityDescription: "YT Music"
+            accessibilityDescription: "Breeze"
         )
     }
 }
-

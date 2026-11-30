@@ -12,6 +12,7 @@ struct HomeItemShelfSection<Header: View, MenuContent: View>: View {
     let accessibilityLabel: String
     let items: [HomeSectionItem]
     let isChart: Bool
+    let rowCount: Int
     let contentInset: CGFloat
     /// Invoked on click (or Return) with the item and its index in `items`.
     let action: (HomeSectionItem, Int) -> Void
@@ -24,6 +25,7 @@ struct HomeItemShelfSection<Header: View, MenuContent: View>: View {
         accessibilityLabel: String,
         items: [HomeSectionItem],
         isChart: Bool = false,
+        rowCount: Int = 1,
         contentInset: CGFloat = 0,
         action: @escaping (HomeSectionItem, Int) -> Void,
         playlistPlayAction: @escaping (HomeSectionItem) -> (() -> Void)? = { _ in nil },
@@ -33,6 +35,7 @@ struct HomeItemShelfSection<Header: View, MenuContent: View>: View {
         self.accessibilityLabel = accessibilityLabel
         self.items = items
         self.isChart = isChart
+        self.rowCount = max(1, rowCount)
         self.contentInset = contentInset
         self.action = action
         self.playlistPlayAction = playlistPlayAction
@@ -51,6 +54,7 @@ struct HomeItemShelfSection<Header: View, MenuContent: View>: View {
             HomeItemCollectionShelf(
                 items: self.items,
                 isChart: self.isChart,
+                rowCount: self.rowCount,
                 contentInset: self.contentInset,
                 action: self.action,
                 playlistPlayAction: self.playlistPlayAction,
@@ -70,6 +74,7 @@ extension HomeItemShelfSection where MenuContent == EmptyView {
         accessibilityLabel: String,
         items: [HomeSectionItem],
         isChart: Bool = false,
+        rowCount: Int = 1,
         contentInset: CGFloat = 0,
         action: @escaping (HomeSectionItem, Int) -> Void,
         playlistPlayAction: @escaping (HomeSectionItem) -> (() -> Void)? = { _ in nil },
@@ -78,6 +83,7 @@ extension HomeItemShelfSection where MenuContent == EmptyView {
         self.accessibilityLabel = accessibilityLabel
         self.items = items
         self.isChart = isChart
+        self.rowCount = max(1, rowCount)
         self.contentInset = contentInset
         self.action = action
         self.playlistPlayAction = playlistPlayAction
@@ -92,6 +98,7 @@ extension HomeItemShelfSection where MenuContent == EmptyView {
 struct HomeItemCollectionShelf: NSViewRepresentable {
     let items: [HomeSectionItem]
     let isChart: Bool
+    let rowCount: Int
     let contentInset: CGFloat
     let action: (HomeSectionItem, Int) -> Void
     let playlistPlayAction: (HomeSectionItem) -> (() -> Void)?
@@ -121,7 +128,7 @@ struct HomeItemCollectionShelf: NSViewRepresentable {
     /// platform view through Auto Layout (`intrinsicLayoutTraits` and a window
     /// constraint pass) every time a shelf is realized mid-scroll.
     func sizeThatFits(_ proposal: ProposedViewSize, nsView _: HomeItemShelfContainerView, context _: Context) -> CGSize? {
-        CGSize(width: proposal.width ?? 0, height: HomeItemCell.height)
+        CGSize(width: proposal.width ?? 0, height: HomeItemShelfView.totalHeight(forRowCount: self.rowCount))
     }
 
     static func dismantleNSView(_: HomeItemShelfContainerView, coordinator: HomeItemShelfView) {
@@ -132,6 +139,7 @@ struct HomeItemCollectionShelf: NSViewRepresentable {
         view.apply(HomeItemShelfView.Configuration(
             items: self.items,
             isChart: self.isChart,
+            rowCount: self.rowCount,
             action: self.action,
             playlistPlayAction: self.playlistPlayAction,
             contextMenu: self.contextMenu,
@@ -153,6 +161,7 @@ final class HomeItemShelfView: NSObject {
     struct Configuration {
         var items: [HomeSectionItem]
         var isChart: Bool
+        var rowCount: Int = 1
         var action: (HomeSectionItem, Int) -> Void
         var playlistPlayAction: (HomeSectionItem) -> (() -> Void)?
         var contextMenu: ((HomeSectionItem, Int) -> AnyView)?
@@ -161,7 +170,13 @@ final class HomeItemShelfView: NSObject {
     }
 
     static let itemSpacing: CGFloat = 16
+    static let rowSpacing: CGFloat = 16
     static let pageFraction: CGFloat = 0.85
+
+    static func totalHeight(forRowCount rowCount: Int) -> CGFloat {
+        let rows = max(1, rowCount)
+        return CGFloat(rows) * HomeItemCell.height + CGFloat(rows - 1) * Self.rowSpacing
+    }
 
     let scrollView = NSScrollView()
     let containerView = HomeItemShelfContainerView()
@@ -281,6 +296,7 @@ final class HomeItemShelfView: NSObject {
         let directionChanged = self.configuration.environment.layoutDirection != configuration.environment.layoutDirection
         let structureChanged = layoutKey(self.configuration.items) != layoutKey(configuration.items)
             || self.configuration.isChart != configuration.isChart
+            || self.configuration.rowCount != configuration.rowCount
             || directionChanged
         self.configuration = configuration
         self.containerView.configure(
@@ -331,18 +347,33 @@ final class HomeItemShelfView: NSObject {
 
         let clipView = self.scrollView.contentView
         self.layoutViewportWidth = clipView.bounds.width
+        let rowCount = max(1, self.configuration.rowCount)
+        let totalHeight = Self.totalHeight(forRowCount: rowCount)
         let widths = self.configuration.items.map { HomeItemCell.width(for: $0) }
-        let contentWidth = widths.isEmpty ? 0 : widths.reduce(0, +)
-            + CGFloat(widths.count - 1) * Self.itemSpacing + 2 * self.contentInset
+
+        var columnWidths: [CGFloat] = []
+        for columnStart in stride(from: 0, to: widths.count, by: rowCount) {
+            let columnEnd = min(columnStart + rowCount, widths.count)
+            columnWidths.append(widths[columnStart ..< columnEnd].max() ?? 0)
+        }
+
+        let contentWidth = columnWidths.isEmpty ? 0 : columnWidths.reduce(0, +)
+            + CGFloat(columnWidths.count - 1) * Self.itemSpacing + 2 * self.contentInset
         // Fill the viewport so a short RTL shelf still starts at the right inset.
         let documentWidth = max(contentWidth, self.layoutViewportWidth)
         var position = self.contentInset
-        for (index, width) in widths.enumerated() {
-            let x = self.isRightToLeft ? documentWidth - position - width : position
-            self.cells[index].frame = NSRect(x: x, y: 0, width: width, height: HomeItemCell.height)
-            position += width + Self.itemSpacing
+        for (columnIndex, columnWidth) in columnWidths.enumerated() {
+            for row in 0 ..< rowCount {
+                let index = columnIndex * rowCount + row
+                guard index < self.cells.count else { break }
+                let width = widths[index]
+                let x = self.isRightToLeft ? documentWidth - position - width : position
+                let y = CGFloat(row) * (HomeItemCell.height + Self.rowSpacing)
+                self.cells[index].frame = NSRect(x: x, y: y, width: width, height: HomeItemCell.height)
+            }
+            position += columnWidth + Self.itemSpacing
         }
-        self.documentView.frame = NSRect(x: 0, y: 0, width: documentWidth, height: HomeItemCell.height)
+        self.documentView.frame = NSRect(x: 0, y: 0, width: documentWidth, height: totalHeight)
 
         let maxX = max(0, documentWidth - self.layoutViewportWidth)
         self.scrollOffsetFromLeading = min(max(self.scrollOffsetFromLeading, 0), maxX)

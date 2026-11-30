@@ -82,6 +82,10 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
     /// Column visibility for NavigationSplitView. The main window is hidden rather than closed,
     /// so this keeps the user's sidebar choice across focus changes and Dock restores.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var isHoveringSidebar = false
+    @State private var sidebarAutoHideTask: Task<Void, Never>?
+    @State private var sidebarMouseMonitor: Any?
+    @State private var sidebarRevealCooldownUntil: Date = .distantPast
 
     init(
         navigationSelection: Binding<NavigationItem?>,
@@ -442,6 +446,97 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
         await homeViewModel.refresh()
     }
 
+    private func installSidebarMouseMonitor() {
+        guard self.sidebarMouseMonitor == nil else { return }
+        self.sidebarMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved]) { event in
+            MainActor.assumeIsolated {
+                self.handleSidebarMouseMove(event)
+            }
+            return event
+        }
+    }
+
+    private func removeSidebarMouseMonitor() {
+        if let monitor = self.sidebarMouseMonitor {
+            NSEvent.removeMonitor(monitor)
+            self.sidebarMouseMonitor = nil
+        }
+        self.cancelSidebarAutoHide()
+    }
+
+    private func handleSidebarMouseMove(_ event: NSEvent) {
+        guard !self.playerService.showFullScreenPlayer,
+              let window = event.window,
+              window.isMainWindow || window.isKeyWindow,
+              window.attachedSheet == nil,
+              let contentView = window.contentView
+        else { return }
+
+        let location = event.locationInWindow
+        let bounds = contentView.bounds
+        guard bounds.contains(location) else { return }
+
+        if self.columnVisibility == .all {
+            let sidebarWidth = Self.resolvedSidebarWidth(in: contentView) ?? 232
+            if location.x <= sidebarWidth + 12 {
+                self.isHoveringSidebar = true
+                self.cancelSidebarAutoHide()
+            } else {
+                self.isHoveringSidebar = false
+                self.scheduleSidebarAutoHideIfNeeded()
+            }
+        } else if Date() >= self.sidebarRevealCooldownUntil,
+                  location.x >= 0,
+                  location.x <= 18,
+                  location.y < bounds.height - 44
+        {
+            self.isHoveringSidebar = true
+            withAnimation(AppAnimation.standard) {
+                self.columnVisibility = .all
+            }
+        }
+    }
+
+    private static func resolvedSidebarWidth(in view: NSView) -> CGFloat? {
+        if let splitView = view as? NSSplitView,
+           let sidebar = splitView.arrangedSubviews.first,
+           sidebar.frame.width >= 180,
+           sidebar.frame.width <= 320
+        {
+            return sidebar.frame.width
+        }
+        for subview in view.subviews {
+            if let found = self.resolvedSidebarWidth(in: subview) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func cancelSidebarAutoHide() {
+        self.sidebarAutoHideTask?.cancel()
+        self.sidebarAutoHideTask = nil
+    }
+
+    private func scheduleSidebarAutoHideIfNeeded() {
+        guard self.sidebarAutoHideTask == nil,
+              self.columnVisibility == .all,
+              !self.isHoveringSidebar
+        else { return }
+
+        self.sidebarAutoHideTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2.2))
+            guard !Task.isCancelled, !self.isHoveringSidebar, self.columnVisibility == .all else {
+                self.sidebarAutoHideTask = nil
+                return
+            }
+            self.sidebarAutoHideTask = nil
+            withAnimation(AppAnimation.standard) {
+                self.columnVisibility = .detailOnly
+            }
+        }
+    }
+
     private var mainContent: some View {
         ZStack(alignment: .trailing) {
             // Main navigation content — sidebar and detail swap with the active source.
@@ -484,6 +579,22 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
             }
             .id(self.contentResetID)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onAppear {
+                self.installSidebarMouseMonitor()
+                self.scheduleSidebarAutoHideIfNeeded()
+            }
+            .onDisappear {
+                self.removeSidebarMouseMonitor()
+            }
+            .onChange(of: self.columnVisibility) { _, newValue in
+                if newValue == .all {
+                    self.scheduleSidebarAutoHideIfNeeded()
+                } else {
+                    self.cancelSidebarAutoHide()
+                    self.isHoveringSidebar = false
+                    self.sidebarRevealCooldownUntil = Date().addingTimeInterval(0.6)
+                }
+            }
 
             // Right sidebar overlay - either lyrics or queue (mutually exclusive)
             self.rightSidebarOverlay(client: self.client)
