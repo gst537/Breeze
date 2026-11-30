@@ -26,7 +26,7 @@ Build and launch the release app:
 
 Run test suite:
 ```bash
-swift test -c release --skip BreezeUITests
+swift test --no-parallel --skip BreezeUITests
 ```
 
 ---
