@@ -7,7 +7,7 @@ extension SingletonPlayerWebView {
         """
         (function() {
             try {
-                localStorage.setItem('kasetPlaybackAudioQuality', '\(quality.rawValue)');
+                localStorage.setItem('breezePlaybackAudioQuality', '\(quality.rawValue)');
             } catch (e) {}
             window.__breezePlaybackAudioQuality = '\(quality.rawValue)';
         })();
@@ -20,7 +20,7 @@ extension SingletonPlayerWebView {
         """
         (function() {
             try {
-                localStorage.setItem('kasetPlaybackAudioQuality', '\(quality.rawValue)');
+                localStorage.setItem('breezePlaybackAudioQuality', '\(quality.rawValue)');
             } catch (e) {}
             window.__breezePlaybackAudioQuality = '\(quality.rawValue)';
             if (typeof window.__breezeApplyPlaybackAudioQuality === 'function') {
@@ -51,7 +51,7 @@ extension SingletonPlayerWebView {
                 }
 
                 try {
-                    return normalizedQuality(localStorage.getItem('kasetPlaybackAudioQuality'));
+                    return normalizedQuality(localStorage.getItem('breezePlaybackAudioQuality'));
                 } catch (e) {
                     return 'auto';
                 }

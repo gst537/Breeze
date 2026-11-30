@@ -22,7 +22,7 @@ struct MediaControlScriptTests {
         self.evaluateBootstrapStateScript(in: context)
         self.evaluate(singleton.mediaControlBootstrapScript(), in: context)
 
-        let storedPreference = context.evaluateScript("localStorageValues.kasetUseNextPrev")?.toString()
+        let storedPreference = context.evaluateScript("localStorageValues.breezeUseNextPrev")?.toString()
         let windowPreference = context.evaluateScript("String(window.__breezeUseNextPrev)")?.toString()
 
         #expect(storedPreference == "true")
@@ -108,8 +108,8 @@ struct MediaControlScriptTests {
         #expect(clearCount == 1)
     }
 
-    @Test("Bootstrap wrapper allows Kaset-owned nexttrack install under flag")
-    func bootstrapWrapperAllowsKasetOwnedHandlerInstall() throws {
+    @Test("Bootstrap wrapper allows Breeze-owned nexttrack install under flag")
+    func bootstrapWrapperAllowsBreezeOwnedHandlerInstall() throws {
         let context = try #require(self.makeBootstrapWrapperContext())
 
         self.evaluate(SingletonPlayerWebView.mediaControlStyleBootstrapScript(useNextPrev: true), in: context)
@@ -169,8 +169,8 @@ struct MediaControlScriptTests {
         #expect(previousTrackSetCount > 0)
     }
 
-    @Test("Override script installs Kaset handlers through bootstrap wrapper")
-    func overrideScriptInstallsKasetHandlersThroughBootstrapWrapper() throws {
+    @Test("Override script installs Breeze handlers through bootstrap wrapper")
+    func overrideScriptInstallsBreezeHandlersThroughBootstrapWrapper() throws {
         let context = try #require(self.makeOverrideScriptContext(useNextPrev: true))
 
         self.evaluate(SingletonPlayerWebView.mediaControlStyleBootstrapScript(useNextPrev: true), in: context)
@@ -233,7 +233,7 @@ struct MediaControlScriptTests {
             in: context
         )
 
-        let storedQuality = context.evaluateScript("localStorageValues.kasetPlaybackAudioQuality")?.toString()
+        let storedQuality = context.evaluateScript("localStorageValues.breezePlaybackAudioQuality")?.toString()
         let windowQuality = context.evaluateScript("window.__breezePlaybackAudioQuality")?.toString()
 
         #expect(storedQuality == "high")
@@ -259,7 +259,7 @@ struct MediaControlScriptTests {
             in: context
         )
 
-        let storedQuality = context.evaluateScript("localStorageValues.kasetPlaybackAudioQuality")?.toString()
+        let storedQuality = context.evaluateScript("localStorageValues.breezePlaybackAudioQuality")?.toString()
         let windowQuality = context.evaluateScript("window.__breezePlaybackAudioQuality")?.toString()
         let applyCallCount = context.evaluateScript("applyCallCount")?.toInt32() ?? -1
 
@@ -273,7 +273,7 @@ struct MediaControlScriptTests {
         let context = try #require(JSContext())
         self.evaluate(
             """
-            var localStorageValues = { kasetPlaybackAudioQuality: 'high' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'high' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -304,7 +304,7 @@ struct MediaControlScriptTests {
         let context = try #require(JSContext())
         self.evaluate(
             """
-            var localStorageValues = { kasetPlaybackAudioQuality: 'high' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'high' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -361,7 +361,7 @@ struct MediaControlScriptTests {
         let context = try #require(JSContext())
         self.evaluate(
             """
-            var localStorageValues = { kasetPlaybackAudioQuality: 'high' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'high' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -448,7 +448,7 @@ struct MediaControlScriptTests {
         let context = try #require(JSContext())
         self.evaluate(
             """
-            var localStorageValues = { kasetPlaybackAudioQuality: 'low' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'low' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -525,7 +525,7 @@ struct MediaControlScriptTests {
         let context = try #require(JSContext())
         self.evaluate(
             """
-            var localStorageValues = { kasetPlaybackAudioQuality: 'normal' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'normal' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -597,7 +597,7 @@ struct MediaControlScriptTests {
                     callback();
                 }
             }
-            var localStorageValues = { kasetPlaybackAudioQuality: 'normal' };
+            var localStorageValues = { breezePlaybackAudioQuality: 'normal' };
             var localStorage = {
                 getItem: function(key) { return localStorageValues[key] || null; },
                 setItem: function(key, value) { localStorageValues[key] = value; }
@@ -736,7 +736,7 @@ private extension MediaControlScriptTests {
                     }
                 }
             };
-            var localStorageValues = { kasetUseNextPrev: '\(useNextPrev ? "true" : "false")' };
+            var localStorageValues = { breezeUseNextPrev: '\(useNextPrev ? "true" : "false")' };
             var localStorage = {
                 getItem: function(key) {
                     return Object.prototype.hasOwnProperty.call(localStorageValues, key)

@@ -101,7 +101,7 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
     #if compiler(>=5.9)
         @ObservationIgnored
         @available(macOS 15.4, *)
-        private lazy var webExtensionHost = KasetWebExtensionHost(
+        private lazy var webExtensionHost = BreezeWebExtensionHost(
             controller: self.webExtensionController,
             logger: DiagnosticsLogger.extensions
         )
@@ -197,7 +197,7 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
             let context = WKWebExtensionContext(for: webExtension)
             // WebKit generates a new context identifier by default, which would
             // move extension storage and webkit-extension:// origins every launch.
-            // Use Kaset's persisted managed-extension ID as the stable host identity.
+            // Use Breeze's persisted managed-extension ID as the stable host identity.
             context.uniqueIdentifier = id
 
             self.extensionContexts[id] = context
@@ -266,7 +266,7 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
         return configuration
     }
 
-    /// Registers a Kaset-owned playback WebView as a browser tab for Web Extensions.
+    /// Registers a Breeze-owned playback WebView as a browser tab for Web Extensions.
     ///
     /// WebKit can attach a `WKWebExtensionController` to a `WKWebViewConfiguration`,
     /// but content injection and tab-scoped APIs also require the app to expose a
@@ -372,7 +372,7 @@ final class WebKitManager: NSObject, WebKitManagerProtocol {
         return nil
     }
 
-    /// Gets the options page URL for a loaded extension by its Kaset internal ID.
+    /// Gets the options page URL for a loaded extension by its Breeze internal ID.
     func optionsPageURL(forExtensionId id: String) -> URL? {
         self.extensionPage(forExtensionId: id)?.url
     }

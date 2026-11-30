@@ -1,4 +1,4 @@
--- Kaset AppleScript Test Script
+-- Breeze AppleScript Test Script
 -- Tests all available AppleScript commands
 
 -- Helper function to display results
@@ -11,10 +11,10 @@ on displayResult(commandName, result)
 end displayResult
 
 -- Main test routine
-tell application "Kaset"
+tell application "Breeze"
 
 	log "========================================="
-	log "Kaset AppleScript Commands Test"
+	log "Breeze AppleScript Commands Test"
 	log "========================================="
 	log ""
 

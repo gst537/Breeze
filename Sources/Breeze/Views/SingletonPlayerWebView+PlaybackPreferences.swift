@@ -17,10 +17,10 @@ extension SingletonPlayerWebView {
         Self.mediaControlStyleBootstrapScript(useNextPrev: self.mediaControlUsesNextPrev)
     }
 
-    /// Re-asserts Kaset's `nexttrack`/`previoustrack` media-session override immediately.
+    /// Re-asserts Breeze's `nexttrack`/`previoustrack` media-session override immediately.
     ///
     /// The document-start `setActionHandler` wrapper keeps YouTube from overwriting
-    /// Kaset-owned next/previous handlers, so normal operation relies on bounded
+    /// Breeze-owned next/previous handlers, so normal operation relies on bounded
     /// event-driven refreshes instead of a steady animation-frame loop.
     func reassertMediaControlOverride() {
         guard self.mediaControlUsesNextPrev, let webView = self.webView else { return }
@@ -32,7 +32,7 @@ extension SingletonPlayerWebView {
 
     /// Performs a bounded re-assertion when the app enters the background.
     ///
-    /// YouTube handler writes are blocked by the document-start wrapper while Kaset owns
+    /// YouTube handler writes are blocked by the document-start wrapper while Breeze owns
     /// next/previous, so no steady background timer is needed.
     func beginBackgroundMediaControlReassertion() {
         guard self.mediaControlUsesNextPrev else { return }
@@ -52,12 +52,12 @@ extension SingletonPlayerWebView {
         return """
             (function() {
                 try {
-                    localStorage.setItem('kasetUseNextPrev', '\(jsBoolean)');
+                    localStorage.setItem('breezeUseNextPrev', '\(jsBoolean)');
                 } catch (e) {}
                 window.__breezeUseNextPrev = \(jsBoolean);
                 // Wrap setActionHandler at document start so YouTube registrations cannot
                 // steal remote-command ownership. Seek handlers always stay native-owned;
-                // next/previous stay Kaset-owned in nextPrev mode unless Kaset is installing
+                // next/previous stay Breeze-owned in nextPrev mode unless Breeze is installing
                 // its own handlers under the temporary install flag.
                 try {
                     if (typeof window.__breezeInstallingMediaControlHandlers !== 'boolean') {
@@ -109,7 +109,7 @@ extension SingletonPlayerWebView {
         return """
             (function() {
                 try {
-                    localStorage.setItem('kasetUseNextPrev', '\(jsBoolean)');
+                    localStorage.setItem('breezeUseNextPrev', '\(jsBoolean)');
                 } catch (e) {}
                 window.__breezeUseNextPrev = \(jsBoolean);
                 if (typeof window.__breezeRefreshMediaControlStyle === 'function') {
@@ -130,13 +130,13 @@ extension SingletonPlayerWebView {
             if (typeof window.__breezeUseNextPrev !== 'boolean') {
                 try {
                     window.__breezeUseNextPrev =
-                        localStorage.getItem('kasetUseNextPrev') === 'true';
+                        localStorage.getItem('breezeUseNextPrev') === 'true';
                 } catch (e) {
                     window.__breezeUseNextPrev = false;
                 }
             }
 
-            function withKasetMediaControlInstall(action) {
+            function withBreezeMediaControlInstall(action) {
                 var previousFlag = window.__breezeInstallingMediaControlHandlers === true;
                 window.__breezeInstallingMediaControlHandlers = true;
                 try {
@@ -152,7 +152,7 @@ extension SingletonPlayerWebView {
                 }
                 try {
                     var ms = navigator.mediaSession;
-                    withKasetMediaControlInstall(function() {
+                    withBreezeMediaControlInstall(function() {
                         ms.setActionHandler('seekforward', null);
                         ms.setActionHandler('seekbackward', null);
                         ms.setActionHandler('nexttrack', function() {

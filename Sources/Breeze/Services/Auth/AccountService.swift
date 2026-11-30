@@ -1,5 +1,5 @@
 // AccountService.swift
-// Kaset
+// Breeze
 //
 // Manages account state and brand account switching.
 

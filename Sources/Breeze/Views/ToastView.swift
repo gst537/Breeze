@@ -1,5 +1,5 @@
 // ToastView.swift
-// Kaset
+// Breeze
 //
 // A simple toast notification component for displaying transient messages.
 

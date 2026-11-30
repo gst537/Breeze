@@ -6,8 +6,8 @@ import XCTest
 /// These tests use `measure {}` blocks to track parsing performance.
 /// Run after modifying parsers to ensure no regressions:
 /// ```bash
-/// xcodebuild test -scheme Kaset -destination 'platform=macOS' \
-///   -only-testing:KasetTests/ParserPerformanceTests
+/// xcodebuild test -scheme Breeze -destination 'platform=macOS' \
+///   -only-testing:BreezeTests/ParserPerformanceTests
 /// ```
 final class ParserPerformanceTests: XCTestCase {
     // MARK: - HomeResponseParser Performance

@@ -1042,7 +1042,7 @@ extension SingletonPlayerWebView.Coordinator {
         }
 
         if !self.hasAcceptedQueueEntryBaseline,
-           self.playerService.isKasetInitiatedPlayback,
+           self.playerService.isBreezeInitiatedPlayback,
            playbackVideoId != nil,
            !self.playerService.observedPlaybackMatchesCurrentTarget(videoId: playbackVideoId),
            isWithinQueueNavigationObservationGrace

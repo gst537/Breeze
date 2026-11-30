@@ -15,7 +15,7 @@ extension PlayerServiceQueueTests {
         let songs = TestFixtures.makeSongs(count: 2)
         await self.playerService.playQueue(songs, startingAt: 1)
         self.playerService.saveQueueForPersistence()
-        let savedSession = try #require(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession"))
+        let savedSession = try #require(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession"))
         defer { self.playerService.clearSavedQueue() }
 
         let restoredService = PlayerService()
@@ -37,7 +37,7 @@ extension PlayerServiceQueueTests {
         #expect(restoredService.queue.map(\.id) == songs.map(\.id))
         #expect(restoredService.currentTrack?.id == songs[1].id)
         restoredService.saveQueueForPersistence()
-        #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") == savedSession)
+        #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") == savedSession)
 
         let cookieReadEntered = AsyncGate()
         let releaseCookieRead = AsyncGate()
@@ -52,13 +52,13 @@ extension PlayerServiceQueueTests {
         await cookieReadEntered.wait()
         // Quitting can save the queue while the recovered cookie read is pending.
         restoredService.saveQueueForPersistence()
-        #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") == savedSession)
+        #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") == savedSession)
         await releaseCookieRead.open()
         await recovery.value
         #expect(await authService.checkLoginStatusForStartup(expectedState: authService.state))
         // Authentication can publish before the root task performs startup cleanup.
         restoredService.saveQueueForPersistence()
-        #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") == savedSession)
+        #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") == savedSession)
         restoredService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: !restoresSession)
         #expect(restoredService.restoredPlaybackSessionOwnerScope == (wasGuestQueue
                 ? PlayerService.playbackSessionScopeGuest : PlayerService.playbackSessionScopeAuthenticated))
@@ -70,7 +70,7 @@ extension PlayerServiceQueueTests {
         if wasGuestQueue != restoresSession {
             #expect(restoredService.queue.map(\.id) == songs.map(\.id))
             #expect(restoredService.currentTrack?.id == songs[1].id)
-            #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") != nil)
+            #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") != nil)
             if wasGuestQueue {
                 // After startup, a later explicit login can own the preserved guest queue.
                 authService.completeLogin(sapisid: "mock-later-session")
@@ -80,7 +80,7 @@ extension PlayerServiceQueueTests {
         } else {
             #expect(restoredService.queue.isEmpty)
             #expect(restoredService.currentTrack == nil)
-            #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") == nil)
+            #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") == nil)
         }
     }
 
@@ -113,11 +113,11 @@ extension PlayerServiceQueueTests {
         if restoresSession {
             restoredService.clearGuestPlaybackForAuthenticatedStartup()
             #expect(restoredService.queue.map(\.id) == songs.map(\.id))
-            #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") != nil)
+            #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") != nil)
         } else {
             restoredService.clearPlaybackForGuestStartup()
             #expect(restoredService.queue.isEmpty)
-            #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") == nil)
+            #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") == nil)
         }
     }
 

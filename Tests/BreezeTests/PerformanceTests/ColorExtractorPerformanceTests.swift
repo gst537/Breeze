@@ -60,7 +60,7 @@ final class ColorExtractorPerformanceTests: XCTestCase {
         }
 
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("kaset-color-extractor-perf-\(UUID().uuidString)")
+            .appendingPathComponent("breeze-color-extractor-perf-\(UUID().uuidString)")
             .appendingPathExtension("png")
         try data.write(to: url)
         return url

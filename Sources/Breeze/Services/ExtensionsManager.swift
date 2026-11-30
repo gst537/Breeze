@@ -67,7 +67,7 @@ final class ExtensionsManager {
             in: .userDomainMask
         ).first else { return nil }
         return appSupport
-            .appendingPathComponent("Kaset", isDirectory: true)
+            .appendingPathComponent("Breeze", isDirectory: true)
             .appendingPathComponent("extensions.json")
     }
 

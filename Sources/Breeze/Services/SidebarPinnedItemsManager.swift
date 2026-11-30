@@ -26,8 +26,8 @@ final class SidebarPinnedItemsManager {
 
     private var fileURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let kasetDir = appSupport.appendingPathComponent("Kaset", isDirectory: true)
-        return kasetDir.appendingPathComponent("sidebar-pins.json")
+        let breezeDir = appSupport.appendingPathComponent("Breeze", isDirectory: true)
+        return breezeDir.appendingPathComponent("sidebar-pins.json")
     }
 
     private init() {

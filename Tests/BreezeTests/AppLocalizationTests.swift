@@ -487,8 +487,8 @@ struct AppLocalizationTests {
         #expect(arabicLabel.contains("محتوى تجريبي"))
     }
 
-    @Test("Override bundle lookup is scoped to Kaset-owned bundles")
-    func overrideBundleLookupIsScopedToKasetBundles() throws {
+    @Test("Override bundle lookup is scoped to Breeze-owned bundles")
+    func overrideBundleLookupIsScopedToBreezeBundles() throws {
         AppLocalization.setLanguage("ar")
         defer { AppLocalization.setLanguage(nil) }
 

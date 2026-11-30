@@ -37,7 +37,7 @@ final class DataFlowPerformanceTests: XCTestCase {
                 player.setQueue(songs)
                 player.currentIndex = songs.count / 2
                 player.saveQueueForPersistence()
-                XCTAssertNotNil(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession"))
+                XCTAssertNotNil(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession"))
             }
         }
     }
@@ -70,8 +70,8 @@ final class DataFlowPerformanceTests: XCTestCase {
     }
 
     private static func clearSavedPlaybackSession() {
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
     }
 }

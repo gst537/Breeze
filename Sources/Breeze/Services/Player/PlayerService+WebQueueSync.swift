@@ -27,7 +27,7 @@ extension PlayerService {
 
         let previousVideoId = self.currentTrack?.videoId
         self.pendingPlayVideoId = observedVideoId
-        self.isKasetInitiatedPlayback = false
+        self.isBreezeInitiatedPlayback = false
         self.isAwaitingWebRestoredTrack = false
         if previousVideoId != observedVideoId {
             // The saved seek belongs to the persisted track, not a different server-restored track.
@@ -36,7 +36,7 @@ extension PlayerService {
             self.duration = matchedQueueSong?.duration ?? 0
         }
 
-        // Sync the web view's current video ID so Kaset knows the player is already on this track
+        // Sync the web view's current video ID so Breeze knows the player is already on this track
         SingletonPlayerWebView.shared.currentVideoId = observedVideoId
         if observedVideoId == previousVideoId, !self.queue.isEmpty {
             let queueEntryID = self.currentQueueEntryID
@@ -134,7 +134,7 @@ extension PlayerService {
         title.isEmpty || artist.isEmpty || !self.metadataMatchesSong(title: title, artist: artist, song: song)
     }
 
-    /// Synchronizes Kaset's expected next track with YouTube Music's native "Up Next" queue.
+    /// Synchronizes Breeze's expected next track with YouTube Music's native "Up Next" queue.
     /// Injecting the next track ahead of time enables best-effort gapless playback when the current track ends.
     ///
     /// **Important:** Only runs when the player is in a stable state (`.playing` or `.paused`).
@@ -336,7 +336,7 @@ extension PlayerService {
         }
 
         // At the repeat-all boundary, YouTube can report the first queue song as the
-        // observed id before the natural `ended` callback reaches Kaset.
+        // observed id before the natural `ended` callback reaches Breeze.
         return currentQueueSong.videoId == expectedCurrentVideoId
             && firstQueueSong.videoId == observedVideoId
     }
@@ -380,7 +380,7 @@ extension PlayerService {
         return true
     }
 
-    private func handleKasetInitiatedPlaybackMetadata(
+    private func handleBreezeInitiatedPlaybackMetadata(
         observedVideoId: String?,
         title: String,
         artist: String,
@@ -388,11 +388,11 @@ extension PlayerService {
         trackChanged: Bool
     ) -> Bool {
         if self.clearExpiredQueueNavigationProtectionIfNeeded() {
-            self.isKasetInitiatedPlayback = false
+            self.isBreezeInitiatedPlayback = false
             self.clearQueueNavigationRecovery()
         }
 
-        guard self.isKasetInitiatedPlayback,
+        guard self.isBreezeInitiatedPlayback,
               !self.queue.isEmpty,
               self.activePlaybackOwnsCurrentQueueEntry
         else {
@@ -400,7 +400,7 @@ extension PlayerService {
         }
 
         guard let intendedEntry = self.queueEntries[safe: self.currentIndex] else {
-            self.isKasetInitiatedPlayback = false
+            self.isBreezeInitiatedPlayback = false
             self.clearQueueNavigationRecovery()
             return false
         }
@@ -409,7 +409,7 @@ extension PlayerService {
         let matchesObservedVideo = self.normalizedPlaybackVideoId(observedVideoId) == intendedSong.videoId
         if matchesObservedVideo, self.shouldKeepQueueMetadata(title: title, artist: artist, song: intendedSong) {
             self.confirmQueueNavigationTarget(intendedSong.videoId)
-            self.isKasetInitiatedPlayback = false
+            self.isBreezeInitiatedPlayback = false
             self.clearQueueNavigationRecovery()
             self.logger.debug(
                 "Confirmed intended videoId \(intendedSong.videoId) with incomplete metadata '\(title)'; keeping queue metadata"
@@ -425,9 +425,9 @@ extension PlayerService {
             song: intendedSong
         ) {
             self.confirmQueueNavigationTarget(intendedSong.videoId)
-            self.isKasetInitiatedPlayback = false
+            self.isBreezeInitiatedPlayback = false
             self.clearQueueNavigationRecovery()
-            self.logger.debug("Confirmed Kaset-initiated playback for '\(intendedSong.title)'")
+            self.logger.debug("Confirmed Breeze-initiated playback for '\(intendedSong.title)'")
             return false
         }
 
@@ -439,7 +439,7 @@ extension PlayerService {
         self.logger.info(
             "YouTube loaded different track '\(title)' (\(resolvedVideoId)), re-playing intended track '\(intendedSong.title)'"
         )
-        // Keep the Kaset-initiated guard active until the intended video is
+        // Keep the Breeze-initiated guard active until the intended video is
         // actually confirmed. WebView metadata can emit multiple stale frames
         // for the previous/native queue item while our manual navigation load is
         // still in flight; dropping the guard here lets a later stale frame
@@ -455,13 +455,13 @@ extension PlayerService {
         thumbnailUrl: String,
         trackChanged: Bool
     ) {
-        guard self.isKasetInitiatedPlayback,
+        guard self.isBreezeInitiatedPlayback,
               let intendedSong = self.queue[safe: self.currentIndex],
               self.protectedQueueNavigationVideoId == intendedSong.videoId,
               let observedVideoId = self.normalizedPlaybackVideoId(observedVideoId),
               observedVideoId != intendedSong.videoId
         else { return }
-        _ = self.handleKasetInitiatedPlaybackMetadata(
+        _ = self.handleBreezeInitiatedPlaybackMetadata(
             observedVideoId: observedVideoId,
             title: title,
             artist: artist,
@@ -762,9 +762,9 @@ extension PlayerService {
             )
             return
         }
-        let kasetAlignedWithQueue = self.pendingPlayVideoId == currentSong.videoId
+        let breezeAlignedWithQueue = self.pendingPlayVideoId == currentSong.videoId
             && self.currentWebPlaybackVideoId() == currentSong.videoId
-        if self.hasUserInteractedThisSession, kasetAlignedWithQueue {
+        if self.hasUserInteractedThisSession, breezeAlignedWithQueue {
             self.beginNativeMusicPlaybackOccurrence(
                 videoId: currentSong.videoId,
                 synchronizeCurrentDocument: true
@@ -1140,7 +1140,7 @@ extension PlayerService {
 
     // swiftlint:enable cyclomatic_complexity function_body_length
 
-    /// Updates track metadata and enforces Kaset's queue when YouTube tries to diverge.
+    /// Updates track metadata and enforces Breeze's queue when YouTube tries to diverge.
     func updateTrackMetadata(title: String, artist: String, thumbnailUrl: String, videoId observedVideoId: String?) {
         self.updateTrackMetadata(
             title: title,
@@ -1163,7 +1163,7 @@ extension PlayerService {
         self.logger.debug("Track metadata updated: \(title) - \(artist)")
 
         let isRestoringFromCloud = self.isAwaitingWebRestoredTrack
-            && !self.isKasetInitiatedPlayback
+            && !self.isBreezeInitiatedPlayback
             && observedVideoId != nil
 
         if self.isPendingRestoredLoadDeferred {
@@ -1214,7 +1214,7 @@ extension PlayerService {
             return
         }
 
-        if self.handleKasetInitiatedPlaybackMetadata(
+        if self.handleBreezeInitiatedPlaybackMetadata(
             observedVideoId: observedVideoId,
             title: title,
             artist: normalizedArtistName,

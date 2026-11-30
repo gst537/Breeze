@@ -1,5 +1,5 @@
 // AccountRowView.swift
-// Kaset
+// Breeze
 //
 // A single account row component for the account switcher.
 

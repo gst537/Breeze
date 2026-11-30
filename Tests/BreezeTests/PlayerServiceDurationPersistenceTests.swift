@@ -8,9 +8,9 @@ import Testing
 @MainActor
 struct PlayerServiceDurationPersistenceTests {
     init() {
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
     }
 
     @Test("Playback persistence falls back to the exact owning queue entry duration")
@@ -54,7 +54,7 @@ struct PlayerServiceDurationPersistenceTests {
     }
 
     private func persistedClock() throws -> PersistedPlaybackClock {
-        let data = try #require(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession"))
+        let data = try #require(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession"))
         return try JSONDecoder().decode(PersistedPlaybackClock.self, from: data)
     }
 }

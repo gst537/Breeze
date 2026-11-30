@@ -696,7 +696,7 @@ final class YouTubeClient: YouTubeClientProtocol { // swiftlint:disable:this typ
             "Origin": Self.origin,
             "Referer": Self.origin,
             "Content-Type": "application/json",
-            // Kaset's account model is primary + brand accounts: selection is
+            // Breeze's account model is primary + brand accounts: selection is
             // expressed via context.user.onBehalfOfUser (brandIdProvider), not
             // the authuser index — same contract as YTMusicClient.
             "X-Goog-AuthUser": "0",

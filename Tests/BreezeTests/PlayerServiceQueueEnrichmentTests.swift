@@ -6,9 +6,9 @@ import Testing
 @MainActor
 struct PlayerServiceQueueEnrichmentTests {
     init() {
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
         SingletonPlayerWebView.shared.currentVideoId = nil
     }
 

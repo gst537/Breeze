@@ -17,7 +17,7 @@ final class LastFMService: ScrobbleServiceProtocol {
     private let logger = DiagnosticsLogger.scrobbling
 
     /// Base URL for the Cloudflare Worker proxy.
-    /// Configure via `KASET_LASTFM_WORKER_URL` environment variable or Info.plist.
+    /// Configure via `BREEZE_LASTFM_WORKER_URL` environment variable or Info.plist.
     private let workerBaseURL: URL
 
     /// Session key for authenticated Last.fm API calls.
@@ -44,7 +44,7 @@ final class LastFMService: ScrobbleServiceProtocol {
         // Resolve worker URL from parameter, environment, or bundle
         if let url = workerBaseURL {
             self.workerBaseURL = url
-        } else if let envURL = ProcessInfo.processInfo.environment["KASET_LASTFM_WORKER_URL"],
+        } else if let envURL = ProcessInfo.processInfo.environment["BREEZE_LASTFM_WORKER_URL"],
                   let url = URL(string: envURL)
         {
             self.workerBaseURL = url
@@ -54,7 +54,7 @@ final class LastFMService: ScrobbleServiceProtocol {
             self.workerBaseURL = url
         } else {
             // Placeholder — must be configured before use
-            self.workerBaseURL = URL(string: "https://kaset-lastfm.sozercan.workers.dev")!
+            self.workerBaseURL = URL(string: "https://breeze-lastfm.workers.dev")!
         }
     }
 

@@ -13,9 +13,9 @@ struct PlayerServiceQueueTests {
 
     init() {
         // Clean up UserDefaults before each test
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
         SingletonPlayerWebView.shared.currentVideoId = nil
 
         self.mockClient = MockYTMusicClient()
@@ -598,9 +598,9 @@ struct PlayerServiceQueueTests {
     func guestStartupClearsLegacyUnknownPlaybackSessionPersistence() throws {
         let songs = TestFixtures.makeSongs(count: 2)
         let queueData = try JSONEncoder().encode(songs)
-        UserDefaults.standard.set(queueData, forKey: "kaset.saved.queue")
-        UserDefaults.standard.set(1, forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.set(queueData, forKey: "breeze.saved.queue")
+        UserDefaults.standard.set(1, forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
 
         #expect(self.playerService.restoreQueueFromPersistence() == true)
 
@@ -696,13 +696,13 @@ struct PlayerServiceQueueTests {
         self.playerService.saveQueueForPersistence()
         let firstWriteCount = self.playerService.queuePersistenceWriteCountForTesting
 
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
         self.playerService.saveQueueForPersistence()
 
         #expect(self.playerService.queuePersistenceWriteCountForTesting == firstWriteCount + 1)
-        #expect(UserDefaults.standard.data(forKey: "kaset.saved.playbackSession") != nil)
+        #expect(UserDefaults.standard.data(forKey: "breeze.saved.playbackSession") != nil)
     }
 
     @Test("Clear saved queue removes persistence data")
@@ -728,9 +728,9 @@ struct PlayerServiceQueueTests {
     @Test("Restore queue with invalid data returns false")
     func restoreInvalidQueue() {
         // Arrange - Put invalid data in UserDefaults
-        UserDefaults.standard.set(Data("invalid data".utf8), forKey: "kaset.saved.queue")
-        UserDefaults.standard.set(0, forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.set(Data("invalid data".utf8), forKey: "breeze.saved.queue")
+        UserDefaults.standard.set(0, forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
 
         // Act
         let restored = self.playerService.restoreQueueFromPersistence()
@@ -744,9 +744,9 @@ struct PlayerServiceQueueTests {
         // Arrange
         let songs = TestFixtures.makeSongs(count: 2)
         let queueData = try JSONEncoder().encode(songs)
-        UserDefaults.standard.set(queueData, forKey: "kaset.saved.queue")
-        UserDefaults.standard.set(1, forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.set(queueData, forKey: "breeze.saved.queue")
+        UserDefaults.standard.set(1, forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
 
         // Act
         let restored = self.playerService.restoreQueueFromPersistence()
@@ -981,7 +981,7 @@ struct PlayerServiceQueueTests {
         self.playerService.toggleQueueDisplayMode()
 
         // Assert
-        let savedMode = UserDefaults.standard.string(forKey: "kaset.queue.displayMode")
+        let savedMode = UserDefaults.standard.string(forKey: "breeze.queue.displayMode")
         #expect(savedMode == QueueDisplayMode.sidepanel.rawValue)
     }
 }

@@ -27,7 +27,7 @@ APP_BUNDLE="$ROOT/.build/app/Breeze.app"
 DEST="/Applications/Breeze.app"
 
 echo "Stopping any running instance..."
-killall "Breeze" 2>/dev/null || killall "YT Music" 2>/dev/null || killall "Kaset" 2>/dev/null || true
+killall "Breeze" 2>/dev/null || killall "YT Music" 2>/dev/null || true
 sleep 1
 
 echo "Installing to $DEST..."

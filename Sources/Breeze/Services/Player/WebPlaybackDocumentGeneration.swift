@@ -47,8 +47,8 @@ enum WebPlaybackNavigationFailure {
 /// document. Cancelling or failing before commit restores the last committed
 /// document. Teardown invalidates every previously issued generation.
 struct WebPlaybackDocumentGeneration: Equatable {
-    static let urlQueryKey = "kasetDocumentGeneration"
-    static let blankURLFragmentKey = "kasetBlankGeneration"
+    static let urlQueryKey = "breezeDocumentGeneration"
+    static let blankURLFragmentKey = "breezeBlankGeneration"
     private static let trustedRedirectHosts: Set<String> = [
         "accounts.google.com",
         "consent.google.com",
@@ -322,7 +322,7 @@ struct WebPlaybackDocumentGeneration: Equatable {
 
     /// Returns whether a main-frame navigation can host the expected playback
     /// bridge. Generation association alone is insufficient: redirects to
-    /// consent, captive-portal, or error origins cannot run Kaset's trusted
+    /// consent, captive-portal, or error origins cannot run Breeze's trusted
     /// bridge and would otherwise leave native playback stuck in loading.
     static func isExpectedPlaybackURL(_ url: URL?, host expectedHost: String) -> Bool {
         guard let components = url.flatMap({

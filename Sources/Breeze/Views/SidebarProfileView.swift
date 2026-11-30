@@ -1,5 +1,5 @@
 // SidebarProfileView.swift
-// Kaset
+// Breeze
 //
 // Profile section displayed at the bottom of the sidebar for account management.
 

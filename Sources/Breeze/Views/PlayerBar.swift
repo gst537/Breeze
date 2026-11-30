@@ -346,7 +346,7 @@ struct PlayerBar: View { // swiftlint:disable:this type_body_length
 
     private var artistName: String {
         guard let track = self.playerService.currentTrack else {
-            return String(localized: "Kaset")
+            return String(localized: "Breeze")
         }
         return track.artistsDisplay.isEmpty ? String(localized: "Unknown Artist") : track.artistsDisplay
     }

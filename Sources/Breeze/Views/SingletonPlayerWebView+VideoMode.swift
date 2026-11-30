@@ -37,9 +37,9 @@ extension SingletonPlayerWebView {
         let script = """
             (function() {
                 // Create blackout overlay if it doesn't exist
-                if (!document.getElementById('kaset-blackout')) {
+                if (!document.getElementById('breeze-blackout')) {
                     const blackout = document.createElement('div');
-                    blackout.id = 'kaset-blackout';
+                    blackout.id = 'breeze-blackout';
                     blackout.style.cssText = `
                         position: fixed !important;
                         top: 0 !important;
@@ -206,7 +206,7 @@ extension SingletonPlayerWebView {
 
     /// Helper to remove blackout overlay on failures
     private func removeBlackoutOnly() {
-        self.webView?.evaluateJavaScript("const b = document.getElementById('kaset-blackout'); if (b) b.remove();")
+        self.webView?.evaluateJavaScript("const b = document.getElementById('breeze-blackout'); if (b) b.remove();")
     }
 
     /// Actually injects the CSS styles for video mode.
@@ -250,7 +250,7 @@ extension SingletonPlayerWebView {
 
             // 1. Create a global style to hide EVERYTHING by default
             // Then specifically un-hide only the player tree.
-            const styleId = 'kaset-video-mode-style-v2';
+            const styleId = 'breeze-video-mode-style-v2';
             let style = document.getElementById(styleId);
             if (!style) {
                 style = document.createElement('style');
@@ -285,7 +285,7 @@ extension SingletonPlayerWebView {
                 }
 
                 /* Show precisely the ancestor chain and neutralize all transforms/margins */
-                .kaset-visible {
+                .breeze-visible {
                     visibility: visible !important;
                     display: block !important;
                     opacity: 1 !important;
@@ -305,7 +305,7 @@ extension SingletonPlayerWebView {
                 }
 
                 /* Ensure the player container fits the webview bounds without clipping or scrollbars */
-                #movie_player.kaset-visible, .html5-video-player.kaset-visible {
+                #movie_player.breeze-visible, .html5-video-player.breeze-visible {
                     position: fixed !important;
                     top: 0 !important;
                     left: 0 !important;
@@ -317,7 +317,7 @@ extension SingletonPlayerWebView {
                     transform: none !important;
                 }
 
-                .html5-video-container.kaset-visible {
+                .html5-video-container.breeze-visible {
                     position: absolute !important;
                     top: 0 !important;
                     left: 0 !important;
@@ -329,7 +329,7 @@ extension SingletonPlayerWebView {
                 }
 
                 /* The actual video element is contained and centered */
-                video.kaset-visible, .video-stream.kaset-visible {
+                video.breeze-visible, .video-stream.breeze-visible {
                     position: absolute !important;
                     top: 0 !important;
                     left: 0 !important;
@@ -416,7 +416,7 @@ extension SingletonPlayerWebView {
                 return true;
             };
 
-            const chainHasMarkers = elements => elements.every(el => el.classList.contains('kaset-visible'));
+            const chainHasMarkers = elements => elements.every(el => el.classList.contains('breeze-visible'));
 
             const reobserveMarkedElements = () => {
                 if (!state.markedObserver) return;
@@ -458,7 +458,7 @@ extension SingletonPlayerWebView {
             const markVideoChain = () => {
                 const nextElements = videoChain();
 
-                const existingMarkers = Array.from(document.querySelectorAll('.kaset-visible'));
+                const existingMarkers = Array.from(document.querySelectorAll('.breeze-visible'));
                 const hasOnlyCurrentMarkers = existingMarkers.length === nextElements.length &&
                     existingMarkers.every(el => nextElements.indexOf(el) !== -1);
                 if (sameElements(state.markedElements, nextElements) && chainHasMarkers(nextElements) && hasOnlyCurrentMarkers) {
@@ -472,13 +472,13 @@ extension SingletonPlayerWebView {
 
                 existingMarkers.forEach(el => {
                     if (nextElements.indexOf(el) === -1) {
-                        el.classList.remove('kaset-visible');
+                        el.classList.remove('breeze-visible');
                     }
                 });
 
                 nextElements.forEach(el => {
-                    if (!el.classList.contains('kaset-visible')) {
-                        el.classList.add('kaset-visible');
+                    if (!el.classList.contains('breeze-visible')) {
+                        el.classList.add('breeze-visible');
                     }
                     if (el.style && typeof el.style.setProperty === 'function') {
                         el.style.setProperty('overflow', 'hidden', 'important');
@@ -492,7 +492,7 @@ extension SingletonPlayerWebView {
             };
 
             const suppressAllScrollbars = () => {
-                const styleId = 'kaset-shadow-kill-scrollbar';
+                const styleId = 'breeze-shadow-kill-scrollbar';
                 const shadowCss = `
                     * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                     ::-webkit-scrollbar, *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; background: transparent !important; }
@@ -523,8 +523,8 @@ extension SingletonPlayerWebView {
             };
 
             const clearVisibilityMarkers = () => {
-                document.querySelectorAll('.kaset-visible').forEach(el => {
-                    el.classList.remove('kaset-visible');
+                document.querySelectorAll('.breeze-visible').forEach(el => {
+                    el.classList.remove('breeze-visible');
                     if (el.style && typeof el.style.removeProperty === 'function') {
                         el.style.removeProperty('overflow');
                         el.style.removeProperty('scrollbar-width');
@@ -623,7 +623,7 @@ extension SingletonPlayerWebView {
             state.restartWarmup(maxWarmupFrames);
 
             // Remove the extraction container if it exists from previous attempts
-            const oldContainer = document.getElementById('kaset-video-container');
+            const oldContainer = document.getElementById('breeze-video-container');
             if (oldContainer) {
                 const video = oldContainer.querySelector('video');
                 if (video && video.__breezeOriginalParent) {
@@ -642,7 +642,7 @@ extension SingletonPlayerWebView {
         """
             (function() {
                 // Remove blackout overlay
-                const blackout = document.getElementById('kaset-blackout');
+                const blackout = document.getElementById('breeze-blackout');
                 if (blackout) blackout.remove();
 
                 const state = window.__breezeVideoModeState;
@@ -652,15 +652,15 @@ extension SingletonPlayerWebView {
                 delete window.__breezeVideoModeState;
 
                 // Remove the in-place style
-                const style = document.getElementById('kaset-video-mode-style-v2');
+                const style = document.getElementById('breeze-video-mode-style-v2');
                 if (style) style.remove();
 
                 // Stop any older loop that predates the state object.
                 window.__breezeVideoModeActive = false;
 
                 // Remove all visibility markers and restored properties.
-                document.querySelectorAll('.kaset-visible').forEach(el => {
-                    el.classList.remove('kaset-visible');
+                document.querySelectorAll('.breeze-visible').forEach(el => {
+                    el.classList.remove('breeze-visible');
                     if (el.style && typeof el.style.removeProperty === 'function') {
                         el.style.removeProperty('overflow');
                         el.style.removeProperty('scrollbar-width');
@@ -668,7 +668,7 @@ extension SingletonPlayerWebView {
                 });
 
                 // Remove shadow DOM scrollbar suppression styles
-                const shadowStyleId = 'kaset-shadow-kill-scrollbar';
+                const shadowStyleId = 'breeze-shadow-kill-scrollbar';
                 ['ytmusic-app', 'ytmusic-app-layout', 'ytmusic-player-page', 'ytmusic-player'].forEach(sel => {
                     const el = document.querySelector(sel);
                     if (el && el.shadowRoot && typeof el.shadowRoot.querySelector === 'function') {
@@ -699,7 +699,7 @@ extension SingletonPlayerWebView {
     private static func videoModeRefreshScript() -> String {
         """
             (function() {
-                const style = document.getElementById('kaset-video-mode-style-v2');
+                const style = document.getElementById('breeze-video-mode-style-v2');
                 if (!style) return { success: false, error: 'no video-mode-style' };
 
                 const state = window.__breezeVideoModeState;

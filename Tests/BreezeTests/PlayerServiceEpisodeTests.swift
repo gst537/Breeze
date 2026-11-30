@@ -12,9 +12,9 @@ struct PlayerServiceEpisodeTests {
     init() {
         UserDefaults.standard.removeObject(forKey: "playerVolume")
         UserDefaults.standard.removeObject(forKey: "playerVolumeBeforeMute")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queue")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.queueIndex")
-        UserDefaults.standard.removeObject(forKey: "kaset.saved.playbackSession")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queue")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.queueIndex")
+        UserDefaults.standard.removeObject(forKey: "breeze.saved.playbackSession")
         SingletonPlayerWebView.shared.currentVideoId = nil
 
         self.mockClient = MockYTMusicClient()

@@ -14,7 +14,7 @@ private let optimizedPromptIntegrationEnabled: Bool = {
 
 /// Integration tests that exercise the actual 26.4+ prompt library against the on-device model.
 ///
-/// These tests focus on the optimized prompts Kaset ships, rather than generic schema-only prompts.
+/// These tests focus on the optimized prompts Breeze ships, rather than generic schema-only prompts.
 /// They are intentionally narrow so we can validate the main 26.4 behavior changes with low flakiness.
 @available(macOS 26.0, *)
 
@@ -67,7 +67,7 @@ struct FoundationModelsOptimizedPromptIntegrationTests {
         )
         let prompt = FoundationModelsPromptLibrary.lyricsExplanationPrompt(
             trackTitle: "Example Song",
-            artistsDisplay: "Kaset Test Artist",
+            artistsDisplay: "Breeze Test Artist",
             lyrics: lyrics,
             version: .optimized26_4AndLater
         )

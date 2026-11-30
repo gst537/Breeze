@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build script to create Kaset.app bundle
+# Build script to create Breeze.app bundle
 
 set -euo pipefail
 
@@ -11,8 +11,8 @@ source "$ROOT/version.env"
 
 # Configuration
 CONF=${1:-release}
-SIGNING_MODE=${KASET_SIGNING:-dev}
-SKIP_MAIN_ASSETS=${KASET_SKIP_MAIN_ASSETS:-0}
+SIGNING_MODE=${BREEZE_SIGNING:-dev}
+SKIP_MAIN_ASSETS=${BREEZE_SKIP_MAIN_ASSETS:-0}
 APP_NAME="Breeze"
 APP_DISPLAY_NAME="Breeze"
 RELEASE_BUNDLE_ID="com.breeze.music"
@@ -460,10 +460,10 @@ fi
 # Compile AppIcon.icon and AccentColor into Contents/Resources/Assets.car.
 # Xcode 26's actool currently fails on macOS 15 runners while processing
 # Icon Composer assets because it loads newer AVFCore/CoreMedia symbols.
-# UI-test CI can opt out via KASET_SKIP_MAIN_ASSETS=1; release builds should
+# UI-test CI can opt out via BREEZE_SKIP_MAIN_ASSETS=1; release builds should
 # keep compiling these assets so AppIcon/AccentColor remain complete.
 if [[ "$SKIP_MAIN_ASSETS" == "1" ]]; then
-  echo "⚠️  Skipping main asset catalog compilation (KASET_SKIP_MAIN_ASSETS=1)."
+  echo "⚠️  Skipping main asset catalog compilation (BREEZE_SKIP_MAIN_ASSETS=1)."
 elif [[ -d "$ICON_SOURCE" ]] && [[ -d "$APP_ASSET_CATALOG" ]] && command -v xcrun &>/dev/null; then
   echo "🎨 Compiling main asset catalog..."
   ICON_PARTIAL_PLIST="$BUILD_DIR/AppIconPartialInfo.plist"
@@ -521,7 +521,7 @@ else
 fi
 
 # ── SwiftPM resource bundles ──────────────────────────────────────────────────
-# Kaset_Kaset.bundle contains Assets.xcassets compiled for Bundle.module.
+# Breeze_Breeze.bundle contains Assets.xcassets compiled for Bundle.module.
 # It is kept separate from the top-level Assets.car produced above.
 
 FIRST_ARCH="${ARCH_LIST[0]}"
@@ -530,7 +530,7 @@ SWIFTPM_BUNDLES=()
 shopt -s nullglob
 for bundle in "${PREFERRED_BUILD_DIR}/"*.bundle; do
   bundle_name=$(basename "$bundle")
-  [[ "$bundle_name" == *Tests.bundle ]] && continue
+  [[ "$bundle_name" != "${APP_NAME}_${APP_NAME}.bundle" ]] && continue
   SWIFTPM_BUNDLES+=("$bundle")
 done
 shopt -u nullglob
@@ -627,7 +627,7 @@ ${APP_LOCALIZATIONS_PLIST}
     <key>LSMinimumSystemVersion</key>
     <string>15.4</string>
     <key>NSHumanReadableCopyright</key>
-    <string>Copyright © 2025 Sertac Ozercan. All rights reserved.</string>
+    <string>Copyright © 2026 Tarun (@gst537). All rights reserved.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>LSUIElement</key>
@@ -638,10 +638,10 @@ ${APP_LOCALIZATIONS_PLIST}
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.sertacozercan.kaset</string>
+            <string>com.breeze.music</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>kaset</string>
+                <string>breeze</string>
             </array>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
@@ -650,7 +650,7 @@ ${APP_LOCALIZATIONS_PLIST}
 
     <!-- Sparkle Auto-Update Configuration -->
     <key>SUFeedURL</key>
-    <string>https://raw.githubusercontent.com/sozercan/kaset/main/appcast.xml</string>
+    <string>https://raw.githubusercontent.com/gst537/Breeze/main/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>qa2zoeXHqn+pluxQSGjn5HyIYA/iFtrEJz7S1BoslpI=</string>
     <key>SUEnableAutomaticChecks</key>
@@ -736,7 +736,7 @@ case "$SIGNING_MODE" in
     CODESIGN_ARGS=(--force --timestamp --options runtime --sign "$CODESIGN_ID")
     ;;
   *)
-    echo "ERROR: Unknown KASET_SIGNING mode: $SIGNING_MODE" >&2
+    echo "ERROR: Unknown BREEZE_SIGNING mode: $SIGNING_MODE" >&2
     echo "Expected one of: adhoc, dev, developer-id, unsigned" >&2
     exit 1
     ;;

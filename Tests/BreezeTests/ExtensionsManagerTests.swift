@@ -18,7 +18,7 @@ struct ExtensionsManagerTests {
 
     private func makePersistenceURL(in rootDirectory: URL) -> URL {
         rootDirectory
-            .appendingPathComponent("Kaset", isDirectory: true)
+            .appendingPathComponent("Breeze", isDirectory: true)
             .appendingPathComponent("extensions.json")
     }
 

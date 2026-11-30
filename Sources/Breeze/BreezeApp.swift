@@ -294,7 +294,7 @@ struct BreezeApp: App {
                     await self.accountService?.fetchAccounts()
                 }
                 // Claim deep links for this existing window so macOS does not
-                // spawn/tear down a second scene around `kaset://`.
+                // spawn/tear down a second scene around `breeze://`.
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .onChange(of: self.playerService.isMiniPlayerVisible) { _, isVisible in
                     self.handleMiniPlayerVisibilityChange(isVisible)

@@ -2,7 +2,7 @@ import XCTest
 
 /// UI tests for the HomeView.
 @MainActor
-final class HomeViewUITests: KasetUITestCase {
+final class HomeViewUITests: BreezeUITestCase {
     // MARK: - Basic Display
 
     func testHomeViewDisplaysTitle() {

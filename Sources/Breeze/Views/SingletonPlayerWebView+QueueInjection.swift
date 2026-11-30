@@ -22,7 +22,7 @@ extension SingletonPlayerWebView {
 
     /// Injects a song into YouTube Music's native "Up Next" queue.
     ///
-    /// The player-bar **Play next** item already carries a `queueAddEndpoint`. Kaset
+    /// The player-bar **Play next** item already carries a `queueAddEndpoint`. Breeze
     /// temporarily substitutes its queue-target video ID, invokes the menu item's
     /// native click path, and immediately restores the endpoint. The attempt is
     /// trusted only after the visible queue model confirms the expected target after

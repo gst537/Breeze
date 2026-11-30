@@ -589,7 +589,7 @@ extension PlayerServiceQueueTests {
 
     @Test("Pause during Previous metadata preserves the committed queue index")
     func pauseDuringPreviousMetadataPersistsCommittedIndex() async {
-        let persistenceSuiteName = "com.kaset.tests.previous-persistence.\(UUID().uuidString)"
+        let persistenceSuiteName = "com.breeze.tests.previous-persistence.\(UUID().uuidString)"
         guard let persistenceDefaults = UserDefaults(suiteName: persistenceSuiteName) else {
             Issue.record("Unable to create isolated queue persistence defaults")
             return

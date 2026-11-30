@@ -26,7 +26,7 @@ Build and launch the release app:
 
 Run test suite:
 ```bash
-swift test -c release --skip KasetUITests
+swift test -c release --skip BreezeUITests
 ```
 
 ---

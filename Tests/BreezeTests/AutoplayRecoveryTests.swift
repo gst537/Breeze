@@ -330,7 +330,7 @@ struct AutoplayIntentScriptTests {
         )
 
         #expect(script.contains("window.location.search"))
-        #expect(script.contains(".get('kasetDocumentGeneration')"))
+        #expect(script.contains(".get('breezeDocumentGeneration')"))
         #expect(script.contains("rawGeneration === null"))
         #expect(script.contains("window.location.hash"))
         #expect(script.contains("window.__breezeDocumentGeneration = -1;"))

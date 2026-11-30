@@ -637,7 +637,7 @@ struct MiniPlayerWindow: View {
     }
 
     private var artistText: some View {
-        Text(self.playerService.currentTrack?.artistsDisplay.isEmpty == false ? self.playerService.currentTrack?.artistsDisplay ?? "" : String(localized: "Kaset"))
+        Text(self.playerService.currentTrack?.artistsDisplay.isEmpty == false ? self.playerService.currentTrack?.artistsDisplay ?? "" : String(localized: "Breeze"))
             .lineLimit(1)
             .foregroundStyle(.white.opacity(0.78))
             .shadow(color: .black.opacity(0.58), radius: 2, y: 1)

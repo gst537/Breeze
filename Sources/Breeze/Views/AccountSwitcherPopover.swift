@@ -1,5 +1,5 @@
 // AccountSwitcherPopover.swift
-// Kaset
+// Breeze
 //
 // Liquid Glass styled popover for switching between user accounts.
 

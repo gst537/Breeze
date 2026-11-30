@@ -94,7 +94,7 @@ enum CookieArchiveEncodingResult: Equatable, Sendable {
 /// Release builds use the macOS Keychain for encryption at rest and app-specific
 /// access control. DEBUG builds default to a sandboxed file to avoid local
 /// ad-hoc signing hangs inside Security.framework; set
-/// `KASET_DEBUG_COOKIE_STORAGE=keychain` to exercise the Keychain path locally.
+/// `BREEZE_DEBUG_COOKIE_STORAGE=keychain` to exercise the Keychain path locally.
 enum KeychainCookieStorage {
     private static let logger = DiagnosticsLogger.webKit
     private static let writeCoordinator = CookieArchiveWriteCoordinator()
@@ -106,7 +106,7 @@ enum KeychainCookieStorage {
     private static let account = "youtube-music-cookies"
 
     #if DEBUG
-        private static let debugCookieStorageEnvironmentKey = "KASET_DEBUG_COOKIE_STORAGE"
+        private static let debugCookieStorageEnvironmentKey = "BREEZE_DEBUG_COOKIE_STORAGE"
 
         static var usesDebugFileStorage: Bool {
             ProcessInfo.processInfo.environment[debugCookieStorageEnvironmentKey]?.lowercased() != "keychain"
@@ -261,7 +261,7 @@ enum KeychainCookieStorage {
             return nil
         }
         return appSupport
-            .appendingPathComponent("Kaset", isDirectory: true)
+            .appendingPathComponent("Breeze", isDirectory: true)
             .appendingPathComponent("cookies.dat")
     }
 
@@ -662,7 +662,7 @@ enum LegacyCookieMigration {
             return nil
         }
         return appSupport
-            .appendingPathComponent("Kaset", isDirectory: true)
+            .appendingPathComponent("Breeze", isDirectory: true)
             .appendingPathComponent("cookies.dat")
     }
 
@@ -776,7 +776,7 @@ enum LegacyCookieMigration {
                 return nil
             }
 
-            let appFolder = appSupport.appendingPathComponent("Kaset", isDirectory: true)
+            let appFolder = appSupport.appendingPathComponent("Breeze", isDirectory: true)
 
             do {
                 try FileManager.default.createDirectory(
@@ -784,7 +784,7 @@ enum LegacyCookieMigration {
                     withIntermediateDirectories: true
                 )
             } catch {
-                Self.logger.error("Failed to create Kaset folder: \(error.localizedDescription)")
+                Self.logger.error("Failed to create Breeze folder: \(error.localizedDescription)")
                 return nil
             }
 

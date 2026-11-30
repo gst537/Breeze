@@ -1,6 +1,6 @@
 # Apple Intelligence Architecture & Integration Reference
 
-> **Context**: This document preserves the full architecture and technical design of the Apple Intelligence (`SystemLanguageModel` / `FoundationModels`) integration previously in Breeze (inherited from Kaset). It serves as the reference implementation should we reintroduce local on-device intelligence as a future capability once Apple's on-device models are mature, pre-installed, and broadly supported across macOS versions.
+> **Context**: This document preserves the full architecture and technical design of the Apple Intelligence (`SystemLanguageModel` / `FoundationModels`) integration previously in Breeze. It serves as the reference implementation should we reintroduce local on-device intelligence as a future capability once Apple's on-device models are mature, pre-installed, and broadly supported across macOS versions.
 
 ---
 

@@ -76,12 +76,12 @@ enum TestAccessibilityID {
     }
 }
 
-// MARK: - KasetUITestCase
+// MARK: - BreezeUITestCase
 
-/// Base class for Kaset UI tests.
+/// Base class for Breeze UI tests.
 /// Provides common setup, launch configuration, and helper methods.
 @MainActor
-class KasetUITestCase: XCTestCase {
+class BreezeUITestCase: XCTestCase {
     /// The application under test.
     var app: XCUIApplication!
 
@@ -93,12 +93,12 @@ class KasetUITestCase: XCTestCase {
         // Stop immediately when a failure occurs
         continueAfterFailure = false
 
-        // Create new app instance pointing to installed Kaset.app
-        let appURL = URL(fileURLWithPath: "/Applications/Kaset.app")
+        // Create new app instance pointing to installed Breeze.app
+        let appURL = URL(fileURLWithPath: "/Applications/Breeze.app")
         if FileManager.default.fileExists(atPath: appURL.path) {
             self.app = XCUIApplication(url: appURL)
         } else {
-            self.app = XCUIApplication(bundleIdentifier: "com.sertacozercan.Kaset")
+            self.app = XCUIApplication(bundleIdentifier: "com.breeze.music")
         }
 
         // Add UI test mode arguments

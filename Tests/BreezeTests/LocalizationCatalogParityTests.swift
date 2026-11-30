@@ -91,11 +91,11 @@ struct LocalizationCatalogParityTests {
 
     // MARK: - Helpers
 
-    /// `Sources/Kaset/Resources`, resolved from this file rather than a bundle:
+    /// `Sources/Breeze/Resources`, resolved from this file rather than a bundle:
     /// the catalog is deliberately excluded from the target's resources.
     static var resourcesDirectory: URL {
         URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent() // KasetTests
+            .deletingLastPathComponent() // BreezeTests
             .deletingLastPathComponent() // Tests
             .deletingLastPathComponent() // repo root
             .appendingPathComponent("Sources/Breeze/Resources")

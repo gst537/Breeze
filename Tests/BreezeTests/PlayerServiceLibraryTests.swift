@@ -1202,7 +1202,7 @@ struct PlayerServiceLibraryTests { // swiftlint:disable:this type_body_length
 
         #expect(self.playerService.queue.map(\.videoId) == [song.videoId])
         #expect(self.playerService.queue.first?.preferredAudioVideoId == expectedAudioID)
-        let savedData = try #require(defaults.data(forKey: "kaset.saved.queue"))
+        let savedData = try #require(defaults.data(forKey: "breeze.saved.queue"))
         let savedQueue = try JSONDecoder().decode([Song].self, from: savedData)
         #expect(savedQueue.first?.preferredAudioVideoId == expectedAudioID)
     }

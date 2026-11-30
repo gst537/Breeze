@@ -117,7 +117,7 @@ final class RemoteMusicCommandIngress: @unchecked Sendable {
 // MARK: - NowPlayingManager
 
 /// Manages remote-command routing and the app's Now Playing ownership.
-/// WebKit publishes the rich card during confirmed playback; Kaset publishes tagged minimal
+/// WebKit publishes the rich card during confirmed playback; Breeze publishes tagged minimal
 /// metadata during paused or loading gaps so media keys continue routing to the active source.
 @MainActor
 @Observable
@@ -128,7 +128,7 @@ final class NowPlayingManager {
     private var playerService: PlayerService?
     private let logger = DiagnosticsLogger.player
     private var isConfigured = false
-    /// True while Kaset is asserting a tagged native Now Playing claim.
+    /// True while Breeze is asserting a tagged native Now Playing claim.
     /// The tag lets release logic distinguish our metadata from a newer WebKit card.
     private var isAssertingNativeClaim = false
     @ObservationIgnored private var nowPlayingObservationGeneration: UInt64 = 0
@@ -221,7 +221,7 @@ final class NowPlayingManager {
         }
     }
 
-    /// Returns whether the current center metadata is the tagged native claim Kaset published.
+    /// Returns whether the current center metadata is the tagged native claim Breeze published.
     nonisolated static func isNativeClaim(_ info: [String: Any]?) -> Bool {
         info?[MPNowPlayingInfoPropertyServiceIdentifier] as? String == self.nativeClaimServiceIdentifier
     }

@@ -29,5 +29,5 @@ jobs:
         run: swift build -c release
 
       - name: Run Tests
-        run: swift test -c release --skip KasetUITests || true
+        run: swift test -c release --skip BreezeUITests || true
 

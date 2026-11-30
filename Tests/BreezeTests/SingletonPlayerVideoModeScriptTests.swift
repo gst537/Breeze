@@ -22,8 +22,8 @@ struct SingletonPlayerVideoModeScriptTests {
 
         let remainingQueueCount = context.evaluateScript("rafQueue.length")?.toInt32() ?? -1
         let scheduledCount = context.evaluateScript("rafScheduledCount")?.toInt32() ?? -1
-        let videoMarked = context.evaluateScript("video.classList.contains('kaset-visible')")?.toBool() ?? false
-        let playerMarked = context.evaluateScript("player.classList.contains('kaset-visible')")?.toBool() ?? false
+        let videoMarked = context.evaluateScript("video.classList.contains('breeze-visible')")?.toBool() ?? false
+        let playerMarked = context.evaluateScript("player.classList.contains('breeze-visible')")?.toBool() ?? false
 
         #expect(remainingQueueCount == 0)
         #expect(scheduledCount == 30)
@@ -62,7 +62,7 @@ struct SingletonPlayerVideoModeScriptTests {
             """
             var stale = makeElement('stale', body);
             allElements.push(stale);
-            stale.classList.add('kaset-visible');
+            stale.classList.add('breeze-visible');
             mutationCallbacks[0]();
             """,
             in: context
@@ -71,8 +71,8 @@ struct SingletonPlayerVideoModeScriptTests {
 
         try self.evaluate("drainAnimationFrames(10);", in: context)
 
-        let staleStillVisible = context.evaluateScript("stale.classList.contains('kaset-visible')")?.toBool() ?? true
-        let videoMarked = context.evaluateScript("video.classList.contains('kaset-visible')")?.toBool() ?? false
+        let staleStillVisible = context.evaluateScript("stale.classList.contains('breeze-visible')")?.toBool() ?? true
+        let videoMarked = context.evaluateScript("video.classList.contains('breeze-visible')")?.toBool() ?? false
 
         #expect(!staleStillVisible)
         #expect(videoMarked)
@@ -88,17 +88,17 @@ struct SingletonPlayerVideoModeScriptTests {
             """
             var stale = makeElement('stale', body);
             allElements.push(stale);
-            stale.classList.add('kaset-visible');
+            stale.classList.add('breeze-visible');
             """,
             in: context
         )
-        #expect(context.evaluateScript("stale.classList.contains('kaset-visible')")?.toBool() ?? false)
+        #expect(context.evaluateScript("stale.classList.contains('breeze-visible')")?.toBool() ?? false)
 
         try self.evaluate(SingletonPlayerWebView.videoModeInjectionScriptForTesting, in: context)
         try self.evaluate("drainAnimationFrames(100);", in: context)
 
-        let staleStillVisible = context.evaluateScript("stale.classList.contains('kaset-visible')")?.toBool() ?? true
-        let videoMarked = context.evaluateScript("video.classList.contains('kaset-visible')")?.toBool() ?? false
+        let staleStillVisible = context.evaluateScript("stale.classList.contains('breeze-visible')")?.toBool() ?? true
+        let videoMarked = context.evaluateScript("video.classList.contains('breeze-visible')")?.toBool() ?? false
 
         #expect(!staleStillVisible)
         #expect(videoMarked)
@@ -115,7 +115,7 @@ struct SingletonPlayerVideoModeScriptTests {
         let active = context.evaluateScript("window.__breezeVideoModeActive")?.toBool() ?? true
         let stateExists = context.evaluateScript("typeof window.__breezeVideoModeState !== 'undefined'")?.toBool() ?? true
         let pending = context.evaluateScript("rafQueue.length")?.toInt32() ?? -1
-        let markedCount = context.evaluateScript("document.querySelectorAll('.kaset-visible').length")?.toInt32() ?? -1
+        let markedCount = context.evaluateScript("document.querySelectorAll('.breeze-visible').length")?.toInt32() ?? -1
 
         #expect(!active)
         #expect(!stateExists)
@@ -199,8 +199,8 @@ struct SingletonPlayerVideoModeScriptTests {
                     return null;
                 },
                 querySelectorAll: function(selector) {
-                    if (selector === '.kaset-visible') {
-                        return allElements.filter(function(element) { return element.classList.contains('kaset-visible'); });
+                    if (selector === '.breeze-visible') {
+                        return allElements.filter(function(element) { return element.classList.contains('breeze-visible'); });
                     }
                     if (selector === 'video') { return [video]; }
                     return [];

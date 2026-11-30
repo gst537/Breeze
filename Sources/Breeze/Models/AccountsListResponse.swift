@@ -1,5 +1,5 @@
 // AccountsListResponse.swift
-// Kaset
+// Breeze
 //
 // Created for account switcher feature.
 

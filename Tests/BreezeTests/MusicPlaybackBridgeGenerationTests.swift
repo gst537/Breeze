@@ -215,8 +215,8 @@ struct MusicPlaybackBridgeGenerationTests {
 
     @Test("Canceled navigation commit suppression targets only the canceled document")
     func canceledNavigationCommitSuppressionIsScoped() {
-        let canceledURL = URL(string: "https://music.youtube.com/watch?v=a&kasetDocumentGeneration=1")
-        let replacementURL = URL(string: "https://music.youtube.com/watch?v=b&kasetDocumentGeneration=2")
+        let canceledURL = URL(string: "https://music.youtube.com/watch?v=a&breezeDocumentGeneration=1")
+        let replacementURL = URL(string: "https://music.youtube.com/watch?v=b&breezeDocumentGeneration=2")
 
         #expect(WebPlaybackDocumentGeneration.shouldSuppressCancelledNavigationCommit(
             cancelledGeneration: 1,

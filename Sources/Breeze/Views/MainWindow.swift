@@ -854,7 +854,7 @@ struct MainWindow: View { // swiftlint:disable:this type_body_length
                 self.playerService.reloadCurrentTrackForAuthDataStoreChange(usesCookieFreeDataStore: false)
             }
             self.showLoginSheet = false
-            // KasetApp's state-keyed root task owns account loading for every
+            // BreezeApp's state-keyed root task owns account loading for every
             // authenticated transition, after startup playback cleanup.
             // If we just completed login/reauth, refresh content. This handles
             // the case where cookies were unavailable during initial load and

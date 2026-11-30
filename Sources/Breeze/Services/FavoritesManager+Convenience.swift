@@ -11,7 +11,7 @@ extension FavoritesManager {
     }
 
     static var defaultStorageDirectory: URL {
-        URL.applicationSupportDirectory.appendingPathComponent("Kaset", isDirectory: true)
+        URL.applicationSupportDirectory.appendingPathComponent("Breeze", isDirectory: true)
     }
 
     enum LegacyMigrationResult {
