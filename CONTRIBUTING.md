@@ -59,4 +59,3 @@ We value your time and enthusiasm. As maintainers, we commit to:
 - Acknowledging and triaging every opened issue within **24 hours**.
 - Providing thorough, actionable feedback on pull requests within **48 hours**.
 - Fostering an inclusive, welcoming community in GitHub Discussions.
-

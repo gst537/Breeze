@@ -1,18 +1,13 @@
 # Breeze
 
-**A fast, native macOS YouTube Music app built in Swift and SwiftUI.**  
-No Electron bloat, instant Song ⇄ Video switching, live synced lyrics, and a clean Liquid Glass interface.
+A fast, native macOS YouTube Music app built in Swift and SwiftUI. No Electron bloat, instant Song ⇄ Video switching, live synced lyrics, and a clean Liquid Glass interface.
 
-<p align="center">
-  <img src="assets/now-playing-video.png" alt="Breeze Full-Screen Now Playing with Music Video and Up Next Queue" width="100%">
-</p>
+![Breeze Full-Screen Now Playing with Music Video and Up Next Queue](assets/now-playing-video.png)
 
-<p align="center">
-  <a href="https://github.com/gst537/Breeze/actions/workflows/ci.yml"><img src="https://github.com/gst537/Breeze/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/macOS-15%2B-black?logo=apple" alt="macOS 15+">
-  <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-darkgreen" alt="Universal">
-</p>
+[![CI](https://github.com/gst537/Breeze/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/Breeze/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+![macOS 15+](https://img.shields.io/badge/macOS-15%2B-black?logo=apple)
+![Universal](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-darkgreen)
 
 ---
 
@@ -30,7 +25,7 @@ curl -fsSL https://raw.githubusercontent.com/gst537/Breeze/main/Scripts/install_
 
 ## Why Breeze instead of Web / Electron Apps?
 
-| | Breeze | Electron / Browser Wrappers |
+| Feature | Breeze | Electron / Browser Wrappers |
 |---|---|---|
 | **Engine** | Pure SwiftUI + isolated WebKit | Bundled Chromium instance |
 | **Performance** | Smooth 120Hz ProMotion, low RAM & battery | High memory usage & background drain |
@@ -46,26 +41,16 @@ curl -fsSL https://raw.githubusercontent.com/gst537/Breeze/main/Scripts/install_
 - **Clean Browsing & Two-Row Listen Again** — Native SwiftUI shelves for Home, Explore, Charts, Library, and Search with an auto-hiding sidebar.
 - **Always Accessible** — Full-screen-compatible Menu Bar player, always-on-top Mini Player, AirPlay routing, and macOS media keys.
 
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <b>Live Synced Lyrics</b><br>
-      <sub>Real-time synchronized lyrics with high-res artwork</sub><br><br>
-      <img src="assets/now-playing-lyrics.png" alt="Breeze Live Synced Lyrics" width="100%">
-    </td>
-    <td width="50%" align="center">
-      <b>Library & Floating Player Bar</b><br>
-      <sub>Native shelves with an unobtrusive bottom control pill</sub><br><br>
-      <img src="assets/main-window.png" alt="Breeze Main Library Window" width="100%">
-    </td>
-  </tr>
-</table>
+| **Live Synced Lyrics** | **Library & Floating Player Bar** |
+|---|---|
+| Real-time synchronized lyrics with high-res artwork | Native shelves with an unobtrusive bottom control pill |
+| ![Breeze Live Synced Lyrics](assets/now-playing-lyrics.png) | ![Breeze Main Library Window](assets/main-window.png) |
 
-<p align="center">
-  <b>Desktop Mini Player</b><br>
-  <sub>Compact, always-on-top floating widget</sub><br><br>
-  <img src="assets/mini-player.png" alt="Breeze Desktop Mini Player" width="440">
-</p>
+### Desktop Mini Player
+
+Compact, always-on-top floating widget:
+
+![Breeze Desktop Mini Player](assets/mini-player.png)
 
 ---
 

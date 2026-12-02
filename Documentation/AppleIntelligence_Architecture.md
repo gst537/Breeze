@@ -101,4 +101,3 @@ When re-implementing in Breeze:
 1. **Never Show Sparkles (✨)**: Use musical metaphors: `"Liner Notes"`, `"Natural Search"`, or `"Music Insights"`.
 2. **Silent Availability**: Do not render buttons or tabs if `SystemLanguageModel.default.availability != .available`. If the model is not ready, the UI remains 100% clean with zero placeholders or retry errors.
 3. **Hybrid Fallback**: When Apple Intelligence is absent, support an optional BYOK (Bring Your Own Key) Google Gemini API or local Ollama endpoint.
-
