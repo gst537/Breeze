@@ -12,8 +12,10 @@
 	<true/>
 	<key>com.apple.security.files.bookmarks.app-scope</key>
 	<true/>
-	<!-- Required for Core Audio process tap (Equalizer feature). -->
-	<key>com.apple.security.device.audio-input</key>
-	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>com.breeze.music-spks</string>
+		<string>com.breeze.music-spki</string>
+	</array>
 </dict>
 </plist>

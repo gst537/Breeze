@@ -21,7 +21,7 @@ fi
 cd "$ROOT"
 
 echo "Building release app..."
-./Scripts/build-app.sh release unsigned
+BREEZE_SIGNING="${BREEZE_SIGNING:-adhoc}" ./Scripts/build-app.sh release
 
 APP_BUNDLE="$ROOT/.build/app/Breeze.app"
 DEST="/Applications/Breeze.app"
@@ -32,10 +32,7 @@ sleep 1
 
 echo "Installing to $DEST..."
 rm -rf "$DEST"
-cp -R "$APP_BUNDLE" "$DEST"
-
-echo "Signing installed app..."
-codesign --force --deep --sign - "$DEST"
+ditto "$APP_BUNDLE" "$DEST"
 
 echo "Launching $DEST..."
 open "$DEST"

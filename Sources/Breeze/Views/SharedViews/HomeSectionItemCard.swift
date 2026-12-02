@@ -13,7 +13,6 @@ struct HomeSectionItemCard: View, Equatable {
 
     /// Card dimensions.
     private static let squareThumbnailSize = CGSize(width: 160, height: 160)
-    private static let videoThumbnailSize = CGSize(width: 284, height: 160)
     private static let playButtonSize = CGSize(width: 48, height: 48)
 
     /// Hover state for play overlay.
@@ -115,8 +114,6 @@ struct HomeSectionItemCard: View, Equatable {
         let thumbnailURL = thumbnailURLs.first { !self.failedThumbnailURLs.contains($0) }
 
         return ZStack {
-            self.thumbnailBackground
-
             if let thumbnailURL {
                 CachedAsyncImage(
                     url: thumbnailURL,
@@ -160,19 +157,11 @@ struct HomeSectionItemCard: View, Equatable {
         return self.hasPlayAction
     }
 
-    @ViewBuilder
-    private var thumbnailBackground: some View {
-        if self.isVideoSong {
-            Rectangle()
-                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.55))
-        }
-    }
-
     private var thumbnailURLs: [URL] {
         if self.isVideoSong {
             return Self.uniqueURLs([
-                self.videoThumbnailURL,
                 self.item.thumbnailURL?.highQualityThumbnailURL,
+                self.videoThumbnailURL,
                 self.videoFallbackThumbnailURL,
             ])
         }
@@ -201,7 +190,7 @@ struct HomeSectionItemCard: View, Equatable {
     }
 
     private var thumbnailContentMode: ContentMode {
-        self.isVideoSong ? .fit : .fill
+        .fill
     }
 
     private func hasFallback(after url: URL, in thumbnailURLs: [URL]) -> Bool {
@@ -308,7 +297,7 @@ struct HomeSectionItemCard: View, Equatable {
     }
 
     private var thumbnailSize: CGSize {
-        self.isVideoSong ? Self.videoThumbnailSize : Self.squareThumbnailSize
+        Self.squareThumbnailSize
     }
 
     private var isVideoSong: Bool {

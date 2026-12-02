@@ -18,15 +18,14 @@ import SwiftUI
 final class HomeItemCell: NSView {
     static let artworkHeight: CGFloat = 160
     static let squareWidth: CGFloat = 160
-    static let videoWidth: CGFloat = 284
     /// Artwork + 8pt gap + two title lines + subtitle.
     static let height: CGFloat = 220
     static let cornerRadius: CGFloat = 8
     static let likeButtonSize: CGFloat = 22
     static let likeButtonInset: CGFloat = 6
 
-    static func width(for item: HomeSectionItem) -> CGFloat {
-        item.isVideoSong ? self.videoWidth : self.squareWidth
+    static func width(for _: HomeSectionItem) -> CGFloat {
+        self.squareWidth
     }
 
     var menuProvider: (() -> NSMenu?)?
@@ -204,9 +203,6 @@ final class HomeItemCell: NSView {
         // Text colors are dynamic but baked into the text bitmap (re-resolved
         // by `updateLayer`); the layer images resolve system colors when rendered.
         self.needsDisplay = true
-        if let item {
-            self.artwork.refreshAppearance(for: item)
-        }
         self.updateOverlayLayers()
     }
 
@@ -447,14 +443,12 @@ final class HomeItemCell: NSView {
         }
     }
 
-    /// Same candidate order as `HomeSectionItemCard`: wide video thumbnail first
-    /// for video songs, then the standard artwork, then the fallback.
+    /// Same candidate order as `HomeSectionItemCard`: square/standard artwork first,
+    /// with wide/public video thumbnails as fallbacks for video tracks.
     static func thumbnailURLs(for item: HomeSectionItem) -> [URL] {
-        var candidates: [URL?] = []
+        var candidates: [URL?] = [item.thumbnailURL?.highQualityThumbnailURL]
         if item.isVideoSong, case let .song(song) = item {
-            candidates = [song.wideHighQualityThumbnailURL, item.thumbnailURL?.highQualityThumbnailURL, song.fallbackThumbnailURL]
-        } else {
-            candidates = [item.thumbnailURL?.highQualityThumbnailURL]
+            candidates.append(contentsOf: [song.wideHighQualityThumbnailURL, song.fallbackThumbnailURL])
         }
         var seen = Set<URL>()
         return candidates.compactMap(\.self).filter { seen.insert($0).inserted }
@@ -731,28 +725,12 @@ private final class HomeItemArtworkLayers {
         self.imageLayer.contents = nil
         self.imageLayer.isHidden = true
         self.gradientLayer.isHidden = false
-        if item.isVideoSong {
-            self.imageLayer.contentsGravity = .resizeAspect
-            let backdrop = NSColor.controlBackgroundColor.withAlphaComponent(0.55).cgColor
-            self.gradientLayer.colors = [backdrop, backdrop]
-        } else {
-            self.imageLayer.contentsGravity = .resizeAspectFill
-            self.gradientLayer.colors = Self.placeholderColors(for: item).map(\.cgColor)
-        }
+        self.imageLayer.contentsGravity = .resizeAspectFill
+        self.gradientLayer.colors = Self.placeholderColors(for: item).map(\.cgColor)
         let symbol = Self.placeholderSymbol(for: item)
         self.placeholderSymbolName = symbol
         self.iconLayer.contents = Self.placeholderIcon(named: symbol, scale: self.iconLayer.contentsScale)
         self.iconLayer.isHidden = false
-        CATransaction.commit()
-    }
-
-    /// Re-resolves the appearance-dependent layer colors (video backdrop).
-    func refreshAppearance(for item: HomeSectionItem) {
-        guard item.isVideoSong else { return }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        let backdrop = NSColor.controlBackgroundColor.withAlphaComponent(0.55).cgColor
-        self.gradientLayer.colors = [backdrop, backdrop]
         CATransaction.commit()
     }
 
@@ -762,8 +740,7 @@ private final class HomeItemArtworkLayers {
         self.imageLayer.contents = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
         self.imageLayer.isHidden = false
         self.iconLayer.isHidden = true
-        // Aspect-fitted video artwork still needs its backdrop in the margins.
-        self.gradientLayer.isHidden = self.imageLayer.contentsGravity != .resizeAspect
+        self.gradientLayer.isHidden = true
         CATransaction.commit()
         guard animated else { return }
         // Match the SwiftUI card's crossfade on a fresh load.

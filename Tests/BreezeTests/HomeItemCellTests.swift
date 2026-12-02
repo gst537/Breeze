@@ -37,10 +37,10 @@ struct HomeItemCellTests {
         #expect(!HomeItemCell.mayContainColorGlyphs("Ça va ♥"))
     }
 
-    @Test("Video songs render wide, everything else square")
+    @Test("All cards render at uniform square width, including video songs")
     func widthFollowsVideoMode() {
         #expect(HomeItemCell.width(for: .song(Self.song())) == HomeItemCell.squareWidth)
-        #expect(HomeItemCell.width(for: .song(Self.song(musicVideoType: .omv))) == HomeItemCell.videoWidth)
+        #expect(HomeItemCell.width(for: .song(Self.song(musicVideoType: .omv))) == HomeItemCell.squareWidth)
         #expect(HomeItemCell.width(for: .song(Self.song(musicVideoType: .atv))) == HomeItemCell.squareWidth)
         #expect(HomeItemCell.width(for: .album(Album(id: "al", title: "Album", artists: nil, thumbnailURL: nil, year: nil, trackCount: nil))) == HomeItemCell.squareWidth)
     }
@@ -53,7 +53,7 @@ struct HomeItemCellTests {
         #expect(!HomeSectionItem.song(Self.song(artists: "Artist")).isVideoSong)
     }
 
-    @Test("Thumbnail candidates are unique and prefer the wide frame for video")
+    @Test("Thumbnail candidates are unique and prioritize artwork before video fallbacks")
     func thumbnailCandidates() {
         let plain = HomeSectionItem.song(Self.song())
         let plainURLs = HomeItemCell.thumbnailURLs(for: plain)
@@ -62,8 +62,8 @@ struct HomeItemCellTests {
         let video = HomeSectionItem.song(Self.song(musicVideoType: .omv))
         let videoURLs = HomeItemCell.thumbnailURLs(for: video)
         #expect(Set(videoURLs).count == videoURLs.count)
-        if let first = videoURLs.first, case let .song(song) = video {
-            #expect(first == song.wideHighQualityThumbnailURL)
+        if case let .song(song) = video {
+            #expect(videoURLs.contains(song.wideHighQualityThumbnailURL!))
         }
     }
 
@@ -301,7 +301,7 @@ struct HomeItemCellTests {
         }
     }
 
-    @Test("Loaded video artwork retains its backdrop while square artwork hides the placeholder", arguments: [MusicVideoType.omv, .atv])
+    @Test("Loaded artwork uses uniform aspect-fill and hides the placeholder backdrop", arguments: [MusicVideoType.omv, .atv])
     func loadedArtworkBackdrop(videoType: MusicVideoType) async throws {
         let id = UUID().uuidString
         let thumbnailURL = try #require(URL(string: "https://example.com/\(id).png"))
@@ -320,11 +320,11 @@ struct HomeItemCellTests {
         cell.configure(item: item, rank: nil, allowsLikeActions: false, playlistPlayAction: nil, environment: EnvironmentValues())
         cell.layoutSubtreeIfNeeded()
         let layers = Self.layers(in: cell.layer)
-        let imageLayer = try #require(layers.first { $0.contentsGravity == (item.isVideoSong ? .resizeAspect : .resizeAspectFill) })
+        let imageLayer = try #require(layers.first { $0.contentsGravity == .resizeAspectFill })
         #expect(imageLayer.contents != nil)
         #expect(!imageLayer.isHidden)
         let backdrop = try #require(layers.compactMap { $0 as? CAGradientLayer }.first)
-        #expect(backdrop.isHidden == !item.isVideoSong)
+        #expect(backdrop.isHidden)
     }
 
     private static func artworkData() throws -> Data {
