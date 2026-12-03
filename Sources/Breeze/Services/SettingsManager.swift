@@ -522,6 +522,10 @@ final class SettingsManager {
         defaults.object(forKey: Keys.showYouTubeControlsOnVideo) as? Bool ?? false
     }
 
+    static func loadShowNowPlayingNotifications(from defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: Keys.showNowPlayingNotifications) as? Bool ?? false
+    }
+
     static func loadAppearance(from defaults: UserDefaults) -> AppAppearance {
         defaults.string(forKey: Keys.appearance).flatMap(AppAppearance.init(rawValue:)) ?? .system
     }
@@ -529,7 +533,7 @@ final class SettingsManager {
     private init() {
         // Load persisted settings or use defaults
         self.appearance = Self.loadAppearance(from: UserDefaults.standard)
-        self.showNowPlayingNotifications = UserDefaults.standard.object(forKey: Keys.showNowPlayingNotifications) as? Bool ?? true
+        self.showNowPlayingNotifications = Self.loadShowNowPlayingNotifications(from: UserDefaults.standard)
         self.hapticFeedbackEnabled = UserDefaults.standard.object(forKey: Keys.hapticFeedbackEnabled) as? Bool ?? true
         self.rememberPlaybackSettings = UserDefaults.standard.object(forKey: Keys.rememberPlaybackSettings) as? Bool ?? false
 

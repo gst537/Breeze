@@ -13,6 +13,13 @@ struct MusicSettingsView: View {
             Section {
                 Toggle("Show Now Playing Notifications", isOn: self.$settings.showNowPlayingNotifications)
                     .help(String(localized: "Show a notification when a new track starts playing"))
+                    .onChange(of: self.settings.showNowPlayingNotifications) { _, enabled in
+                        if enabled {
+                            Task {
+                                _ = await NotificationService.requestAuthorizationIfNeeded()
+                            }
+                        }
+                    }
 
                 Picker(String(localized: "Now Playing Controls"), selection: self.$settings.mediaControlStyle) {
                     ForEach(SettingsManager.MediaControlStyle.allCases) { style in

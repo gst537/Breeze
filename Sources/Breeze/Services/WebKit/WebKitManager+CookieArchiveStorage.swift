@@ -195,13 +195,9 @@ enum CookieArchiveRestorePolicy {
     }
 
     private static var invalidatedKey: String {
-        #if DEBUG
-            self.invalidationTombstoneKey(
-                usesDebugFileStorage: KeychainCookieStorage.usesDebugFileStorage
-            )
-        #else
-            self.invalidationTombstoneKey(usesDebugFileStorage: false)
-        #endif
+        self.invalidationTombstoneKey(
+            usesDebugFileStorage: KeychainCookieStorage.usesSandboxedFileStorage
+        )
     }
 
     static var generation: UInt64 {

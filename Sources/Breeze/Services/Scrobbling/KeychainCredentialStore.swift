@@ -3,16 +3,26 @@ import Security
 
 // MARK: - KeychainCredentialStore
 
-/// Thin Keychain wrapper for storing scrobbling service credentials.
-/// Uses `kSecClassGenericPassword` with `kSecAttrAccessibleAfterFirstUnlock`.
+/// Credential store for scrobbling services.
+///
+/// Uses the macOS Keychain when the app carries a stable signing Team ID and
+/// falls back to a `0600` file inside Breeze's sandboxed Application Support
+/// container on ad-hoc/unsigned builds so rebuilds never trigger Keychain prompts.
 @MainActor
 final class KeychainCredentialStore {
     private let servicePrefix: String
+    private let usesSandboxedFileStorage: Bool
 
     /// Creates a credential store with the given service prefix.
-    /// - Parameter servicePrefix: Prefix for Keychain entries (default: "com.breeze.music").
-    init(servicePrefix: String = "com.breeze.music") {
+    /// - Parameters:
+    ///   - servicePrefix: Prefix for Keychain entries (default: "com.breeze.music").
+    ///   - usesSandboxedFileStorage: Whether to store credentials in a `0600` sandboxed file instead of legacy Keychain.
+    init(
+        servicePrefix: String = "com.breeze.music",
+        usesSandboxedFileStorage: Bool = KeychainCookieStorage.usesSandboxedFileStorage
+    ) {
         self.servicePrefix = servicePrefix
+        self.usesSandboxedFileStorage = usesSandboxedFileStorage
     }
 
     // MARK: - Public API
@@ -45,7 +55,71 @@ final class KeychainCredentialStore {
 
     // MARK: - Private Helpers
 
+    private var sandboxedFileURL: URL? {
+        let safePrefix = String(self.servicePrefix.map {
+            $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == "_" ? $0 : "_"
+        })
+        guard let appSupport = FileManager.default.urls(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask
+        ).first else {
+            return nil
+        }
+        return appSupport
+            .appendingPathComponent("Breeze", isDirectory: true)
+            .appendingPathComponent("credentials-\(safePrefix).plist")
+    }
+
+    private func loadSandboxedDictionary() -> [String: String] {
+        guard let url = self.sandboxedFileURL,
+              let data = try? Data(contentsOf: url),
+              let dict = try? PropertyListSerialization.propertyList(
+                  from: data,
+                  options: [],
+                  format: nil
+              ) as? [String: String]
+        else {
+            return [:]
+        }
+        return dict
+    }
+
+    private func writeSandboxedDictionary(_ dict: [String: String]) throws {
+        guard let url = self.sandboxedFileURL else {
+            throw KeychainError.encodingFailed
+        }
+
+        if dict.isEmpty {
+            if FileManager.default.fileExists(atPath: url.path) {
+                try? FileManager.default.removeItem(at: url)
+            }
+            return
+        }
+
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let data = try PropertyListSerialization.data(
+            fromPropertyList: dict,
+            format: .binary,
+            options: 0
+        )
+        try data.write(to: url, options: .atomic)
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o600],
+            ofItemAtPath: url.path
+        )
+    }
+
     private func save(key: String, value: String) throws {
+        if self.usesSandboxedFileStorage {
+            var dict = self.loadSandboxedDictionary()
+            dict[key] = value
+            try self.writeSandboxedDictionary(dict)
+            return
+        }
+
         guard let data = value.data(using: .utf8) else {
             throw KeychainError.encodingFailed
         }
@@ -82,6 +156,10 @@ final class KeychainCredentialStore {
     }
 
     private func get(key: String) -> String? {
+        if self.usesSandboxedFileStorage {
+            return self.loadSandboxedDictionary()[key]
+        }
+
         let account = "\(self.servicePrefix).\(key)"
 
         let query: [String: Any] = [
@@ -106,6 +184,13 @@ final class KeychainCredentialStore {
     }
 
     private func delete(key: String) {
+        if self.usesSandboxedFileStorage {
+            var dict = self.loadSandboxedDictionary()
+            dict.removeValue(forKey: key)
+            try? self.writeSandboxedDictionary(dict)
+            return
+        }
+
         let account = "\(self.servicePrefix).\(key)"
 
         let query: [String: Any] = [

@@ -567,6 +567,30 @@ struct WebKitCookieRestoreTests {
         ))
     }
 
+    @Test("Ad-hoc release builds use sandboxed file storage instead of legacy Keychain")
+    func adHocReleaseUsesSandboxedFileStorage() {
+        #expect(KeychainCookieStorage.shouldUseSandboxedFileStorage(
+            isDebugBuild: false,
+            debugEnvironmentValue: nil,
+            hasSignedTeamIdentifier: false
+        ))
+        #expect(!KeychainCookieStorage.shouldUseSandboxedFileStorage(
+            isDebugBuild: false,
+            debugEnvironmentValue: nil,
+            hasSignedTeamIdentifier: true
+        ))
+        #expect(KeychainCookieStorage.shouldUseSandboxedFileStorage(
+            isDebugBuild: true,
+            debugEnvironmentValue: nil,
+            hasSignedTeamIdentifier: true
+        ))
+        #expect(!KeychainCookieStorage.shouldUseSandboxedFileStorage(
+            isDebugBuild: true,
+            debugEnvironmentValue: "keychain",
+            hasSignedTeamIdentifier: false
+        ))
+    }
+
     private static func makeCookie(
         name: String,
         value: String,

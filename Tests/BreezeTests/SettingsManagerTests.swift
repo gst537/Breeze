@@ -52,12 +52,13 @@ struct SettingsManagerTests {
 
     // MARK: - Default Values Tests
 
-    @Test("Default showNowPlayingNotifications is true")
-    func defaultShowNowPlayingNotifications() {
-        // Access the shared instance to check its default
-        // Note: This tests the expected default value. May fail if user has modified UserDefaults.
-        let manager = SettingsManager.shared
-        #expect(manager.showNowPlayingNotifications == true)
+    @Test("Default showNowPlayingNotifications is false")
+    func defaultShowNowPlayingNotifications() throws {
+        let suiteName = "SettingsManagerTests.notifications.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        #expect(SettingsManager.loadShowNowPlayingNotifications(from: defaults) == false)
     }
 
     @Test("Default hapticFeedbackEnabled is true")

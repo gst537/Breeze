@@ -29,23 +29,36 @@ final class NotificationService {
     init(playerService: PlayerService, settingsManager: SettingsManager = .shared) {
         self.playerService = playerService
         self.settingsManager = settingsManager
-        self.requestAuthorization()
         self.startObserving()
     }
 
     // MARK: - Authorization
 
-    private func requestAuthorization() {
-        // UNUserNotificationCenter crashes without an app bundle (e.g., unit/performance tests)
-        guard Bundle.main.bundleIdentifier != nil, !UITestConfig.isRunningUnitTests else { return }
-        Task {
+    /// Requests notification authorization if the user hasn't decided yet.
+    /// Called lazily when enabling notifications or posting the first track banner,
+    /// keeping cold launch free of permission prompts.
+    @discardableResult
+    static func requestAuthorizationIfNeeded() async -> Bool {
+        guard Bundle.main.bundleIdentifier != nil, !UITestConfig.isRunningUnitTests else { return false }
+
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .notDetermined:
             do {
-                let granted = try await UNUserNotificationCenter.current()
-                    .requestAuthorization(options: [.alert])
-                self.logger.info("Notification authorization: \(granted)")
+                let granted = try await center.requestAuthorization(options: [.alert])
+                DiagnosticsLogger.notification.info("Notification authorization: \(granted)")
+                return granted
             } catch {
-                self.logger.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
+                DiagnosticsLogger.notification.error("Notification authorization failed: \(error.localizedDescription, privacy: .public)")
+                return false
             }
+        case .denied:
+            return false
+        @unknown default:
+            return false
         }
     }
 
@@ -224,6 +237,7 @@ final class NotificationService {
             self.logger.debug("Notifications disabled in settings, skipping: \(track.title)")
             return
         }
+        guard await Self.requestAuthorizationIfNeeded() else { return }
 
         let center = UNUserNotificationCenter.current()
         // Clear previous notifications so they do not stack up endlessly in Notification Center

@@ -91,10 +91,11 @@ enum CookieArchiveEncodingResult: Equatable, Sendable {
 
 /// Stores auth cookie backups in the configured backing store.
 ///
-/// Release builds use the macOS Keychain for encryption at rest and app-specific
-/// access control. DEBUG builds default to a sandboxed file to avoid local
-/// ad-hoc signing hangs inside Security.framework; set
-/// `BREEZE_DEBUG_COOKIE_STORAGE=keychain` to exercise the Keychain path locally.
+/// Team-signed release builds use the macOS Keychain for encryption at rest and
+/// app-specific access control. DEBUG builds and ad-hoc/unsigned builds (no stable
+/// signing Team ID) default to a `0600` file inside Breeze's sandboxed Application
+/// Support container so rebuilds never trigger Keychain password prompts; set
+/// `BREEZE_DEBUG_COOKIE_STORAGE=keychain` in DEBUG to exercise Keychain locally.
 enum KeychainCookieStorage {
     private static let logger = DiagnosticsLogger.webKit
     private static let writeCoordinator = CookieArchiveWriteCoordinator()
@@ -105,11 +106,60 @@ enum KeychainCookieStorage {
     /// Keychain account identifier.
     private static let account = "youtube-music-cookies"
 
+    /// `true` only when the running app carries a non-empty Apple signing Team ID.
+    static let hasSignedTeamIdentifier: Bool = {
+        var code: SecCode?
+        guard SecCodeCopySelf(SecCSFlags(), &code) == errSecSuccess,
+              let code
+        else { return false }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, SecCSFlags(), &staticCode) == errSecSuccess,
+              let staticCode
+        else { return false }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(
+            staticCode,
+            SecCSFlags(rawValue: kSecCSSigningInformation),
+            &info
+        ) == errSecSuccess,
+            let dict = info as? [String: Any],
+            let teamID = dict[kSecCodeInfoTeamIdentifier as String] as? String
+        else { return false }
+        return !teamID.isEmpty
+    }()
+
+    static func shouldUseSandboxedFileStorage(
+        isDebugBuild: Bool,
+        debugEnvironmentValue: String?,
+        hasSignedTeamIdentifier: Bool
+    ) -> Bool {
+        if isDebugBuild {
+            return debugEnvironmentValue?.lowercased() != "keychain"
+        }
+        return !hasSignedTeamIdentifier
+    }
+
+    static var usesSandboxedFileStorage: Bool {
+        #if DEBUG
+            return Self.shouldUseSandboxedFileStorage(
+                isDebugBuild: true,
+                debugEnvironmentValue: ProcessInfo.processInfo.environment[debugCookieStorageEnvironmentKey],
+                hasSignedTeamIdentifier: Self.hasSignedTeamIdentifier
+            )
+        #else
+            return Self.shouldUseSandboxedFileStorage(
+                isDebugBuild: false,
+                debugEnvironmentValue: nil,
+                hasSignedTeamIdentifier: Self.hasSignedTeamIdentifier
+            )
+        #endif
+    }
+
     #if DEBUG
         private static let debugCookieStorageEnvironmentKey = "BREEZE_DEBUG_COOKIE_STORAGE"
 
         static var usesDebugFileStorage: Bool {
-            ProcessInfo.processInfo.environment[debugCookieStorageEnvironmentKey]?.lowercased() != "keychain"
+            self.usesSandboxedFileStorage
         }
     #endif
 
@@ -273,11 +323,9 @@ enum KeychainCookieStorage {
             return false
         }
 
-        #if DEBUG
-            if self.usesDebugFileStorage {
-                return self.saveArchiveDataToDebugFile(data, cookieCount: cookieCount)
-            }
-        #endif
+        if self.usesSandboxedFileStorage {
+            return self.saveArchiveDataToDebugFile(data, cookieCount: cookieCount)
+        }
 
         // Update existing item or add new one (atomic upsert)
         let query: [String: Any] = [
@@ -313,43 +361,39 @@ enum KeychainCookieStorage {
         }
     }
 
-    #if DEBUG
-        private static func saveArchiveDataToDebugFile(_ data: Data, cookieCount: Int) -> Bool {
-            guard let fileURL = debugCookieFileURL else {
-                self.logger.error("Debug cookie file storage is unavailable")
-                self.writeCoordinator.finishSave(data, success: false)
-                return false
-            }
-
-            do {
-                try FileManager.default.createDirectory(
-                    at: fileURL.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-                try data.write(to: fileURL, options: .atomic)
-                try FileManager.default.setAttributes(
-                    [.posixPermissions: 0o600],
-                    ofItemAtPath: fileURL.path
-                )
-                self.writeCoordinator.finishSave(data, success: true)
-                Self.logger.info("Saved \(cookieCount) auth cookies to debug file storage")
-                return true
-            } catch {
-                self.writeCoordinator.finishSave(data, success: false)
-                Self.logger.error("Failed to save debug cookies file: \(error.localizedDescription)")
-                return false
-            }
+    private static func saveArchiveDataToDebugFile(_ data: Data, cookieCount: Int) -> Bool {
+        guard let fileURL = debugCookieFileURL else {
+            self.logger.error("Sandboxed cookie file storage is unavailable")
+            self.writeCoordinator.finishSave(data, success: false)
+            return false
         }
-    #endif
+
+        do {
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try data.write(to: fileURL, options: .atomic)
+            try FileManager.default.setAttributes(
+                [.posixPermissions: 0o600],
+                ofItemAtPath: fileURL.path
+            )
+            self.writeCoordinator.finishSave(data, success: true)
+            Self.logger.info("Saved \(cookieCount) auth cookies to sandboxed file storage")
+            return true
+        } catch {
+            self.writeCoordinator.finishSave(data, success: false)
+            Self.logger.error("Failed to save sandboxed cookies file: \(error.localizedDescription)")
+            return false
+        }
+    }
 
     /// Returns `true` if a cookie backup exists in the active backing store.
     static func hasCookieItem() -> Bool {
-        #if DEBUG
-            if self.usesDebugFileStorage {
-                guard let fileURL = self.debugCookieFileURL else { return false }
-                return FileManager.default.fileExists(atPath: fileURL.path)
-            }
-        #endif
+        if self.usesSandboxedFileStorage {
+            guard let fileURL = self.debugCookieFileURL else { return false }
+            return FileManager.default.fileExists(atPath: fileURL.path)
+        }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -370,11 +414,9 @@ enum KeychainCookieStorage {
     }
 
     static func loadArchiveResult() -> CookieArchiveLoadResult {
-        #if DEBUG
-            if self.usesDebugFileStorage {
-                return self.loadArchiveResultFromDebugFile()
-            }
-        #endif
+        if self.usesSandboxedFileStorage {
+            return self.loadArchiveResultFromDebugFile()
+        }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -407,29 +449,27 @@ enum KeychainCookieStorage {
         return .data(data)
     }
 
-    #if DEBUG
-        private static func loadArchiveResultFromDebugFile() -> CookieArchiveLoadResult {
-            guard let fileURL = self.debugCookieFileURL else {
-                self.logger.error("Debug cookie file storage is unavailable")
-                return .failure
-            }
-
-            guard FileManager.default.fileExists(atPath: fileURL.path) else {
-                Self.logger.info("No debug cookies file found")
-                self.writeCoordinator.seedPersistedArchive(nil)
-                return .notFound
-            }
-
-            guard let data = try? Data(contentsOf: fileURL) else {
-                Self.logger.error("Failed to load debug cookies file")
-                return .failure
-            }
-
-            self.writeCoordinator.seedPersistedArchive(data)
-            Self.logger.info("Loaded cookies from debug file storage")
-            return .data(data)
+    private static func loadArchiveResultFromDebugFile() -> CookieArchiveLoadResult {
+        guard let fileURL = self.debugCookieFileURL else {
+            self.logger.error("Sandboxed cookie file storage is unavailable")
+            return .failure
         }
-    #endif
+
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            Self.logger.info("No sandboxed cookies file found")
+            self.writeCoordinator.seedPersistedArchive(nil)
+            return .notFound
+        }
+
+        guard let data = try? Data(contentsOf: fileURL) else {
+            Self.logger.error("Failed to load sandboxed cookies file")
+            return .failure
+        }
+
+        self.writeCoordinator.seedPersistedArchive(data)
+        Self.logger.info("Loaded cookies from sandboxed file storage")
+        return .data(data)
+    }
 
     /// Decodes cookies from a serialized archive created by `makeArchiveData(from:)`.
     static func decodeCookies(from archiveData: Data) -> [HTTPCookie] {
@@ -483,16 +523,13 @@ enum KeychainCookieStorage {
     /// Returns true when no persisted archive remains in the active store.
     @discardableResult
     static func deleteCookies() -> Bool {
-        #if DEBUG
-            if self.usesDebugFileStorage {
-                return self.deleteDebugCookieFile()
-            }
+        if self.usesSandboxedFileStorage {
+            return self.deleteDebugCookieFile()
+        }
 
-            // When explicitly testing the Keychain path in DEBUG, also clear
-            // the default debug file so switching backends cannot resurrect a
-            // session the developer just signed out from.
-            let didDeleteDebugFile = self.deleteDebugCookieFile()
-        #endif
+        // Also clear any prior sandboxed cookie file so switching signing modes
+        // cannot resurrect a session the user just signed out from.
+        let didDeleteSandboxedFile = self.deleteDebugCookieFile()
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -512,34 +549,28 @@ enum KeychainCookieStorage {
             Self.logger.error("Failed to delete cookies from Keychain: \(status)")
         }
 
-        #if DEBUG
-            return didDeleteKeychainItem && didDeleteDebugFile
-        #else
-            return didDeleteKeychainItem
-        #endif
+        return didDeleteKeychainItem && didDeleteSandboxedFile
     }
 
-    #if DEBUG
-        @discardableResult
-        private static func deleteDebugCookieFile() -> Bool {
-            guard let fileURL = self.debugCookieFileURL else {
-                self.logger.error("Debug cookie file storage is unavailable")
-                return false
-            }
-
-            do {
-                if FileManager.default.fileExists(atPath: fileURL.path) {
-                    try FileManager.default.removeItem(at: fileURL)
-                    Self.logger.info("Deleted cookies from debug file storage")
-                }
-                self.writeCoordinator.seedPersistedArchive(nil)
-                return true
-            } catch {
-                Self.logger.warning("Failed to delete debug cookies file: \(error.localizedDescription)")
-                return false
-            }
+    @discardableResult
+    private static func deleteDebugCookieFile() -> Bool {
+        guard let fileURL = self.debugCookieFileURL else {
+            self.logger.error("Sandboxed cookie file storage is unavailable")
+            return false
         }
-    #endif
+
+        do {
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                try FileManager.default.removeItem(at: fileURL)
+                Self.logger.info("Deleted cookies from sandboxed file storage")
+            }
+            self.writeCoordinator.seedPersistedArchive(nil)
+            return true
+        } catch {
+            Self.logger.warning("Failed to delete sandboxed cookies file: \(error.localizedDescription)")
+            return false
+        }
+    }
 }
 
 // MARK: - CookieRestorePolicyStorage
@@ -549,18 +580,16 @@ enum CookieRestorePolicyStorage {
     private static let keychainAccount = "youtube-music-cookies-restore-policy"
 
     static func loadResult() -> CookieRestorePolicyLoadResult {
-        #if DEBUG
-            if KeychainCookieStorage.usesDebugFileStorage {
-                guard let url = self.debugFileURL else { return .failure }
-                guard FileManager.default.fileExists(atPath: url.path) else { return .notFound }
-                do {
-                    return try self.decode(Data(contentsOf: url))
-                } catch {
-                    self.logger.error("Failed to read cookie restore policy: \(error.localizedDescription)")
-                    return .failure
-                }
+        if KeychainCookieStorage.usesSandboxedFileStorage {
+            guard let url = self.debugFileURL else { return .failure }
+            guard FileManager.default.fileExists(atPath: url.path) else { return .notFound }
+            do {
+                return try self.decode(Data(contentsOf: url))
+            } catch {
+                self.logger.error("Failed to read cookie restore policy: \(error.localizedDescription)")
+                return .failure
             }
-        #endif
+        }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -597,26 +626,24 @@ enum CookieRestorePolicyStorage {
     @discardableResult
     static func save(_ allowed: Bool) -> Bool {
         let data = Data([allowed ? 1 : 0])
-        #if DEBUG
-            if KeychainCookieStorage.usesDebugFileStorage {
-                guard let url = self.debugFileURL else { return false }
-                do {
-                    try FileManager.default.createDirectory(
-                        at: url.deletingLastPathComponent(),
-                        withIntermediateDirectories: true
-                    )
-                    try data.write(to: url, options: .atomic)
-                    try FileManager.default.setAttributes(
-                        [.posixPermissions: 0o600],
-                        ofItemAtPath: url.path
-                    )
-                    return true
-                } catch {
-                    self.logger.error("Failed to persist cookie restore policy: \(error.localizedDescription)")
-                    return false
-                }
+        if KeychainCookieStorage.usesSandboxedFileStorage {
+            guard let url = self.debugFileURL else { return false }
+            do {
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                try data.write(to: url, options: .atomic)
+                try FileManager.default.setAttributes(
+                    [.posixPermissions: 0o600],
+                    ofItemAtPath: url.path
+                )
+                return true
+            } catch {
+                self.logger.error("Failed to persist cookie restore policy: \(error.localizedDescription)")
+                return false
             }
-        #endif
+        }
 
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -638,12 +665,10 @@ enum CookieRestorePolicyStorage {
         return status == errSecSuccess
     }
 
-    #if DEBUG
-        private static var debugFileURL: URL? {
-            KeychainCookieStorage.debugCookieFileURL?
-                .appendingPathExtension("restore-policy")
-        }
-    #endif
+    private static var debugFileURL: URL? {
+        KeychainCookieStorage.debugCookieFileURL?
+            .appendingPathExtension("restore-policy")
+    }
 }
 
 // MARK: - LegacyCookieMigration
@@ -670,6 +695,9 @@ enum LegacyCookieMigration {
     /// Returns true if migration occurred, false if no migration was needed.
     @discardableResult
     static func migrateIfNeeded() -> Bool {
+        // Sandboxed-file builds actively store cookies at `cookies.dat`; never treat it as legacy.
+        guard !KeychainCookieStorage.usesSandboxedFileStorage else { return false }
+
         // If Keychain already has cookies, do not repeatedly migrate on every startup.
         guard !KeychainCookieStorage.hasCookieItem() else { return false }
 
