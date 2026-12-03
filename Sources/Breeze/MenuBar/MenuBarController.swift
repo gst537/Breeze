@@ -48,7 +48,7 @@ final class MenuBarController: NSObject {
             )
             button.target = self
             button.action = #selector(self.togglePanel(_:))
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.sendAction(on: [.leftMouseDown, .rightMouseUp])
         }
 
         let panel = MenuBarPanel(
@@ -96,14 +96,48 @@ final class MenuBarController: NSObject {
         }
     }
 
-    private func showPanel() {
+    private var statusButtonScreenRect: NSRect? {
         guard let button = self.statusItem?.button,
-              let buttonWindow = button.window,
+              let buttonWindow = button.window
+        else { return nil }
+        return buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+    }
+
+    static func shouldDismissOnClick(
+        eventWindow: NSWindow?,
+        panelWindow: NSWindow?,
+        statusButtonWindow: NSWindow?,
+        statusButtonFrame: NSRect?,
+        mouseLocation: NSPoint
+    ) -> Bool {
+        if let panelWindow, eventWindow === panelWindow {
+            return false
+        }
+        if let statusButtonWindow, eventWindow === statusButtonWindow {
+            return false
+        }
+        if let statusButtonFrame, statusButtonFrame.contains(mouseLocation) {
+            return false
+        }
+        return true
+    }
+
+    private func shouldDismissForMouseEvent(_ eventWindow: NSWindow?, mouseLocation: NSPoint) -> Bool {
+        let statusButtonWindow = self.statusItem?.button?.window
+        return Self.shouldDismissOnClick(
+            eventWindow: eventWindow,
+            panelWindow: self.panel,
+            statusButtonWindow: statusButtonWindow,
+            statusButtonFrame: statusButtonWindow?.frame ?? self.statusButtonScreenRect,
+            mouseLocation: mouseLocation
+        )
+    }
+
+    private func showPanel() {
+        guard let buttonWindow = self.statusItem?.button?.window,
+              let buttonScreenRect = self.statusButtonScreenRect,
               let panel = self.panel
         else { return }
-
-        let buttonFrameInWindow = button.convert(button.bounds, to: nil)
-        let buttonScreenRect = buttonWindow.convertToScreen(buttonFrameInWindow)
         let screenFrame = buttonWindow.screen?.frame ?? NSScreen.main?.frame ?? .zero
 
         var originX = buttonScreenRect.midX - (Self.panelSize.width / 2)
@@ -130,8 +164,12 @@ final class MenuBarController: NSObject {
         self.globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(
             matching: [.leftMouseDown, .rightMouseDown]
         ) { [weak self] _ in
+            let mouseLocation = NSEvent.mouseLocation
             Task { @MainActor in
-                self?.closePanel()
+                guard let self else { return }
+                if self.shouldDismissForMouseEvent(nil, mouseLocation: mouseLocation) {
+                    self.closePanel()
+                }
             }
         }
 
@@ -142,8 +180,7 @@ final class MenuBarController: NSObject {
                 return nil
             }
             if (event.type == .leftMouseDown || event.type == .rightMouseDown),
-               event.window !== panel,
-               event.window !== self.statusItem?.button?.window
+               self.shouldDismissForMouseEvent(event.window, mouseLocation: NSEvent.mouseLocation)
             {
                 self.closePanel()
             }

@@ -1,5 +1,3 @@
-import FoundationModels
-import os
 import SwiftUI
 
 // MARK: - PlaylistDetailView
@@ -36,8 +34,6 @@ struct PlaylistDetailView: View {
     var hasPersonalAccount: Bool {
         self.authService.hasPersonalAccount
     }
-
-    private let logger = DiagnosticsLogger.ai
 
     init(playlist: Playlist, viewModel: PlaylistDetailViewModel) {
         self.playlist = playlist

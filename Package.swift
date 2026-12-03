@@ -30,7 +30,6 @@ let package = Package(
             exclude: [
                 "Resources/AppIcon.icon",
                 "Resources/AppIcon.icns",
-                "Resources/breeze.icns",
                 // The checked-in .lproj files are the SwiftPM/Xcode 26 runtime
                 // resources. build-app.sh compiles the source catalog for the
                 // packaged app to avoid duplicate .strings outputs in SwiftPM.

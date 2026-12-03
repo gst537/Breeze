@@ -1,4 +1,3 @@
-import FoundationModels
 import SwiftUI
 
 // MARK: - LyricsPollLease

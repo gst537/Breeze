@@ -15,8 +15,8 @@ Thank you for your interest in contributing to Breeze! We are building a native,
 ### Building & Running Locally
 Clone the repository:
 ```bash
-git clone https://github.com/gst537/YT_music.git
-cd YT_music
+git clone https://github.com/gst537/Breeze.git
+cd Breeze
 ```
 
 Build and launch the release app:

@@ -14,10 +14,6 @@ extension EnvironmentValues {
 }
 
 extension EnvironmentValues {
-    @Entry var showWhatsNew: Binding<Bool> = .constant(false)
-}
-
-extension EnvironmentValues {
     @Entry var usesLegacyMacOS15UI = false
 }
 
