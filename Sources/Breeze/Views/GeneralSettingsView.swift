@@ -144,7 +144,7 @@ struct GeneralSettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Link(destination: URL(string: "https://github.com/gst537/YT_music")!) {
+                Link(destination: URL(string: "https://github.com/gst537/Breeze")!) {
                     HStack {
                         Text(String(localized: "GitHub"))
                         Spacer()

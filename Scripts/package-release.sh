@@ -12,7 +12,7 @@ VERSION="${RELEASE_VERSION:-$MARKETING_VERSION}"
 VERSION="${VERSION#v}"
 APP_BUNDLE="${1:-$ROOT/.build/app/Breeze.app}"
 OUT_DIR="${OUT_DIR:-$ROOT/.build/release}"
-REPO_SLUG="${REPO_SLUG:-gst537/YT_music}"
+REPO_SLUG="${REPO_SLUG:-gst537/Breeze}"
 
 if [[ ! -d "$APP_BUNDLE" ]]; then
   echo "ERROR: App bundle not found at $APP_BUNDLE" >&2

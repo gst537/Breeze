@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/gst537/YT_music.git"
+REPO_URL="https://github.com/gst537/Breeze.git"
 SCRIPT_PATH="${BASH_SOURCE[0]:-}"
 
 if [[ -n "$SCRIPT_PATH" && -f "$SCRIPT_PATH" ]]; then

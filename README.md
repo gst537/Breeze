@@ -4,8 +4,8 @@ A fast, native macOS YouTube Music app built in Swift and SwiftUI. No Electron b
 
 ![Breeze Full-Screen Now Playing with Music Video and Up Next Queue](assets/now-playing-video.png)
 
-[![CI](https://github.com/gst537/YT_music/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/YT_music/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/gst537/YT_music?label=Download)](https://github.com/gst537/YT_music/releases/latest)
+[![CI](https://github.com/gst537/Breeze/actions/workflows/ci.yml/badge.svg)](https://github.com/gst537/Breeze/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gst537/Breeze?label=Download)](https://github.com/gst537/Breeze/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![macOS 15.4+](https://img.shields.io/badge/macOS-15.4%2B-black?logo=apple)
 ![Universal](https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-darkgreen)
@@ -24,7 +24,7 @@ brew install --cask --no-quarantine gst537/breeze/breeze
 
 ### Option 2 — Direct DMG Download (No Xcode required)
 
-1. Download the latest **`Breeze-v*-macOS.dmg`** from [**GitHub Releases**](https://github.com/gst537/YT_music/releases/latest).
+1. Download the latest **`Breeze-v*-macOS.dmg`** from [**GitHub Releases**](https://github.com/gst537/Breeze/releases/latest).
 2. Open the DMG and drag **Breeze** into **Applications**.
 3. On first launch, if macOS says *"Breeze cannot be opened because Apple cannot check it for malicious software"*:
    - **Right-click** `Breeze.app` in Applications → **Open** → **Open** *(or run `xattr -cr /Applications/Breeze.app` in Terminal)*.
@@ -101,8 +101,8 @@ Compact, always-on-top floating widget:
 Requires macOS 15.4+ and Xcode Command Line Tools (`xcode-select --install`):
 
 ```bash
-git clone https://github.com/gst537/YT_music.git
-cd YT_music
+git clone https://github.com/gst537/Breeze.git
+cd Breeze
 ./Scripts/install_app.sh
 ```
 
