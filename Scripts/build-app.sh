@@ -650,7 +650,7 @@ ${APP_LOCALIZATIONS_PLIST}
 
     <!-- Sparkle Auto-Update Configuration -->
     <key>SUFeedURL</key>
-    <string>https://raw.githubusercontent.com/gst537/Breeze/main/appcast.xml</string>
+    <string>https://raw.githubusercontent.com/gst537/YT_music/main/appcast.xml</string>
     <key>SUPublicEDKey</key>
     <string>qa2zoeXHqn+pluxQSGjn5HyIYA/iFtrEJz7S1BoslpI=</string>
     <key>SUEnableAutomaticChecks</key>

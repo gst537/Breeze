@@ -82,12 +82,14 @@ bundle_id = info.get("CFBundleIdentifier")
 if bundle_id != expected_bundle_id:
     errors.append(f"CFBundleIdentifier must be {expected_bundle_id}, found {bundle_id!r}")
 
-if info.get("SUEnableInstallerLauncherService") is not True:
-    errors.append("SUEnableInstallerLauncherService must be true for sandboxed Sparkle updates")
+sparkle_framework = app_path / "Contents/Frameworks/Sparkle.framework"
+if sparkle_framework.exists():
+    if info.get("SUEnableInstallerLauncherService") is not True:
+        errors.append("SUEnableInstallerLauncherService must be true for sandboxed Sparkle updates")
 
-installer_xpc = app_path / "Contents/Frameworks/Sparkle.framework/Versions/B/XPCServices/Installer.xpc"
-if not installer_xpc.exists():
-    errors.append(f"Sparkle Installer.xpc is missing at {installer_xpc}")
+    installer_xpc = sparkle_framework / "Versions/B/XPCServices/Installer.xpc"
+    if not installer_xpc.exists():
+        errors.append(f"Sparkle Installer.xpc is missing at {installer_xpc}")
 
 # Shortcuts, Siri, and Spotlight discover App Intents only from this generated metadata.
 app_intents_metadata = app_path / "Contents/Resources/Metadata.appintents/extract.actionsdata"

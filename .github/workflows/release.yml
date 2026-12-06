@@ -1,0 +1,104 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version override (e.g. 1.0.0); defaults to version.env'
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Universal macOS Release
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Verify Swift & Xcode Toolchain
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Resolve Version
+        id: version
+        run: |
+          source version.env
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.version }}" ]]; then
+            RAW_VER="${{ inputs.version }}"
+          elif [[ "${{ github.ref_type }}" == "tag" ]]; then
+            RAW_VER="${GITHUB_REF_NAME}"
+          else
+            RAW_VER="${MARKETING_VERSION}"
+          fi
+          CLEAN_VER="${RAW_VER#v}"
+          echo "version=${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${CLEAN_VER}" >> "$GITHUB_OUTPUT"
+          sed -i '' "s/^MARKETING_VERSION=.*/MARKETING_VERSION=${CLEAN_VER}/" version.env
+          cat version.env
+
+      - name: Run Unit Tests
+        run: swift test --no-parallel --skip BreezeUITests
+
+      - name: Build Universal App Bundle (arm64 + x86_64)
+        run: |
+          ARCHES="arm64 x86_64" BREEZE_SIGNING="adhoc" ./Scripts/build-app.sh release
+          ./Scripts/verify-release-app.sh .build/app/Breeze.app
+
+      - name: Package DMG, ZIP, Checksums, and Homebrew Cask
+        run: |
+          RELEASE_VERSION="${{ steps.version.outputs.version }}" ./Scripts/package-release.sh
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Breeze ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          body: |
+            ### Quick Install
+            - **Homebrew (Recommended — bypasses Gatekeeper warning automatically):**
+              ```bash
+              brew install --cask --no-quarantine gst537/breeze/breeze
+              ```
+            - **Manual DMG:** Download `Breeze-${{ steps.version.outputs.tag }}-macOS.dmg` below, drag **Breeze** into **Applications**, and on first launch **Right-click → Open** (or run `xattr -cr /Applications/Breeze.app`).
+
+            > Ad-hoc signed open-source Universal build (`arm64` + `x86_64`, macOS 15.4+). See `SHA256SUMS.txt` to verify your download.
+          files: |
+            .build/release/Breeze-${{ steps.version.outputs.tag }}-macOS.dmg
+            .build/release/Breeze-${{ steps.version.outputs.tag }}-macOS.zip
+            .build/release/SHA256SUMS.txt
+            .build/release/breeze.rb
+
+      - name: Upload Build Artifacts (Manual Dispatch)
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Breeze-macOS-${{ steps.version.outputs.version }}
+          path: .build/release/*
+
+      - name: Update Homebrew Tap (Optional)
+        if: startsWith(github.ref, 'refs/tags/v') && env.HOMEBREW_TAP_TOKEN != ''
+        env:
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          git clone "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/gst537/homebrew-breeze.git" /tmp/homebrew-breeze
+          mkdir -p /tmp/homebrew-breeze/Casks
+          cp .build/release/breeze.rb /tmp/homebrew-breeze/Casks/breeze.rb
+          cd /tmp/homebrew-breeze
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/breeze.rb
+          if ! git diff --cached --quiet; then
+            git commit -m "breeze ${{ steps.version.outputs.version }}"
+            git push
+          fi

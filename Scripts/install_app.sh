@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/gst537/Breeze.git"
+REPO_URL="https://github.com/gst537/YT_music.git"
 SCRIPT_PATH="${BASH_SOURCE[0]:-}"
 
 if [[ -n "$SCRIPT_PATH" && -f "$SCRIPT_PATH" ]]; then
@@ -21,7 +21,9 @@ fi
 cd "$ROOT"
 
 echo "Building release app..."
-BREEZE_SIGNING="${BREEZE_SIGNING:-adhoc}" ./Scripts/build-app.sh release
+BUILD_SCRIPT="$ROOT/Scripts/build-app.sh"
+[[ -x "$BUILD_SCRIPT" ]] || BUILD_SCRIPT="$ROOT/scripts/build-app.sh"
+BREEZE_SIGNING="${BREEZE_SIGNING:-adhoc}" "$BUILD_SCRIPT" release
 
 APP_BUNDLE="$ROOT/.build/app/Breeze.app"
 DEST="/Applications/Breeze.app"
