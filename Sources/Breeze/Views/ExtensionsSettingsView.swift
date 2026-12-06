@@ -56,7 +56,7 @@ struct ExtensionsSettingsView: View {
                             }
                         } label: {
                             Label(String(localized: "Add Extension…"), systemImage: "plus.circle")
-                                .foregroundStyle(.blue)
+                                .foregroundStyle(Color.accentColor)
                         }
                         .buttonStyle(.plain)
                         .padding(.horizontal, 16)
@@ -119,7 +119,7 @@ struct ExtensionsSettingsView: View {
     private func extensionRow(_ ext: ManagedExtension) -> some View {
         HStack(spacing: 12) {
             Image(systemName: "puzzlepiece.extension.fill")
-                .foregroundStyle(ext.isEnabled ? .blue : .secondary)
+                .foregroundStyle(ext.isEnabled ? Color.accentColor : .secondary)
                 .font(.title3)
                 .frame(width: 28)
 
@@ -148,7 +148,7 @@ struct ExtensionsSettingsView: View {
                     self.configuringExtensionPage = extensionPage
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(.blue)
+                .foregroundStyle(Color.accentColor)
                 .help(String(localized: "Configure extension"))
             }
 

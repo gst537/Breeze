@@ -105,6 +105,7 @@ enum AccessibilityID {
         static let scrollView = "homeView.scrollView"
         static let loadingIndicator = "homeView.loading"
         static let errorView = "homeView.error"
+        static let refreshButton = "homeView.refreshButton"
 
         static func section(index: Int) -> String {
             "homeView.section.\(index)"

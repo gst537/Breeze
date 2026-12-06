@@ -37,7 +37,7 @@ struct RequiresIntelligenceModifier: ViewModifier {
                         if self.showSparkleOverlay, isAvailable {
                             Image(systemName: "sparkle")
                                 .font(.system(size: 8, weight: .bold))
-                                .foregroundStyle(.purple)
+                                .foregroundStyle(Color.accentColor)
                                 .offset(x: 2, y: -2)
                         }
                     }

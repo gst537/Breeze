@@ -452,7 +452,7 @@ struct LibraryView: View {
                     Rectangle()
                         .fill(.quaternary)
                         .overlay {
-                            Image(systemName: "tray.and.arrow.up.fill")
+                            Image(systemName: "tray.and.arrow.up")
                                 .font(.largeTitle)
                                 .foregroundStyle(.secondary)
                         }
@@ -497,7 +497,7 @@ struct LibraryView: View {
                     Rectangle()
                         .fill(.quaternary)
                         .overlay {
-                            Image(systemName: "mic.fill")
+                            Image(systemName: "mic")
                                 .font(.largeTitle)
                                 .foregroundStyle(.secondary)
                         }

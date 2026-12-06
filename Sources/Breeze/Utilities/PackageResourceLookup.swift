@@ -26,6 +26,36 @@ enum PackageResourceLookup {
 
     static let brandAccent = Color(nsColor: Self.brandAccentNSColor)
 
+    /// Loads a named image from the main app bundle (Assets.car) or package resource bundles.
+    static func image(named name: String) -> NSImage? {
+        if let image = Bundle.main.image(forResource: name) {
+            return image
+        }
+
+        for bundle in self.candidateBundles {
+            if let image = bundle.image(forResource: name) {
+                return image
+            }
+            // SwiftPM CLI test runs do not compile .xcassets into Assets.car; read the raw PNG fallback.
+            if let pngURL = bundle.url(
+                forResource: "\(name)@2x",
+                withExtension: "png",
+                subdirectory: "Assets.xcassets/\(name).imageset"
+            ) ?? bundle.url(
+                forResource: name,
+                withExtension: "png",
+                subdirectory: "Assets.xcassets/\(name).imageset"
+            ) ?? bundle.resourceURL?.appendingPathComponent("Assets.xcassets/\(name).imageset/\(name)@2x.png")
+                ?? bundle.resourceURL?.appendingPathComponent("Assets.xcassets/\(name).imageset/\(name).png"),
+                let image = NSImage(contentsOf: pngURL)
+            {
+                return image
+            }
+        }
+
+        return nil
+    }
+
     private static let bundleSearchRoots: [Bundle] = {
         var bundles: [Bundle] = [Bundle.main]
         bundles.append(contentsOf: Bundle.allBundles)

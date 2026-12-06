@@ -47,6 +47,18 @@ struct GeneralSettingsView: View {
                     }
                 }
                 .help(String(localized: "Choose light or dark mode for Breeze, or match the macOS setting"))
+
+                LabeledContent {
+                    AppIconSelectorStrip(selection: self.$settings.appIconStyle)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("App Icon")
+                        Text("Follows macOS System Settings by default")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
             } header: {
                 Text(String(localized: "Appearance"))
             }
@@ -192,5 +204,105 @@ struct GeneralSettingsView: View {
         await ImageCache.shared.clearAllCaches()
         await self.updateCacheSize()
         self.isClearing = false
+    }
+}
+
+// MARK: - App Icon Selector
+
+private struct AppIconSelectorStrip: View {
+    @Binding var selection: AppIconStyle
+
+    private static let lightImage = AppIconStyle.light.resolvedImage()
+    private static let darkImage = AppIconStyle.dark.resolvedImage()
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(AppIconStyle.allCases) { style in
+                let isSelected = self.selection == style
+                Button {
+                    self.selection = style
+                } label: {
+                    VStack(spacing: 4) {
+                        ZStack {
+                            self.previewImage(for: style)
+                                .frame(width: 52, height: 52)
+                        }
+                        .frame(width: 48, height: 48)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .strokeBorder(
+                                    isSelected ? Color.accentColor : Color.clear,
+                                    lineWidth: 2
+                                )
+                        }
+
+                        Text(self.shortLabel(for: style))
+                            .font(.caption2)
+                            .foregroundStyle(isSelected ? .primary : .secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(style.displayName)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func previewImage(for style: AppIconStyle) -> some View {
+        switch style {
+        case .system:
+            if let light = Self.lightImage, let dark = Self.darkImage {
+                ZStack {
+                    Image(nsImage: light)
+                        .resizable()
+                        .interpolation(.high)
+                    Image(nsImage: dark)
+                        .resizable()
+                        .interpolation(.high)
+                        .clipShape(DiagonalBottomRightTriangle())
+                }
+            } else {
+                Image(systemName: "circle.lefthalf.filled")
+                    .font(.title2)
+            }
+        case .light:
+            if let light = Self.lightImage {
+                Image(nsImage: light)
+                    .resizable()
+                    .interpolation(.high)
+            } else {
+                Image(systemName: "sun.max")
+                    .font(.title2)
+            }
+        case .dark:
+            if let dark = Self.darkImage {
+                Image(nsImage: dark)
+                    .resizable()
+                    .interpolation(.high)
+            } else {
+                Image(systemName: "moon.fill")
+                    .font(.title2)
+            }
+        }
+    }
+
+    private func shortLabel(for style: AppIconStyle) -> String {
+        switch style {
+        case .system: String(localized: "System")
+        case .light: style.displayName
+        case .dark: style.displayName
+        }
+    }
+}
+
+private struct DiagonalBottomRightTriangle: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.closeSubpath()
+        return path
     }
 }

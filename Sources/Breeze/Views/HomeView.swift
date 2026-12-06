@@ -8,6 +8,7 @@ struct HomeView: View {
     @Environment(AuthService.self) private var authService
     @State private var navigationPath = NavigationPath()
     @State private var networkMonitor = NetworkMonitor.shared
+    @State private var isRefreshing = false
 
     var body: some View {
         NavigationStack(path: self.$navigationPath) {
@@ -17,7 +18,7 @@ struct HomeView: View {
                         title: String(localized: "No Connection"),
                         message: String(localized: "Please check your internet connection and try again.")
                     ) {
-                        Task { await self.viewModel.refresh() }
+                        Task { await self.performRefresh() }
                     }
                 } else {
                     switch self.viewModel.loadingState {
@@ -27,13 +28,33 @@ struct HomeView: View {
                         self.contentView
                     case let .error(error):
                         ErrorView(error: error) {
-                            Task { await self.viewModel.refresh() }
+                            Task { await self.performRefresh() }
                         }
                     }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .localizedNavigationTitle("Home")
+            .toolbar {
+                if self.navigationPath.isEmpty {
+                    ToolbarItem(placement: .navigation) {
+                        Button {
+                            Task { await self.performRefresh() }
+                        } label: {
+                            Image(systemName: "arrow.clockwise")
+                                .rotationEffect(.degrees(self.isRefreshing ? 360 : 0))
+                                .animation(
+                                    self.isRefreshing ? .linear(duration: 0.8).repeatForever(autoreverses: false) : .default,
+                                    value: self.isRefreshing
+                                )
+                        }
+                        .help(String(localized: "Refresh"))
+                        .accessibilityLabel(String(localized: "Refresh"))
+                        .accessibilityIdentifier(AccessibilityID.Home.refreshButton)
+                        .disabled(self.isRefreshing || self.viewModel.loadingState == .loading)
+                    }
+                }
+            }
             .navigationDestinations(client: self.viewModel.client)
             .playerBarMusicNavigation(path: self.$navigationPath)
         }
@@ -94,7 +115,7 @@ struct HomeView: View {
         }
         .accessibilityIdentifier(AccessibilityID.Home.scrollView)
         .pullToRefresh {
-            await self.viewModel.refresh()
+            await self.performRefresh()
         }
     }
 
@@ -184,6 +205,14 @@ struct HomeView: View {
     }
 
     // MARK: - Actions
+
+    private func performRefresh() async {
+        guard !self.isRefreshing else { return }
+        self.isRefreshing = true
+        defer { self.isRefreshing = false }
+        HapticService.navigation()
+        await self.viewModel.refresh()
+    }
 
     private func playItem(_ item: HomeSectionItem, in _: HomeSection, at _: Int) {
         switch item {

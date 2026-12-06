@@ -72,4 +72,16 @@ struct MenuBarControllerTests {
             mouseLocation: NSPoint(x: 20, y: 20)
         ))
     }
+
+    @Test("Status bar icon uses Draft Note template when paused and waveform when playing")
+    func statusBarImageReflectsPlaybackState() {
+        let pausedIcon = MenuBarController.statusBarImage(isPlaying: false)
+        let playingIcon = MenuBarController.statusBarImage(isPlaying: true)
+
+        #expect(pausedIcon != nil)
+        #expect(playingIcon != nil)
+        #expect(pausedIcon?.isTemplate == true)
+        #expect(pausedIcon?.size == NSSize(width: 18, height: 18))
+        #expect(pausedIcon?.tiffRepresentation != playingIcon?.tiffRepresentation)
+    }
 }

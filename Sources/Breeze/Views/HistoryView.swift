@@ -91,18 +91,12 @@ struct HistoryView: View {
         HStack(spacing: 16) {
             ZStack {
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(
-                        LinearGradient(
-                            colors: [.blue, .purple],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(.quaternary)
                     .frame(width: 80, height: 80)
 
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 32))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 30, weight: .medium))
+                    .foregroundStyle(Color.accentColor)
             }
 
             VStack(alignment: .leading, spacing: 4) {

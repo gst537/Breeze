@@ -1,15 +1,28 @@
 {
-  "fill" : "automatic",
+  "fill" : {
+    "solid" : "extended-srgb:0.08200,0.08800,0.10400,1.00000"
+  },
   "groups" : [
     {
       "layers" : [
         {
-          "glass" : true,
-          "hidden" : false,
-          "image-name" : "Image Layer.png",
-          "name" : "Image Layer",
+          "glass" : false,
+          "image-name" : "PrimaryNote.svg",
+          "name" : "PrimaryNote",
           "position" : {
-            "scale" : 1.1,
+            "scale" : 1.0,
+            "translation-in-points" : [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "glass" : false,
+          "image-name" : "AccentNote.svg",
+          "name" : "AccentNote",
+          "position" : {
+            "scale" : 1.0,
             "translation-in-points" : [
               0,
               0
@@ -19,11 +32,7 @@
       ],
       "shadow" : {
         "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+        "opacity" : 0.4
       }
     }
   ],

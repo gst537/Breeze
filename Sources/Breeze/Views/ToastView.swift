@@ -45,7 +45,7 @@ struct ToastView: View {
                 // Icon
                 Image(systemName: self.isError ? "exclamationmark.triangle.fill" : "info.circle.fill")
                     .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(self.isError ? .red : .blue)
+                    .foregroundStyle(self.isError ? Color.red : Color.accentColor)
 
                 // Message
                 Text(self.message)

@@ -107,7 +107,7 @@ struct IntelligenceSettingsView: View {
         switch self.aiService.availability {
         case .available:
             Image(systemName: "sparkles")
-                .foregroundStyle(.purple)
+                .foregroundStyle(Color.accentColor)
                 .font(.system(size: 24))
         case let .unavailable(reason):
             Image(systemName: self.iconForUnavailableReason(reason))

@@ -42,10 +42,7 @@ final class MenuBarController: NSObject {
         self.statusItem = item
 
         if let button = item.button {
-            button.image = NSImage(
-                systemSymbolName: "music.note",
-                accessibilityDescription: "Breeze"
-            )
+            button.image = Self.statusBarImage(isPlaying: false)
             button.target = self
             button.action = #selector(self.togglePanel(_:))
             button.sendAction(on: [.leftMouseDown, .rightMouseUp])
@@ -267,13 +264,28 @@ final class MenuBarController: NSObject {
         }
     }
 
+    static func statusBarImage(isPlaying: Bool) -> NSImage? {
+        if isPlaying {
+            return NSImage(
+                systemSymbolName: "waveform",
+                accessibilityDescription: "Breeze"
+            )
+        }
+        if let customImage = PackageResourceLookup.image(named: "MenuBarIcon") {
+            customImage.isTemplate = true
+            customImage.size = NSSize(width: 18, height: 18)
+            customImage.accessibilityDescription = "Breeze"
+            return customImage
+        }
+        return NSImage(
+            systemSymbolName: "music.note",
+            accessibilityDescription: "Breeze"
+        )
+    }
+
     private func updateStatusIcon() {
         guard let button = self.statusItem?.button else { return }
         let isPlaying = self.playerService?.isPlaying == true
-        let iconName = isPlaying ? "waveform" : "music.note"
-        button.image = NSImage(
-            systemSymbolName: iconName,
-            accessibilityDescription: "Breeze"
-        )
+        button.image = Self.statusBarImage(isPlaying: isPlaying)
     }
 }
